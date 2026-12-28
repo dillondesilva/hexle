@@ -21,6 +21,7 @@ The writing is the product. Hexle does not write prose into the user's jot. The 
 | `jots/` | Hexle's own jots: a sample jot and diagram. Dogfood these |
 | `.claude/skills/hexle-attach/` | A copy of the skill Hexle installs into projects (see "Skills" below) |
 | `docs/screenshots/` | Images used by the README |
+| `site/` | The static website: `index.html`, demo videos in `demos/`, and `scripts/` that record them (see the README's "Website" section) |
 
 ## Commands
 

@@ -309,4 +309,16 @@ npm run typecheck # Typecheck the UI and the CLI/server
 npm run build     # Build dist/ui and dist/server
 ```
 
+### Website
+
+[`site/`](site/) is Hexle's website: one static page (`site/index.html`) with no build step, so any static host can serve the folder as it is. The demo videos live in `site/demos/` and the screenshots in `site/assets/screenshots/`. Both are recorded from a real studio running a sample project, and you can make them again after a UI change:
+
+```bash
+npm run build
+node site/scripts/record-demos.cjs                 # all four videos, or name some: write,diagram,plan,terminal
+node site/scripts/record-demos.cjs --screenshots   # the page's screenshots
+```
+
+This needs `ffmpeg` with libx264 and Playwright's Chromium. The agents in the demos are silent stand-ins, so the videos show Hexle starting them, not their output.
+
 If you're an agent working on Hexle itself, read [AGENTS.md](AGENTS.md) first.
