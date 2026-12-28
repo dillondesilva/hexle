@@ -144,8 +144,7 @@ export function SettingsDialog({ open, config, onOpenChange, onConfigUpdated, ag
               ))}
             </div>
             <p className="text-xs leading-relaxed text-stone-500">
-              Used by the agent terminals, <code className="font-mono text-[11px] text-stone-700">@jotai</code> and the Attach and Plan
-              buttons.{" "}
+              Used by the agent terminals and the Attach and Plan buttons.{" "}
               {agents && (
                 <>
                   Using <span className="font-medium text-stone-700">{AGENT_NAMES[agents.active]}</span>

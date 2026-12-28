@@ -14,11 +14,9 @@ files:
   - "!dist/**/*.map"
   - "!node_modules/**/*.d.ts"
   - "!node_modules/**/*.map"
-  # The Agent SDK installs a ~300 MB Claude Code binary per libc on Linux; ship glibc only
-  - "!node_modules/@anthropic-ai/claude-agent-sdk-*-musl{,/**/*}"
 
-# The terminal (node-pty), the Claude Agent SDK's native binary and the OpenSpec
-# CLI are all spawned as real files, so keep the app unpacked instead of in asar.
+# The terminal (node-pty) and the OpenSpec CLI are spawned as real files, so keep
+# the app unpacked instead of in asar.
 asar: false
 # node-pty is a N-API module, so the build npm installed already loads in Electron.
 npmRebuild: false
