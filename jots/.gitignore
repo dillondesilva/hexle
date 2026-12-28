@@ -1,0 +1,11 @@
+# >>> jot visibility (managed by jot: edits inside this block are overwritten)
+# Jots are private unless they're public. Make one public in jot (or `jot publish <slug>`) to commit it.
+/*.md
+/diagrams/*
+/assets/*
+/.trash/
+.*.tmp
+!/diagrams/jot-flow.excalidraw
+!/diagrams/jot-flow.svg
+!/jot-workflow.md
+# <<< jot visibility
