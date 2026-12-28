@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hexle — a markdown-first editor for engineering work</title>
+<meta name="description" content="Write a short technical story about what you want to build. Hexle keeps it alongside your code, and your agent turns it into a plan and then a pull request.">
+<meta name="theme-color" content="#9546f9">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<style>
+  @font-face { font-family: "Space Grotesk"; src: url(assets/fonts/space-grotesk-latin-wght-normal.woff2) format("woff2"); font-weight: 300 700; font-display: swap; }
+  @font-face { font-family: "Source Sans 3"; src: url(assets/fonts/source-sans-3-latin-wght-normal.woff2) format("woff2"); font-weight: 200 900; font-display: swap; }
+  :root { --purple: #9546f9; --purple-dark: #6b23c4; --purple-soft: #f6f1ff; --navy: #363d7c; --ink: #181b3a; --grey: #737899; --line: #e4e5f0; --bg: #f8f8fc; --night: #10122a; }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; font: 18px/1.65 "Source Sans 3", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: var(--ink); background: #fff; }
+  h1, h2, h3, .brand { font-family: "Space Grotesk", -apple-system, BlinkMacSystemFont, sans-serif; line-height: 1.2; color: var(--ink); }
+  h2 { font-size: 1.75rem; margin: 0 0 .75rem; }
+  h3 { font-size: 1.2rem; margin: 0 0 .35rem; }
+  p { margin: 0 0 1rem; }
+  a { color: var(--purple-dark); }
+  code { font: .85em ui-monospace, SFMono-Regular, Menlo, monospace; background: var(--bg); border: 1px solid var(--line); border-radius: 4px; padding: .05em .35em; }
+  pre { background: var(--night); color: #e1e2f0; border-radius: 10px; padding: 1rem 1.2rem; overflow-x: auto; font: 14px/1.6 ui-monospace, SFMono-Regular, Menlo, monospace; margin: 0 0 1rem; }
+  pre code { background: none; border: 0; padding: 0; font-size: inherit; color: inherit; }
+  pre .c { color: #9a9ec4; }
+  img, video { display: block; max-width: 100%; height: auto; }
+
+  .wrap { max-width: 760px; margin: 0 auto; padding: 0 24px; }
+  .wide { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+  header { border-bottom: 1px solid var(--line); }
+  header .wide { display: flex; align-items: center; justify-content: space-between; height: 64px; }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: 1.15rem; text-decoration: none; color: var(--ink); }
+  .brand img { height: 28px; width: auto; }
+  nav a { margin-left: 22px; color: var(--grey); text-decoration: none; font-size: .95rem; }
+  nav a:hover { color: var(--ink); }
+
+  .hero { text-align: center; padding: 72px 0 40px; }
+  .hero h1 { font-size: clamp(2.1rem, 5vw, 3.1rem); margin: 0 0 1rem; letter-spacing: -.01em; }
+  .hero p { color: var(--navy); font-size: 1.2rem; max-width: 620px; margin: 0 auto 1.75rem; }
+  .buttons { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+  .button { display: inline-block; padding: .65rem 1.3rem; border-radius: 8px; font-weight: 600; text-decoration: none; border: 1px solid var(--line); color: var(--ink); }
+  .button.primary { background: var(--purple); border-color: var(--purple); color: #fff; }
+  .button.primary:hover { background: var(--purple-dark); }
+  .button:not(.primary):hover { background: var(--bg); }
+  .small { color: var(--grey); font-size: .9rem; margin-top: .9rem; }
+
+  .frame { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; box-shadow: 0 24px 60px -30px rgba(54, 61, 124, .45); background: var(--bg); }
+  .shot { margin: 8px auto 0; }
+
+  section { padding: 72px 0; }
+  section.tinted { background: var(--bg); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+  .label { font-size: .8rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--purple); margin-bottom: .5rem; }
+
+  .steps { list-style: none; padding: 0; margin: 1.5rem 0 0; display: grid; gap: 14px; }
+  .steps li { display: grid; grid-template-columns: 34px 1fr; gap: 12px; align-items: start; }
+  .steps b { font-family: "Space Grotesk", sans-serif; }
+  .num { width: 28px; height: 28px; border-radius: 50%; background: var(--purple-soft); color: var(--purple-dark); font: 600 .9rem/28px "Space Grotesk", sans-serif; text-align: center; margin-top: 2px; }
+
+  .demo { margin: 0 0 64px; }
+  .demo:last-child { margin-bottom: 0; }
+  .demo .text { max-width: 680px; margin-bottom: 18px; }
+  .demo p { color: var(--navy); margin: 0; }
+
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 28px; margin-top: 28px; }
+  figure { margin: 0; }
+  figcaption { color: var(--grey); font-size: .95rem; margin-top: .6rem; }
+
+  table { width: 100%; border-collapse: collapse; margin: 0 0 1rem; font-size: .95rem; }
+  td { border-bottom: 1px solid var(--line); padding: .5rem .25rem; vertical-align: top; }
+  td:first-child { white-space: nowrap; width: 1%; padding-right: 1.25rem; }
+  .docs h3 { margin-top: 2.2rem; }
+
+  footer { border-top: 1px solid var(--line); padding: 28px 0 40px; color: var(--grey); font-size: .9rem; }
+  footer .wide { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+  footer a { color: var(--grey); }
+
+  @media (max-width: 640px) { nav a:not(.keep) { display: none; } section { padding: 52px 0; } .hero { padding-top: 48px; } }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wide">
+    <a class="brand" href="#"><img src="assets/hexle-mark.svg" alt="">Hexle</a>
+    <nav>
+      <a href="#why">Why Hexle</a>
+      <a href="#demos">How it works</a>
+      <a href="#docs">Docs</a>
+      <a class="keep" href="https://github.com/dillondesilva/hexle">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <div class="hero wrap">
+    <h1>A markdown-first editor for engineering work</h1>
+    <p>Write a short technical story about what you want to build. Hexle keeps it alongside your code, and your agent turns it into a plan and then a pull request.</p>
+    <div class="buttons">
+      <a class="button primary" href="https://github.com/dillondesilva/hexle/releases/latest">Download Hexle</a>
+      <a class="button" href="#docs">Read the docs</a>
+    </div>
+    <p class="small">For macOS, Windows and Linux.</p>
+  </div>
+
+  <div class="wide shot">
+    <div class="frame"><img src="assets/screenshots/studio.webp" width="1600" height="1000" alt="The Hexle studio: jots, diagrams and plans on the left, a jot in the centre, agent terminals on the right"></div>
+  </div>
+
+  <section id="why">
+    <div class="wrap">
+      <div class="label">Why Hexle</div>
+      <h2>The writing is the product</h2>
+      <p>We're working with agents now, and that isn't going to reverse. What's missing are tools built for working this way.</p>
+      <p>Prompting an agent in a chat window is fast, and for small changes it's enough. But a chat box is a poor place to explain an idea with technical precision: a sketch of the architecture, the maths behind a decision, what we suspect and what we'll try. IDEs don't fit either. They put code at the centre of the screen, and when an agent writes most of the code, it doesn't need to be the first thing you look at.</p>
+      <p>AI can't do your thinking for you if you decide not to let it. That makes the design of our tools matter. They should help us do careful, high-quality work at the speed agents make possible, rather than reward us for firing off prompts.</p>
+      <p>So Hexle puts a markdown editor in front of you. Hexle never writes prose into your jot. Your agent sits in a sidebar, for research and quick experiments.</p>
+      <ol class="steps">
+        <li><span class="num">1</span><div><b>Write a jot.</b> A few paragraphs, with diagrams, equations and images. Jots are plain markdown files in <code>jots/</code>. They start private, and the ones you make public are committed with your code.</div></li>
+        <li><span class="num">2</span><div><b>Review it.</b> A jot takes a couple of minutes to read, so teammates and your agent can pick holes in it before anyone writes code.</div></li>
+        <li><span class="num">3</span><div><b>Plan it.</b> <b>Plan this</b> turns the jot into an <a href="https://github.com/Fission-AI/OpenSpec">OpenSpec</a> plan.</div></li>
+        <li><span class="num">4</span><div><b>Build it.</b> <b>Apply</b> has your agent (Claude Code, OpenCode or Cursor) build the plan in its own git worktree and open a pull request.</div></li>
+      </ol>
+    </div>
+  </section>
+
+  <section id="demos" class="tinted">
+    <div class="wide">
+      <div class="label">How it works</div>
+      <h2 style="margin-bottom: 40px">See it in use</h2>
+
+      <div class="demo">
+        <div class="text">
+          <h3>Write a jot</h3>
+          <p>The editor is plain markdown with live previews. Equations render as you type. Type <code>[[</code> to link another jot, and press <code>Mod+E</code> for reading view.</p>
+        </div>
+        <div class="frame"><video src="demos/write.mp4" poster="demos/write.jpg" width="1920" height="1200" muted loop playsinline preload="none" controls></video></div>
+      </div>
+
+      <div class="demo">
+        <div class="text">
+          <h3>Sketch the idea</h3>
+          <p>Draw an Excalidraw diagram without leaving the jot. It saves as you draw, and <b>Done &amp; insert</b> puts it in the jot as an image.</p>
+        </div>
+        <div class="frame"><video src="demos/diagram.mp4" poster="demos/diagram.jpg" width="1920" height="1200" muted loop playsinline preload="none" controls></video></div>
+      </div>
+
+      <div class="demo">
+        <div class="text">
+          <h3>Plan it, then build it</h3>
+          <p><b>Plan this</b> starts your agent with the jot as context. The plan's tasks and progress show in the sidebar. <b>Apply</b> builds it on its own branch, in its own worktree and terminal tab, so several agents can work at once.</p>
+        </div>
+        <div class="frame"><video src="demos/plan.mp4" poster="demos/plan.jpg" width="1920" height="1200" muted loop playsinline preload="none" controls></video></div>
+      </div>
+
+      <div class="demo">
+        <div class="text">
+          <h3>Agents and code, beside the writing</h3>
+          <p>Press <code>Ctrl+`</code> to jump to the agent terminals. Click a file path in a terminal to peek at the file, or press <code>Mod+P</code> to find one. <code>Esc</code> takes you back to the jot.</p>
+        </div>
+        <div class="frame"><video src="demos/terminal.mp4" poster="demos/terminal.jpg" width="1920" height="1200" muted loop playsinline preload="none" controls></video></div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="wide">
+      <div class="label">More of the studio</div>
+      <h2>From jot to shipped</h2>
+      <div class="grid">
+        <figure><div class="frame"><img src="assets/screenshots/plan-tracking.webp" loading="lazy" width="1600" height="1000" alt="A jot listing one plan in progress and one shipped"></div><figcaption>Each jot shows where its plans are: proposed, in progress, done or shipped.</figcaption></figure>
+        <figure><div class="frame"><img src="assets/screenshots/spec-shaped-by.webp" loading="lazy" width="1600" height="1000" alt="A spec listing the plans and jots that shaped it"></div><figcaption>Specs list the plans that changed them and the jots those plans came from.</figcaption></figure>
+        <figure><div class="frame"><img src="assets/screenshots/jot-links.webp" loading="lazy" width="1600" height="1000" alt="A jot in reading view linking other jots"></div><figcaption>Jots link to each other. <code>/hexle-attach</code> gives your agent a jot and the jots it builds on.</figcaption></figure>
+        <figure><div class="frame"><img src="assets/screenshots/snapshots.webp" loading="lazy" width="1600" height="1000" alt="The snapshot dialog"></div><figcaption>Snapshots commit <code>jots/</code> and <code>openspec/</code> and nothing else. Private jots stay out of git.</figcaption></figure>
+      </div>
+    </div>
+  </section>
+
+  <section id="docs" class="tinted docs">
+    <div class="wrap">
+      <div class="label">Docs</div>
+      <h2>Get started</h2>
+
+      <h3>Desktop app</h3>
+      <p>Download Hexle for macOS, Windows or Linux from the <a href="https://github.com/dillondesilva/hexle/releases">releases page</a>. Open it, then choose <b>New project</b> or <b>Open project</b>. Each project opens in its own window, and OpenSpec comes bundled.</p>
+      <p>The builds aren't code-signed yet. On macOS, run this once after moving Hexle to Applications:</p>
+      <pre><code>xattr -dr com.apple.quarantine /Applications/Hexle.app</code></pre>
+      <p>On Windows, choose <b>More info → Run anyway</b> in SmartScreen.</p>
+
+      <h3>Command line</h3>
+      <p>You need Node.js 20 or later. Install the <code>hexle</code> command from source:</p>
+<pre><code>git clone https://github.com/dillondesilva/hexle.git
+cd hexle
+npm install
+npm run build
+npm install -g .</code></pre>
+      <p>Then, in any project:</p>
+<pre><code>hexle init        <span class="c"># set up jots/, the agent skills and OpenSpec</span>
+hexle new         <span class="c"># open the studio on a new jot</span>
+hexle open        <span class="c"># open the studio</span>
+hexle list        <span class="c"># list jots and their plans</span>
+hexle publish &lt;slug&gt;   <span class="c"># make a jot public</span></code></pre>
+
+      <h3>Agents</h3>
+      <p>Hexle works with <a href="https://claude.com/claude-code">Claude Code</a>, <a href="https://opencode.ai">OpenCode</a> or <a href="https://cursor.com/cli">Cursor's CLI agent</a>. Pick one in <b>Settings → AI agent</b>. Hexle installs three skills into your project that each of them can run:</p>
+      <table>
+        <tr><td><code>/hexle-attach</code></td><td>Give the agent a jot, its diagrams and the jots it links to</td></tr>
+        <tr><td><code>/hexle-plan</code></td><td>Turn a jot into an OpenSpec plan (<b>Plan this</b>)</td></tr>
+        <tr><td><code>/hexle-apply</code></td><td>Build a plan in its own worktree and open a pull request (<b>Apply</b>)</td></tr>
+      </table>
+
+      <h3>Keyboard shortcuts</h3>
+      <p><code>Mod</code> is ⌘ on macOS and Ctrl elsewhere.</p>
+      <table>
+        <tr><td><code>Ctrl+`</code></td><td>Jump between the jot and the agent terminal</td></tr>
+        <tr><td><code>Ctrl+Shift+`</code></td><td>New terminal tab</td></tr>
+        <tr><td><code>Mod+P</code></td><td>Find a file in the project and peek at it</td></tr>
+        <tr><td><code>Mod+E</code></td><td>Switch between editing and reading view</td></tr>
+        <tr><td><code>Mod+S</code></td><td>Create a new jot (existing jots autosave)</td></tr>
+        <tr><td><code>[[</code></td><td>Link another jot</td></tr>
+      </table>
+
+      <p style="margin-top: 2rem">The <a href="https://github.com/dillondesilva/hexle#readme">full documentation</a> covers private and public jots, snapshots and history, plan tracking, and every setting.</p>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wide">
+    <span>Hexle</span>
+    <span><a href="https://github.com/dillondesilva/hexle">GitHub</a> · <a href="https://github.com/dillondesilva/hexle/releases">Releases</a> · <a href="https://github.com/dillondesilva/hexle#readme">Docs</a></span>
+  </div>
+</footer>
+
+<script>
+  // Play each demo while it's on screen
+  const io = new IntersectionObserver((entries) => {
+    for (const e of entries) {
+      if (e.isIntersecting) { e.target.preload = "auto"; e.target.play().catch(() => {}); }
+      else e.target.pause();
+    }
+  }, { threshold: 0.5 });
+  document.querySelectorAll("video").forEach((v) => io.observe(v));
+</script>
+</body>
+</html>
