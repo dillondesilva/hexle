@@ -57,6 +57,8 @@
   .steps b { font-family: "Space Grotesk", sans-serif; }
   .num { width: 28px; height: 28px; border-radius: 50%; background: var(--purple-soft); color: var(--purple-dark); font: 600 .9rem/28px "Space Grotesk", sans-serif; text-align: center; margin-top: 2px; }
 
+  .practices { padding-left: 1.2rem; margin: 0 0 1.25rem; }
+  .practices li { margin-bottom: .6rem; }
   .demo { margin: 0 0 64px; }
   .demo:last-child { margin-bottom: 0; }
   .demo .text { max-width: 680px; margin-bottom: 18px; }
@@ -95,7 +97,7 @@
 <main>
   <div class="hero wrap">
     <h1>A free, open-source, <span class="nowrap">markdown-first</span> editor for engineering work</h1>
-    <p>Write a short technical story about what you want to build. Hexle keeps it alongside your code, and your agent turns it into a plan and then a pull request.</p>
+    <p>Write a short technical story about what you want to build. You, your team and your agent review the story together, not the code, and then your agent turns it into a plan and a pull request.</p>
     <div class="buttons">
       <a class="button primary" href="https://github.com/dillondesilva/hexle/releases/latest">Download Hexle</a>
       <a class="button" href="#docs">Read the docs</a>
@@ -117,14 +119,25 @@
       <p>So Hexle puts a markdown editor in front of you. Hexle never writes prose into your jot. Your agent sits in a sidebar, for research and quick experiments.</p>
       <ol class="steps">
         <li><span class="num">1</span><div><b>Write a jot.</b> A few paragraphs, with diagrams, equations and images. Jots are plain markdown files in <code>jots/</code>. They start private, and the ones you make public are committed with your code.</div></li>
-        <li><span class="num">2</span><div><b>Review it.</b> A jot takes a couple of minutes to read, so teammates and your agent can pick holes in it before anyone writes code.</div></li>
+        <li><span class="num">2</span><div><b>Review it together.</b> People and agents review the jot, not a diff. A jot takes a couple of minutes to read, so everyone can pick holes in the idea and agree on a direction before anyone writes code.</div></li>
         <li><span class="num">3</span><div><b>Plan it.</b> <b>Plan this</b> turns the jot into an <a href="https://github.com/Fission-AI/OpenSpec">OpenSpec</a> plan.</div></li>
         <li><span class="num">4</span><div><b>Build it.</b> <b>Apply</b> has your agent (Claude Code, OpenCode or Cursor) build the plan in its own git worktree and open a pull request.</div></li>
       </ol>
     </div>
   </section>
 
-  <section id="demos" class="tinted">
+  <section id="good-jots" class="tinted">
+    <div class="wrap">
+      <div class="label">Writing a good jot</div>
+      <h2>Show the idea, not the whole implementation</h2>
+      <ul class="practices">
+        <li><b>Write code only for the hard part.</b> Use pseudocode or a short, isolated snippet for the piece that matters, such as a specific algorithm, and say exactly what it should do. Leave the routine code to the agent.</li>
+        <li><b>Draw the system.</b> Sketch the components and how data moves between them, and label the arrows. A good diagram saves paragraphs.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section id="demos">
     <div class="wide">
       <div class="label">How it works</div>
       <h2 style="margin-bottom: 40px">See it in use</h2>
@@ -163,7 +176,7 @@
     </div>
   </section>
 
-  <section>
+  <section class="tinted">
     <div class="wide">
       <div class="label">More of the studio</div>
       <h2>From jot to shipped</h2>
@@ -176,7 +189,7 @@
     </div>
   </section>
 
-  <section id="docs" class="tinted docs">
+  <section id="docs" class="docs">
     <div class="wrap">
       <div class="label">Docs</div>
       <h2>Get started</h2>
