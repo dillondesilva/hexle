@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Hexle — a markdown-first editor for engineering work</title>
-<meta name="description" content="Write a short technical story about what you want to build. Hexle keeps it alongside your code, and your agent turns it into a plan and then a pull request.">
+<title>Hexle — a free, open-source, markdown-first editor for engineering work</title>
+<meta name="description" content="Hexle is a free, open-source editor for engineering work. Write a short technical story about what you want to build. Hexle keeps it alongside your code, and your agent turns it into a plan and then a pull request.">
 <meta name="theme-color" content="#9546f9">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <style>
@@ -42,7 +42,8 @@
   .button.primary { background: var(--purple); border-color: var(--purple); color: #fff; }
   .button.primary:hover { background: var(--purple-dark); }
   .button:not(.primary):hover { background: var(--bg); }
-  .small { color: var(--grey); font-size: .9rem; margin-top: .9rem; }
+  .nowrap { white-space: nowrap; }
+  .hero .small { color: var(--grey); font-size: .95rem; margin: 1.1rem auto 0; }
 
   .frame { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; box-shadow: 0 24px 60px -30px rgba(54, 61, 124, .45); background: var(--bg); }
   .shot { margin: 8px auto 0; }
@@ -93,13 +94,13 @@
 
 <main>
   <div class="hero wrap">
-    <h1>A markdown-first editor for engineering work</h1>
+    <h1>A free, open-source, <span class="nowrap">markdown-first</span> editor for engineering work</h1>
     <p>Write a short technical story about what you want to build. Hexle keeps it alongside your code, and your agent turns it into a plan and then a pull request.</p>
     <div class="buttons">
       <a class="button primary" href="https://github.com/dillondesilva/hexle/releases/latest">Download Hexle</a>
       <a class="button" href="#docs">Read the docs</a>
     </div>
-    <p class="small">For macOS, Windows and Linux.</p>
+    <p class="small">Free and open source under the MIT licence. For macOS, Windows and Linux.</p>
   </div>
 
   <div class="wide shot">
