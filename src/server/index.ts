@@ -32,7 +32,7 @@ import { isWorktreeDir, planWorktrees, removePlanWorktree, startPlanWorktree } f
 import { createWorkspaceWatcher } from "./watcher.js";
 import { spawnShell } from "./pty.js";
 import { IMAGE_TYPES, listCodeFiles, readCodeFile, resolveCodePath } from "../core/codeFiles.js";
-import { AGENT_LABEL, cursorAgentCommand, getAgentStatus, inlineWrite } from "./agents.js";
+import { cursorAgentCommand, getAgentStatus } from "./agents.js";
 import { getSnapshotStatus, initRepo, jotAtVersion, jotHistory, restoreJot, takeSnapshot } from "../core/snapshot.js";
 import {
   isAgentSetting,
@@ -137,45 +137,6 @@ export async function startJotServer(options: JotServerOptions): Promise<Running
 
   app.get("/api/agents", (_req, res) => {
     res.json(agentStatus());
-  });
-
-  // @jotai: write at the cursor. Streams newline-delimited JSON: {type:"text"|"done"|"error"}
-  app.post("/api/ai/inline", (req, res) => {
-    const body = req.body as { prompt?: unknown; before?: unknown; after?: unknown; title?: unknown };
-    if (typeof body.prompt !== "string" || !body.prompt.trim()) {
-      res.status(400).json({ error: "prompt is required." });
-      return;
-    }
-    const abort = new AbortController();
-    res.on("close", () => {
-      if (!res.writableEnded) abort.abort();
-    });
-    res.setHeader("Content-Type", "application/x-ndjson; charset=utf-8");
-    res.setHeader("Cache-Control", "no-cache");
-    res.flushHeaders();
-    const write = (msg: Record<string, unknown>) => {
-      if (!res.writableEnded) res.write(`${JSON.stringify(msg)}\n`);
-    };
-    const agent = activeAgent();
-    void inlineWrite(
-      agent,
-      paths.projectRoot,
-      {
-        prompt: body.prompt.trim().slice(0, 4000),
-        before: typeof body.before === "string" ? body.before : "",
-        after: typeof body.after === "string" ? body.after : "",
-        title: typeof body.title === "string" ? body.title : undefined,
-      },
-      abort.signal,
-      (text) => write({ type: "text", text }),
-      agentModel()
-    )
-      .then((text) => write({ type: "done", text }))
-      .catch((err: unknown) => {
-        if (abort.signal.aborted) return;
-        write({ type: "error", message: `${AGENT_LABEL[agent]}: ${err instanceof Error ? err.message : String(err)}` });
-      })
-      .finally(() => res.end());
   });
 
   app.patch("/api/config", (req, res) => {

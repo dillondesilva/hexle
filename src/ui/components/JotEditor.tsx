@@ -30,7 +30,7 @@ import { countJotWords } from "@shared/wordCount";
 import { linkifyJotLinks, resolveJotLink } from "@shared/links";
 import type { JotSummary, PlanSummary } from "@shared/types";
 import { PlanStatusPill } from "@/components/LeftSidebar";
-import { MarkdownEditor, type AiCallbacks, type AiRequest, type MarkdownEditorHandle } from "@/components/MarkdownEditor";
+import { MarkdownEditor, type MarkdownEditorHandle } from "@/components/MarkdownEditor";
 import { EquationPopover } from "@/components/EquationPopover";
 import { JotHistory } from "@/components/JotHistory";
 import { jotApi } from "@/lib/api";
@@ -67,8 +67,6 @@ interface JotEditorProps {
   /** Jots that link here. */
   backlinks?: JotSummary[];
   onOpenJot?: (slug: string) => void;
-  /** Runs an @jotai request. Absent: @jotai stays plain text. */
-  runAi?: (request: AiRequest, callbacks: AiCallbacks) => Promise<string>;
 }
 
 export interface JotEditorHandle {
@@ -121,7 +119,6 @@ export const JotEditor = forwardRef<JotEditorHandle, JotEditorProps>(function Jo
   jots = [],
   backlinks = [],
   onOpenJot,
-  runAi,
 }, ref) {
   const [mode, setMode] = useState<"write" | "preview">("write");
   const [uploadingImage, setUploadingImage] = useState(false);
@@ -421,14 +418,13 @@ export const JotEditor = forwardRef<JotEditorHandle, JotEditorProps>(function Jo
                 ref={editorRef}
                 value={body}
                 onChange={onBodyChange}
-                placeholder="Start writing. Type [[ to link a jot, @jotai to ask AI, paste or drop images…"
+                placeholder="Start writing. Type [[ to link a jot, paste or drop images…"
                 jots={jots}
                 currentSlug={slug}
                 resolveImage={resolveImage}
                 imageVersion={diagramVersion}
                 onEditDiagram={handleEditDiagram}
                 onImageFile={(file) => void uploadImageFile(file)}
-                runAi={runAi}
               />
             ) : body.trim() ? (
               <article className="jot-markdown prose prose-stone max-w-none prose-h1:text-[2rem] prose-h1:font-bold prose-h1:mb-6 prose-h2:text-xl prose-h2:mt-8 prose-h3:text-lg prose-headings:tracking-tight prose-code:rounded prose-code:bg-stone-100 prose-code:px-1 prose-code:py-0.5 prose-code:font-mono prose-code:text-[14px] prose-code:before:content-none prose-code:after:content-none">
