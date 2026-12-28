@@ -5,6 +5,7 @@ import {
   ChevronRight,
   ClipboardList,
   FileText,
+  Lock,
   PenTool,
   Plus,
   Search,
@@ -269,6 +270,11 @@ export function LeftSidebar({
                   {jot.title}
                 </span>
                 <span className="mt-0.5 flex items-center gap-1.5 font-mono text-[10px] text-stone-400">
+                  {jot.visibility !== "public" && (
+                    <span title="Private: kept out of git" aria-label="Private">
+                      <Lock className="h-2.5 w-2.5" />
+                    </span>
+                  )}
                   <span>{jot.wordCount}w</span>
                   {jot.diagrams.length > 0 && <span>· {jot.diagrams.length}◇</span>}
                   {tracking && (

@@ -167,6 +167,12 @@ export async function startPlanWorktree(
       copyIfMissing(f, inWorktree(f));
     }
   }
+  // The current jots/.gitignore, so the agent can't commit the private jots it was given
+  const ignore = path.join(paths.jotsDir, ".gitignore");
+  if (fs.existsSync(ignore)) {
+    fs.mkdirSync(path.dirname(inWorktree(ignore)), { recursive: true });
+    fs.copyFileSync(ignore, inWorktree(ignore));
+  }
   // Skills for every agent (Claude Code, OpenCode, Cursor), in case they aren't committed
   for (const agentDir of [".claude", ".opencode", ".cursor"]) {
     const skillsDir = path.join(paths.projectRoot, agentDir, "skills");

@@ -1,14 +1,24 @@
 import { execFile } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
-import type { SnapshotChange, SnapshotCommit, SnapshotResult, SnapshotStatus } from "../shared/types.js";
+import type {
+  JotVisibility,
+  JotVisibilityState,
+  SnapshotChange,
+  SnapshotCommit,
+  SnapshotResult,
+  SnapshotStatus,
+} from "../shared/types.js";
 import type { ProjectPaths } from "./project.js";
 import { writeFileAtomic } from "./safeWrite.js";
+import { JotStorage } from "./storage.js";
+import { privateFiles, syncJotsGitignore } from "./visibility.js";
 
 /**
  * Simple version history for jots and plans, kept in the project's own git
  * repository. A snapshot commits only jots/ and openspec/, so code changes
- * you're in the middle of are never swept into it.
+ * you're in the middle of are never swept into it. Private jots (the default)
+ * are left out: see visibility.ts.
  */
 
 const HASH = /^[0-9a-f]{7,40}$/;
@@ -19,7 +29,7 @@ interface GitResult {
   stderr: string;
 }
 
-function git(cwd: string, args: string[], timeout = 30_000): Promise<GitResult> {
+function git(cwd: string, args: string[], timeout = 30_000, extraEnv: Record<string, string> = {}): Promise<GitResult> {
   return new Promise((resolve) => {
     execFile(
       "git",
@@ -29,7 +39,14 @@ function git(cwd: string, args: string[], timeout = 30_000): Promise<GitResult> 
         timeout,
         maxBuffer: 20 * 1024 * 1024,
         // Never stop to ask for a password: a push that needs one fails with a message instead
-        env: { ...process.env, GIT_TERMINAL_PROMPT: "0", GIT_ASKPASS: "", SSH_ASKPASS: "", GCM_INTERACTIVE: "never" },
+        env: {
+          ...process.env,
+          GIT_TERMINAL_PROMPT: "0",
+          GIT_ASKPASS: "",
+          SSH_ASKPASS: "",
+          GCM_INTERACTIVE: "never",
+          ...extraEnv,
+        },
       },
       (err, stdout, stderr) => {
         const errCode = (err as { code?: unknown } | null)?.code;
@@ -84,6 +101,66 @@ async function lastCommit(cwd: string, specs: string[]): Promise<SnapshotCommit 
   return { hash, date, message };
 }
 
+/**
+ * Private jots, and the diagrams and images only they use, that git still
+ * tracks (say, committed before jot had private jots). Paths are relative to
+ * the project. The next snapshot takes them out of git, keeping the files.
+ */
+async function privateButTracked(paths: ProjectPaths): Promise<string[]> {
+  const jotsRel = trackedDirs(paths)[0];
+  const r = await git(paths.projectRoot, ["ls-files", "-z", "--", jotsRel]);
+  if (r.code !== 0) return [];
+  const own = privateFiles(new JotStorage(paths).listJots());
+  const prefix = `${jotsRel}/`;
+  return r.stdout
+    .split("\0")
+    .filter((f) => f.startsWith(prefix) && own.has(f.slice(prefix.length)));
+}
+
+/** Rewrites jots/.gitignore from the jots' visibility, so private jots stay out of git. */
+export function syncVisibility(paths: ProjectPaths): void {
+  try {
+    syncJotsGitignore(paths, new JotStorage(paths).listJots());
+  } catch {
+    // a read-only project still opens; snapshots will report the problem
+  }
+}
+
+/** Whether the last commit has this jot. */
+export async function isJotCommitted(paths: ProjectPaths, slug: string): Promise<boolean> {
+  const rel = jotRelPath(paths, slug);
+  const r = await git(paths.projectRoot, ["cat-file", "-e", `HEAD:./${rel}`]);
+  return r.code === 0;
+}
+
+export async function jotVisibilityState(paths: ProjectPaths, slug: string): Promise<JotVisibilityState> {
+  const doc = new JotStorage(paths).readJot(slug);
+  if (!doc) throw new Error(`There's no jot called "${slug}".`);
+  const committed = await isJotCommitted(paths, doc.slug);
+  return { visibility: doc.visibility, committed, canChange: !(doc.visibility === "public" && committed) };
+}
+
+/**
+ * Makes a jot public (it's committed with the next snapshot) or private (it
+ * stays out of git). A public jot that's already been committed can't go back:
+ * it's in the repository's history.
+ */
+export async function setJotVisibility(
+  paths: ProjectPaths,
+  slug: string,
+  visibility: JotVisibility
+): Promise<JotVisibilityState> {
+  if (visibility !== "public" && visibility !== "private") throw new Error("Visibility is public or private.");
+  const state = await jotVisibilityState(paths, slug);
+  if (state.visibility === visibility) return state;
+  if (!state.canChange) {
+    throw new Error("This jot is public and already committed, so it can't be made private again.");
+  }
+  new JotStorage(paths).setVisibility(slug, visibility);
+  syncVisibility(paths);
+  return { ...state, visibility, canChange: !(visibility === "public" && state.committed) };
+}
+
 async function changes(cwd: string, specs: string[]): Promise<SnapshotChange[]> {
   const r = await git(cwd, ["status", "--porcelain=v1", "-z", "--untracked-files=all", "--", ...specs]);
   if (r.code !== 0) return [];
@@ -120,7 +197,10 @@ export async function getSnapshotStatus(paths: ProjectPaths): Promise<SnapshotSt
   const dir = await gitDir(cwd);
   if (!dir) return empty;
 
+  syncVisibility(paths);
   const specs = trackedDirs(paths);
+  const leaving = await privateButTracked(paths);
+  const pending = (await changes(cwd, addSpecs(paths))).filter((c) => !leaving.includes(c.path));
   const [branch, remotes, upstream] = await Promise.all([
     git(cwd, ["symbolic-ref", "--short", "-q", "HEAD"]),
     git(cwd, ["remote"]),
@@ -131,7 +211,7 @@ export async function getSnapshotStatus(paths: ProjectPaths): Promise<SnapshotSt
     repo: true,
     branch: branch.code === 0 ? branch.stdout.trim() : null,
     busy: busyState(dir),
-    changes: await changes(cwd, addSpecs(paths)),
+    changes: [...pending, ...leaving.map((p) => ({ path: p, kind: "private" as const }))],
     last: await lastCommit(cwd, specs),
     canPush: remotes.stdout.trim().length > 0,
     ahead: upstream.code === 0 ? Number(upstream.stdout.trim()) || 0 : 0,
@@ -140,7 +220,9 @@ export async function getSnapshotStatus(paths: ProjectPaths): Promise<SnapshotSt
 
 function describe(list: SnapshotChange[]): string {
   const name = (p: string) => path.posix.basename(p).replace(/\.md$/, "");
-  const jots = list.filter((c) => /^[^/]+\/[^/]+\.md$/.test(c.path) && !c.path.startsWith("openspec/"));
+  const isJot = (c: SnapshotChange) => /^[^/]+\/[^/]+\.md$/.test(c.path) && !c.path.startsWith("openspec/");
+  const jots = list.filter((c) => isJot(c) && c.kind !== "private");
+  const privateJots = list.filter((c) => isJot(c) && c.kind === "private").length;
   const plans = new Set(
     list.filter((c) => c.path.startsWith("openspec/changes/")).map((c) => c.path.split("/").slice(-2, -1)[0])
   );
@@ -151,6 +233,7 @@ function describe(list: SnapshotChange[]): string {
   } else {
     parts.push(`${list.length} file${list.length === 1 ? "" : "s"}`);
   }
+  if (privateJots > 0) parts.push(`, ${privateJots} private jot${privateJots === 1 ? "" : "s"} taken out of git`);
   return `jot: snapshot ${parts.join("")}`;
 }
 
@@ -158,6 +241,37 @@ export async function initRepo(paths: ProjectPaths): Promise<SnapshotStatus> {
   const r = await git(paths.projectRoot, ["init"]);
   if (r.code !== 0) throw new Error(`git init failed: ${firstLine(r.stderr)}`);
   return getSnapshotStatus(paths);
+}
+
+/**
+ * Commits jots/ and openspec/ as they are on disk, minus private jots, through
+ * a temporary index: anything else you had staged stays staged, and private
+ * files git still tracks are taken out of git (the files themselves stay).
+ */
+async function commitSnapshot(paths: ProjectPaths, untrack: string[], message: string, body: string): Promise<GitResult> {
+  const cwd = paths.projectRoot;
+  const dir = await gitDir(cwd);
+  if (!dir) return { code: 1, stdout: "", stderr: "Not a git repository." };
+  const index = path.join(dir, `jot-snapshot-index-${process.pid}`);
+  const env = { GIT_INDEX_FILE: index };
+  try {
+    const hasHead = (await git(cwd, ["rev-parse", "--verify", "-q", "HEAD"])).code === 0;
+    const read = await git(cwd, hasHead ? ["read-tree", "HEAD"] : ["read-tree", "--empty"], 30_000, env);
+    if (read.code !== 0) return read;
+    const add = await git(cwd, ["add", "-A", "--", ...addSpecs(paths)], 30_000, env);
+    if (add.code !== 0) return { ...add, stderr: `Couldn't add files: ${add.stderr}` };
+    if (untrack.length > 0) {
+      const rm = await git(cwd, ["rm", "-q", "--cached", "--ignore-unmatch", "--", ...untrack], 30_000, env);
+      if (rm.code !== 0) return rm;
+    }
+    const commit = await git(cwd, ["commit", "-q", "-m", message, "-m", body], 60_000, env);
+    if (commit.code !== 0) return commit;
+  } finally {
+    fs.rmSync(index, { force: true });
+  }
+  // Bring the real index in line with the snapshot for jots/ and openspec/ only
+  await git(cwd, ["reset", "-q", "--", ...trackedDirs(paths)]);
+  return { code: 0, stdout: "", stderr: "" };
 }
 
 export async function takeSnapshot(
@@ -172,12 +286,14 @@ export async function takeSnapshot(
 
   let commit: SnapshotCommit | null = null;
   if (before.changes.length > 0) {
-    const add = await git(cwd, ["add", "-A", "--", ...addSpecs(paths)]);
-    if (add.code !== 0) throw new Error(`Couldn't add files: ${firstLine(add.stderr)}`);
     const message = options.message?.trim() || describe(before.changes);
     const body = before.changes.map((c) => `- ${c.kind} ${c.path}`).join("\n");
-    // Commit only jots/ and openspec/: anything else you had staged stays staged
-    const result = await git(cwd, ["commit", "-q", "-m", message, "-m", body, "--only", "--", ...trackedDirs(paths)], 60_000);
+    const result = await commitSnapshot(
+      paths,
+      before.changes.filter((c) => c.kind === "private").map((c) => c.path),
+      message,
+      body
+    );
     if (result.code !== 0) {
       const why = firstLine(result.stderr || result.stdout);
       if (/Please tell me who you are|user\.email|user\.name/i.test(why)) {
@@ -239,11 +355,16 @@ export async function restoreJot(paths: ProjectPaths, slug: string, hash: string
   const content = await jotAtVersion(paths, slug, hash);
   const rel = jotRelPath(paths, slug);
   const status = await getSnapshotStatus(paths);
-  if (status.repo && !status.busy && status.changes.some((c) => c.path.endsWith(rel))) {
+  const isPublic = new JotStorage(paths).readJot(slug)?.visibility === "public";
+  // A private jot's current text never goes into git, even to keep it safe
+  if (isPublic && status.repo && !status.busy && status.changes.some((c) => c.path.endsWith(rel) && c.kind !== "private")) {
     const add = await git(paths.projectRoot, ["add", "--", rel]);
     if (add.code === 0) {
       await git(paths.projectRoot, ["commit", "-q", "-m", `jot: before restoring ${slug}`, "--only", "--", rel]);
     }
   }
   writeFileAtomic(path.join(paths.jotsDir, `${slug}.md`), content);
+  // An older version may say otherwise (or predate visibility): the jot keeps the visibility it has now
+  new JotStorage(paths).setVisibility(slug, isPublic ? "public" : "private");
+  syncVisibility(paths);
 }

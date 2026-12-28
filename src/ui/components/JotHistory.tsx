@@ -20,8 +20,11 @@ export function JotHistory({
   className,
   onRestored,
   beforeRestore,
+  isPrivate = false,
 }: {
   slug: string;
+  /** Private jots aren't snapshotted: say so instead of suggesting a snapshot. */
+  isPrivate?: boolean;
   reloadToken: number;
   className?: string;
   onRestored: () => void;
@@ -90,7 +93,9 @@ export function JotHistory({
             </div>
           ) : items.length === 0 ? (
             <p className="px-1.5 py-2 text-xs text-stone-500">
-              No snapshots of this jot yet. Use the snapshot button in the top bar to save a version.
+              {isPrivate
+                ? "This jot is private, so it isn't snapshotted into git. Make it public to keep its history."
+                : "No snapshots of this jot yet. Use the snapshot button in the top bar to save a version."}
             </p>
           ) : (
             <ul className="max-h-72 overflow-y-auto">
@@ -128,7 +133,11 @@ export function JotHistory({
           </pre>
           {error && <p className="text-xs text-red-700">{error}</p>}
           <div className="flex items-center justify-end gap-2">
-            <span className="mr-auto text-xs text-stone-400">Your current version is snapshotted first, so you can undo this.</span>
+            <span className="mr-auto text-xs text-stone-400">
+              {isPrivate
+                ? "This jot is private, so your current version isn't snapshotted first."
+                : "Your current version is snapshotted first, so you can undo this."}
+            </span>
             <button
               type="button"
               onClick={() => setViewing(null)}
