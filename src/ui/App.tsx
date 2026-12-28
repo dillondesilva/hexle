@@ -814,7 +814,7 @@ export function App() {
             <aside
               ref={terminalsAsideRef}
               style={{ width: layout.rightWidth }}
-              className={cn(!layout.rightOpen && "hidden", "z-30 flex h-full shrink-0 flex-col border-l border-night-800 bg-[#10122a] max-lg:absolute max-lg:right-0 max-lg:top-0 max-lg:shadow-2xl")}
+              className={cn("z-30 flex h-full shrink-0 flex-col border-l border-night-800 bg-[#10122a] max-lg:absolute max-lg:right-0 max-lg:top-0 max-lg:shadow-2xl", !layout.rightOpen && "hidden")}
             >
               {/* Agent terminals: each tab is a running shell, kept alive while the sidebar is closed */}
               {terminalsStarted && (
