@@ -2,19 +2,30 @@
 
 # Hexle
 
-A combined CLI and minimal web studio for writing short technical stories (**jots**) with embedded **images**, **KaTeX equations**, and **Excalidraw diagrams**, then turning them into **OpenSpec plans** — with tabs of live agent terminals beside your notes and `@hexle` (Claude Code, OpenCode with any provider including OpenRouter, or Cursor's agent), and the `/hexle-attach`, `/hexle-plan` and `/hexle-apply` agent skills. Applying a plan builds it in its own git worktree and branch, and the agent opens a pull request when it’s done.
+Hexle is a markdown-first editor for engineering work. You write a short technical story about what you want to build, Hexle keeps it alongside your code, and your agent turns it into a plan and then a pull request.
 
-![Hexle studio: jots and diagrams on the left, the jot in the centre, agent terminals on the right](docs/screenshots/20-terminal-tabs.png)
+![Hexle: jots and diagrams on the left, the jot in the centre, agent terminals on the right](docs/screenshots/20-terminal-tabs.png)
 
-## Why jots?
+## Why Hexle
 
-Developers think in short stories: what's wrong, what we suspect, what we'll try. Hexle gives that story a proper technical writing space, with prose, a sketch, an equation or a screenshot, instead of a ticket comment or a template to fill in.
+We're working with agents now, and that isn't going to reverse. What's missing are tools built for working this way.
 
-The story is also what gets reviewed. Reading a jot takes a couple of minutes, so teammates (and your agent) can poke holes and agree on a direction before anyone writes a plan or code. Once it holds up, **Plan this →** turns it into an OpenSpec plan, and the agent builds from a story everyone already understands.
+Prompting an agent in a chat window is fast, and for small changes it's enough. But a chat box is a poor place to explain an idea with technical precision: a sketch of the architecture, the maths behind a decision, what we suspect and what we'll try. IDEs don't fit either, even with a markdown plugin. They put code at the centre of the screen, and when an agent writes most of the code, it doesn't need to be the first thing you look at.
+
+AI can't do your thinking for you if you decide not to let it. That makes the design of our tools matter. They should help us do careful, high-quality work at the speed agents make possible, rather than reward us for firing off prompts.
+
+So Hexle puts a markdown editor in front of you:
+
+- **Write a jot.** A few paragraphs of prose, with Excalidraw diagrams, KaTeX equations and images. Jots are plain markdown files in `jots/`. They start private, and the ones you make public are committed to your repo with your code.
+- **Review it.** A jot takes a couple of minutes to read, so teammates and your agent can pick holes in it and agree on a direction before anyone writes code.
+- **Plan it.** **Plan this →** turns the jot into an [OpenSpec](https://github.com/Fission-AI/OpenSpec) plan.
+- **Build it.** **Apply** has your agent (Claude Code, OpenCode or Cursor) build the plan in its own git worktree and open a pull request.
+
+The terminal and agents are still there, in a sidebar. Use them for research and quick experiments in your codebase, and keep the work you mean to ship in jots.
 
 ## The studio
 
-The web studio is laid out like an Obsidian vault:
+The studio has three panes:
 
 | Pane | What's there |
 |------|--------------|
@@ -36,7 +47,6 @@ Keyboard shortcuts (`Mod` is ⌘ on macOS, Ctrl elsewhere; the `Ctrl` ones are C
 | `Mod+P` | Find a file in the project and peek at it, read-only (Esc goes back). `Ctrl+P` stays your shell's in a terminal; on macOS it's `⌘P` everywhere |
 | `Mod+B` / `Mod+I` | Bold / italic: wraps the selection (or the word at the cursor) in `**` / `*`, or unwraps it if it's already styled |
 | `[[` | Link another jot (autocomplete) |
-| `@hexle …` + Enter | Ask AI to write into the jot at that spot |
 | `Mod+S` | Create a new jot (existing jots and plan files autosave) |
 
 Panel sizes and open/closed state are remembered per browser. Files changed on disk (by Claude, OpenSpec or your editor) refresh live.
@@ -49,13 +59,9 @@ The editor is plain markdown with live previews: images and Excalidraw diagrams 
 
 ![The diagram editor showing Saved](docs/screenshots/14-diagram-autosave.png)
 
-**@hexle.** On a new line type `@hexle` and what you want, for example `@hexle list the three biggest risks`, then press Enter. The line turns into an *AI thinking…* block, then the answer streams in and lands in the document at that spot. Click **Stop** to cancel. @hexle only writes text into the jot: it can't edit files or run commands.
-
 ![Equations rendered while editing](docs/screenshots/16-equation-preview.png)
 
 ![A diagram preview while editing, with a long title wrapping](docs/screenshots/12-editor-preview.png)
-
-![@hexle thinking inside a jot](docs/screenshots/13-hexle-thinking.png)
 
 ### Keeping your jots safe
 
@@ -126,7 +132,7 @@ Hexle is for writing, but sometimes you want to look at what an agent wrote with
 
 ### Agent terminals
 
-The right sidebar holds your agent terminals. Each tab is its own shell in the project, so you can run several agent sessions at once, for example one planning a jot while another applies a plan.
+The right sidebar holds your agent terminals. They're the place for research and quick experiments: ask how something works, try an idea, run the tests. Each tab is its own shell in the project, so you can run several agent sessions at once, for example one planning a jot while another applies a plan.
 
 - **+** opens a plain shell. The **✦** button opens a new tab and starts your agent in it (whichever is chosen in Settings: Claude Code, OpenCode or Cursor).
 - A tab is named after what's running in it (`claude`, `opencode`, `agent`…), with an amber dot while a program runs and green at the prompt.
@@ -136,7 +142,7 @@ The right sidebar holds your agent terminals. Each tab is its own shell in the p
 
 ### AI agent: Claude Code, OpenCode (incl. OpenRouter) or Cursor
 
-Hexle works with [Claude Code](https://claude.com/claude-code), [OpenCode](https://opencode.ai) or [Cursor's CLI agent](https://cursor.com/cli) (`agent`). Pick one in **Settings → AI agent**, or with `hexle config agent auto|claude|opencode|cursor`. **Auto** (the default) uses the first one installed, in that order. The agent is used by the terminal's **✦** button, `@hexle`, and the **Attach** and **Plan this →** buttons, which start `claude`, `opencode` or `agent` in the terminal.
+Hexle works with [Claude Code](https://claude.com/claude-code), [OpenCode](https://opencode.ai) or [Cursor's CLI agent](https://cursor.com/cli) (`agent`). Pick one in **Settings → AI agent**, or with `hexle config agent auto|claude|opencode|cursor`. **Auto** (the default) uses the first one installed, in that order. The agent is used by the terminal's **✦** button and the **Attach**, **Plan this →** and **Apply** buttons, which start `claude`, `opencode` or `agent` in the terminal.
 
 **OpenCode / OpenRouter:** `npm i -g opencode-ai`, then `opencode auth login` to connect a model provider. To run models through [OpenRouter](https://openrouter.ai), choose OpenRouter in `opencode auth login` (or set `OPENROUTER_API_KEY`) and set the model in **Settings → OpenCode model**, or with `hexle config opencode-model openrouter/anthropic/claude-sonnet-4.5`. OpenCode reads the same `.claude/skills/`, so `/hexle-attach`, `/hexle-plan` and `/hexle-apply` work there too.
 
@@ -146,24 +152,19 @@ Each agent keeps its own model setting, so switching agents never hands one agen
 
 ![Choosing the AI agent and its model in Settings](docs/screenshots/19-cursor-agent.png)
 
-## Features
+## What `hexle init` sets up
 
-- **`hexle init`** — Creates a single `jots/` workspace at your project root (refuses to create duplicate `jots/` folders in nested directories):
-  - `jots/` — Markdown jots with YAML frontmatter
-  - `jots/diagrams/` — Excalidraw `.excalidraw` source files and `.svg` renders
-  - `jots/assets/` — Pasted, dropped, or uploaded images
-  - `jots/config.json` — Project settings (`port: 4721`, `planner`)
-  - `jots/.gitignore` — Keeps private jots (the default) out of git; jot rewrites its managed block when you make a jot public
-  - `.claude/skills/hexle-attach/SKILL.md` — Claude Code skill for attaching jots as context
-  - `.claude/skills/hexle-plan/SKILL.md` — Claude Code skill for turning a jot into an OpenSpec change
-  - `.claude/skills/hexle-apply/SKILL.md` — skill that builds a plan in its worktree, checks it, commits, pushes and opens a pull request
-  - `openspec/` — set up with `openspec init` when you accept the prompt (or pass `--openspec`; skip with `--no-openspec`)
-- **`hexle new [title]`** — Launches the focused, tweet-style markdown composer with:
-  - `[[wiki-links]]` to other jots, with autocomplete and backlinks
-  - Inline/block **LaTeX equations** (KaTeX) with live preview
-  - Embedded **Excalidraw** diagram modal (click any diagram chip or "Edit in Excalidraw" to re-edit)
-  - Image upload via picker, drag-and-drop, or clipboard paste
-- **Agent terminals & `/hexle-attach`** — Tabs of real interactive PTY terminals beside your jot, so you can run several agents and `/hexle-attach <slug>` (or click **Attach** / **`/hexle-attach`**) to pass the jot, its Excalidraw diagram semantics, and images into Claude Code as context.
+`hexle init` creates one `jots/` workspace at your project root. It won't create a second one in a nested folder.
+
+| Path | Contents |
+|------|----------|
+| `jots/` | Your jots: markdown with YAML frontmatter |
+| `jots/diagrams/` | Excalidraw sources (`.excalidraw`) and their `.svg` renders |
+| `jots/assets/` | Images you paste, drop or upload |
+| `jots/config.json` | Project settings: `port`, `planner`, `agent` and the agent models |
+| `jots/.gitignore` | Keeps private jots (the default) out of git. jot rewrites its managed block when you make a jot public |
+| `.claude/skills/hexle-attach/`, `hexle-plan/`, `hexle-apply/` | The agent skills: attach a jot as context, turn it into an OpenSpec change, build a change and open a pull request |
+| `openspec/` | Set up with `openspec init` if you accept the prompt (or pass `--openspec`; skip it with `--no-openspec`) |
 
 ## Desktop app
 
@@ -176,7 +177,7 @@ Hexle also ships as a desktop app for macOS, Windows and Linux, built with Elect
 | Linux | `Hexle-<version>-linux-x86_64.AppImage` or `Hexle-<version>-linux-amd64.deb` |
 
 - **Start screen.** When you open the app, it asks whether to start a **New project** (⇧⌘N / Ctrl+Shift+N: choose or create its folder, and Hexle sets it up, with OpenSpec too if you like) or **Open project** (⌘O / Ctrl+O), and lists your recent projects. Opening a folder with no `jots/` yet offers to set it up. Each project opens in its own window.
-- **Everything is bundled.** The app includes OpenSpec and the Claude Code binary that `@hexle` uses. The terminal gets an `openspec` command even if you never installed it. Your own `claude`, `git` and globally installed `openspec` are picked up from your shell's `PATH`.
+- **OpenSpec is bundled.** The terminal gets an `openspec` command even if you never installed it. Your own agent CLI, `git` and a globally installed `openspec` are picked up from your shell's `PATH`.
 
 ![The start screen: new project or open one](docs/screenshots/21-start-screen.png)
 
@@ -184,8 +185,6 @@ The builds aren't code-signed or notarized yet:
 
 - **macOS:** after dragging Hexle to Applications, run `xattr -dr com.apple.quarantine /Applications/Hexle.app` once. Or open Hexle, then go to **System Settings → Privacy & Security** and click **Open Anyway**. (Right-click → Open no longer skips this check on macOS 15 and later.)
 - **Windows:** in SmartScreen, choose **More info → Run anyway**. The terminal uses PowerShell.
-
-The installers are large (around 200 MB) because each one includes the Claude Code binary that `@hexle` runs.
 
 ### Building the desktop app
 
@@ -211,7 +210,6 @@ Hexle is the new name for jot. Your projects keep working as they are: jots stil
 |-----|-----|
 | `jot` command, `npm i -g jot-cli` | `hexle` command, `npm i -g hexle-cli` |
 | `/jot-attach`, `/jot-plan`, `/jot-apply` | `/hexle-attach`, `/hexle-plan`, `/hexle-apply` (the old skill files are replaced the next time you open the project) |
-| `@jotai` | `@hexle` (`@jotai` still works) |
 | `jot/<change>` plan branches | `hexle/<change>` (worktrees already on a `jot/` branch are still picked up) |
 | `~/.config/jot/config.json` | `~/.config/hexle/config.json` (read from the old place until you change a setting) |
 | Jot desktop app | Hexle desktop app (your recent projects carry over) |
@@ -238,17 +236,17 @@ In code they're Tailwind scales in [`tailwind.config.ts`](tailwind.config.ts) (`
 - **Native build tools** (only needed if `node-pty` compiles from source on your platform):
   - **macOS:** Xcode Command Line Tools (`xcode-select --install`)
   - **Linux (Debian/Ubuntu):** `sudo apt install build-essential python3`
-- **An AI agent** *(optional)*: the **Claude Code CLI (`claude`)**, signed in, **OpenCode** (`npm i -g opencode-ai`, then `opencode auth login`; works with OpenRouter), or **Cursor's CLI agent** (`agent`, signed in with `agent login`). Used by the agent terminals, `@hexle`, `/hexle-attach`, `/hexle-plan` and `/hexle-apply`
+- **An AI agent** *(optional)*: the **Claude Code CLI (`claude`)**, signed in, **OpenCode** (`npm i -g opencode-ai`, then `opencode auth login`; works with OpenRouter), or **Cursor's CLI agent** (`agent`, signed in with `agent login`). Used by the agent terminals, `/hexle-attach`, `/hexle-plan` and `/hexle-apply`
 
 [OpenSpec](https://github.com/Fission-AI/OpenSpec) (`@fission-ai/openspec`) is installed alongside Hexle as a dependency. Hexle uses an `openspec` already on your `PATH` if there is one, otherwise the bundled copy, and adds it to the terminal's `PATH`.
 
 ### Install globally from source
 
-Clone the repository, build both the CLI and web UI, and install the `hexle` command globally:
+Clone the repository, build the CLI and web UI, and install the `hexle` command globally:
 
 ```bash
-git clone <your-repo-url> hexle
-cd hexle
+git clone https://github.com/dillondesilva/jot.git
+cd jot
 npm install
 npm run build
 npm install -g .
@@ -282,7 +280,7 @@ cd /path/to/your-project
 hexle init
 hexle init --openspec      # set up OpenSpec without asking
 
-# 2. Launch the minimal jot editor + side-by-side terminal for a new jot
+# 2. Open the studio on a new jot
 hexle new
 hexle new "API rate limiter"
 
@@ -303,12 +301,12 @@ hexle config opencode-model openrouter/anthropic/claude-sonnet-4.5  # OpenCode v
 hexle config cursor-model sonnet-4.5   # or "default" to clear
 ```
 
-Click **Attach** to run `/hexle-attach <slug>` in the terminal, or **Plan this →** to run `/hexle-plan <slug>`. If the terminal is at a shell prompt, Hexle starts the agent (`claude`, `opencode` or `agent`) with the command; if it's already running, it types the command into it.
-
 ## Development
 
 ```bash
-npm run dev       # Runs backend API/PTY server (4722) + Vite HMR UI (4721)
-npm run typecheck # Typechecks both UI and CLI/server
-npm run build     # Builds dist/ui and dist/server
+npm run dev       # API/PTY server on 4722 + Vite UI with hot reload on 4721
+npm run typecheck # Typecheck the UI and the CLI/server
+npm run build     # Build dist/ui and dist/server
 ```
+
+If you're an agent working on Hexle itself, read [AGENTS.md](AGENTS.md) first.

@@ -30,7 +30,7 @@ import { countJotWords } from "@shared/wordCount";
 import { linkifyJotLinks, resolveJotLink } from "@shared/links";
 import type { JotSummary, PlanSummary } from "@shared/types";
 import { PlanStatusPill } from "@/components/LeftSidebar";
-import { MarkdownEditor, type AiCallbacks, type AiRequest, type MarkdownEditorHandle } from "@/components/MarkdownEditor";
+import { MarkdownEditor, type MarkdownEditorHandle } from "@/components/MarkdownEditor";
 import { EquationPopover } from "@/components/EquationPopover";
 import { JotHistory } from "@/components/JotHistory";
 import { VisibilityButton } from "@/components/VisibilityButton";
@@ -68,9 +68,7 @@ interface JotEditorProps {
   /** Jots that link here. */
   backlinks?: JotSummary[];
   onOpenJot?: (slug: string) => void;
-  /** Runs an @hexle request. Absent: @hexle stays plain text. */
-  runAi?: (request: AiRequest, callbacks: AiCallbacks) => Promise<string>;
-  /** Called after the jot is made public or private, to refresh the jot list. */
+  /** Called after the jot is made public or private, to refresh the hexle list. */
   onVisibilityChange?: () => void;
 }
 
@@ -124,7 +122,6 @@ export const JotEditor = forwardRef<JotEditorHandle, JotEditorProps>(function Jo
   jots = [],
   backlinks = [],
   onOpenJot,
-  runAi,
   onVisibilityChange,
 }, ref) {
   const [mode, setMode] = useState<"write" | "preview">("write");
@@ -434,14 +431,13 @@ export const JotEditor = forwardRef<JotEditorHandle, JotEditorProps>(function Jo
                 ref={editorRef}
                 value={body}
                 onChange={onBodyChange}
-                placeholder="Start writing. Type [[ to link a jot, @hexle to ask AI, paste or drop images…"
+                placeholder="Start writing. Type [[ to link a jot, paste or drop images…"
                 jots={jots}
                 currentSlug={slug}
                 resolveImage={resolveImage}
                 imageVersion={diagramVersion}
                 onEditDiagram={handleEditDiagram}
                 onImageFile={(file) => void uploadImageFile(file)}
-                runAi={runAi}
               />
             ) : body.trim() ? (
               <article className="jot-markdown prose prose-ink max-w-none prose-h1:text-[2rem] prose-h1:font-bold prose-h1:mb-6 prose-h2:text-xl prose-h2:mt-8 prose-h3:text-lg prose-headings:tracking-tight prose-code:rounded prose-code:bg-ink-100 prose-code:px-1 prose-code:py-0.5 prose-code:font-mono prose-code:text-[14px] prose-code:before:content-none prose-code:after:content-none">

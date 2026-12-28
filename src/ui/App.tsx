@@ -24,7 +24,6 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Input } from "@/components/ui/input";
 import { LeftSidebar, type WorkspaceView } from "@/components/LeftSidebar";
 import { JotEditor, type JotEditorHandle } from "@/components/JotEditor";
-import type { AiCallbacks, AiRequest } from "@/components/MarkdownEditor";
 import { PlanEditor } from "@/components/PlanEditor";
 import { DiagramsPanel, diagramEmbed } from "@/components/DiagramsPanel";
 import { ExcalidrawModal } from "@/components/ExcalidrawModal";
@@ -307,13 +306,6 @@ export function App() {
   useEffect(() => {
     void refreshAgents();
   }, [refreshAgents]);
-
-  /** @hexle in the editor: the active agent writes at the cursor. */
-  const runAi = useCallback(
-    (request: AiRequest, callbacks: AiCallbacks) =>
-      jotApi.inlineAi({ ...request, title: draftRef.current.title }, callbacks.onText, callbacks.signal),
-    []
-  );
 
   const handleDelete = useCallback(
     async (slugToDelete: string) => {
@@ -759,7 +751,6 @@ export function App() {
                 linkedPlans={linkedPlans}
                 backlinks={backlinks}
                 onOpenJot={openJot}
-                runAi={runAi}
                 onOpenPlan={(id) => {
                   const plan = plans.find((p) => p.id === id);
                   if (plan) openPlan(plan);

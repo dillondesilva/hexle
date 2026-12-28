@@ -144,8 +144,7 @@ export function SettingsDialog({ open, config, onOpenChange, onConfigUpdated, ag
               ))}
             </div>
             <p className="text-xs leading-relaxed text-ink-500">
-              Used by the agent terminals, <code className="font-mono text-[11px] text-ink-700">@hexle</code> and the Attach and Plan
-              buttons.{" "}
+              Used by the agent terminals and the Attach and Plan buttons.{" "}
               {agents && (
                 <>
                   Using <span className="font-medium text-ink-700">{AGENT_NAMES[agents.active]}</span>
