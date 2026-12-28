@@ -10,10 +10,8 @@ import {
   type ReactNode,
 } from "react";
 import ReactMarkdown from "react-markdown";
-import remarkGfm from "remark-gfm";
-import remarkMath from "remark-math";
-import rehypeKatex from "rehype-katex";
-import "katex/dist/katex.min.css";
+import { normalizeMath } from "@shared/math";
+import { markdownPlugins } from "@/lib/mathMarkdown";
 import {
   AlertCircle,
   Check,
@@ -152,7 +150,7 @@ export const JotEditor = forwardRef<JotEditorHandle, JotEditorProps>(function Jo
     return { resolved, missing };
   }, [jots, slug]);
 
-  const renderedBody = useMemo(() => linkifyJotLinks(body, jots), [body, jots]);
+  const renderedBody = useMemo(() => linkifyJotLinks(normalizeMath(body), jots), [body, jots]);
 
   const insertAtCursor = useCallback(
     (snippet: string) => {
@@ -442,8 +440,7 @@ export const JotEditor = forwardRef<JotEditorHandle, JotEditorProps>(function Jo
             ) : body.trim() ? (
               <article className="jot-markdown prose prose-ink max-w-none prose-h1:text-[2rem] prose-h1:font-bold prose-h1:mb-6 prose-h2:text-xl prose-h2:mt-8 prose-h3:text-lg prose-headings:tracking-tight prose-code:rounded prose-code:bg-ink-100 prose-code:px-1 prose-code:py-0.5 prose-code:font-mono prose-code:text-[14px] prose-code:before:content-none prose-code:after:content-none">
                 <ReactMarkdown
-                  remarkPlugins={[remarkGfm, remarkMath]}
-                  rehypePlugins={[rehypeKatex]}
+                  {...markdownPlugins}
                   urlTransform={(url) =>
                     url.startsWith("jot:") || url.startsWith("jot-missing:") ? url : resolveMediaSrc(url, diagramVersion)
                   }

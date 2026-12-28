@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import ReactMarkdown from "react-markdown";
-import remarkGfm from "remark-gfm";
+import { normalizeMath } from "@shared/math";
+import { markdownPlugins } from "@/lib/mathMarkdown";
 import {
   AlertCircle,
   Archive,
@@ -440,7 +441,7 @@ export function PlanEditor({
           ) : content.trim() ? (
             <article className="plan-markdown prose prose-ink max-w-none prose-h1:text-[2rem] prose-h1:font-bold prose-h1:mb-6 prose-h2:text-xl prose-h2:mt-8 prose-h3:text-lg prose-blockquote:font-normal prose-blockquote:not-italic [&_blockquote_p]:before:content-none [&_blockquote_p]:after:content-none prose-headings:tracking-tight prose-code:rounded prose-code:bg-ink-100 prose-code:px-1 prose-code:py-0.5 prose-code:font-mono prose-code:text-[14px] prose-code:before:content-none prose-code:after:content-none">
               <ReactMarkdown
-                remarkPlugins={[remarkGfm]}
+                {...markdownPlugins}
                 components={{
                   li: ({ node, children, className, ...rest }) => {
                     const isTask = typeof className === "string" && className.includes("task-list-item");
@@ -482,7 +483,7 @@ export function PlanEditor({
                   },
                 }}
               >
-                {content}
+                {normalizeMath(content)}
               </ReactMarkdown>
             </article>
           ) : (
