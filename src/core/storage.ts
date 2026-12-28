@@ -9,6 +9,7 @@ import {
 import { extractJotLinks } from "../shared/links.js";
 import type {
   DiagramSummary,
+  JotVisibility,
   JotDocument,
   JotSummary,
   SaveDiagramPayload,
@@ -71,11 +72,13 @@ interface ParsedMarkdown {
   body: string;
   /** OpenSpec change names from the `plans:` frontmatter key. */
   plans: string[];
+  /** `visibility:` frontmatter. Anything but `public` (including no key at all) is private. */
+  visibility: JotVisibility;
   /** Frontmatter lines jot doesn't manage, preserved verbatim on save. */
   extraFrontmatter: string[];
 }
 
-const MANAGED_KEYS = new Set(["title", "created", "updated", "words", "plans"]);
+const MANAGED_KEYS = new Set(["title", "created", "updated", "words", "plans", "visibility"]);
 const PLAN_NAME_REGEX = /^[a-z0-9][a-z0-9-_]{0,79}$/;
 
 /**
@@ -148,6 +151,7 @@ function parseFrontmatter(raw: string, fallbackSlug: string, mtimeIso: string): 
       updatedAt: mtimeIso,
       body: raw.trimEnd(),
       plans: [],
+      visibility: "private",
       extraFrontmatter: [],
     };
   }
@@ -162,6 +166,7 @@ function parseFrontmatter(raw: string, fallbackSlug: string, mtimeIso: string): 
     updatedAt: meta.updated || mtimeIso,
     body,
     plans,
+    visibility: meta.visibility?.toLowerCase() === "public" ? "public" : "private",
     extraFrontmatter: extra,
   };
 }
@@ -173,6 +178,7 @@ function serializeJotMarkdown(doc: {
   wordCount: number;
   body: string;
   plans?: string[];
+  visibility: JotVisibility;
   extraFrontmatter?: string[];
 }): string {
   const safeTitle = doc.title.replace(/\\/g, "\\\\").replace(/"/g, '\\"');
@@ -182,6 +188,7 @@ function serializeJotMarkdown(doc: {
     `created: ${doc.createdAt}`,
     `updated: ${doc.updatedAt}`,
     `words: ${doc.wordCount}`,
+    `visibility: ${doc.visibility}`,
     ...(doc.plans && doc.plans.length > 0 ? [`plans: [${doc.plans.join(", ")}]`] : []),
     ...(doc.extraFrontmatter ?? []),
     "---",
@@ -252,6 +259,7 @@ export class JotStorage {
       images: extractReferencedImages(parsed.body),
       plans: parsed.plans,
       links: extractJotLinks(parsed.body),
+      visibility: parsed.visibility,
       body: parsed.body,
     };
   }
@@ -283,6 +291,7 @@ export class JotStorage {
         wordCount: doc.wordCount,
         body: doc.body,
         plans: [...doc.plans, planName],
+        visibility: doc.visibility,
         extraFrontmatter: extra,
       }),
       "utf8"
@@ -310,6 +319,8 @@ export class JotStorage {
     }
 
     const existing = this.readJot(slug);
+    // New jots are private; an existing jot keeps its visibility (change it with setVisibility)
+    const visibility: JotVisibility = existing?.visibility ?? "private";
     const extras = existing ? this.readFrontmatterExtras(slug) : { plans: [], extra: [] };
     const now = new Date().toISOString();
     const createdAt = existing?.createdAt ?? now;
@@ -322,6 +333,7 @@ export class JotStorage {
       wordCount,
       body,
       plans: extras.plans,
+      visibility,
       extraFrontmatter: extras.extra,
     });
     writeFileAtomic(filePath, content, "utf8");
@@ -337,8 +349,37 @@ export class JotStorage {
       images: extractReferencedImages(body),
       plans: extras.plans,
       links: extractJotLinks(body),
+      visibility,
       body,
     };
+  }
+
+  /**
+   * Sets a jot's `visibility:` frontmatter without touching the body or its
+   * updated time. Whether the change is allowed (a committed public jot stays
+   * public) is checked by the caller, which knows what git has.
+   */
+  setVisibility(slug: string, visibility: JotVisibility): JotDocument {
+    const validSlug = assertValidSlug(slug);
+    const doc = this.readJot(validSlug);
+    if (!doc) throw new Error(`There's no jot called "${validSlug}".`);
+    if (doc.visibility === visibility) return doc;
+    const { extra } = this.readFrontmatterExtras(validSlug);
+    writeFileAtomic(
+      resolveSafeChild(this.paths.jotsDir, `${validSlug}.md`),
+      serializeJotMarkdown({
+        title: doc.title,
+        createdAt: doc.createdAt,
+        updatedAt: doc.updatedAt,
+        wordCount: doc.wordCount,
+        body: doc.body,
+        plans: doc.plans,
+        visibility,
+        extraFrontmatter: extra,
+      }),
+      "utf8"
+    );
+    return { ...doc, visibility };
   }
 
   deleteJot(slug: string): boolean {

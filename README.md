@@ -61,8 +61,19 @@ Jots are plain markdown files in your project's `jots/` folder, so they're never
 
 - **Safe saves.** jot writes each file to a temporary copy and swaps it in, so a crash mid-save can't leave a half-written jot.
 - **Trash.** Deleting a jot moves it to `jots/.trash/` instead of removing it.
-- **Snapshots.** The snapshot button in the top bar (a dot means there are changes) commits `jots/` and `openspec/` to your project's git repository, and nothing else: code changes you're in the middle of, staged or not, are left alone. Add an optional note, or choose **Snapshot & push** when the repository has a remote. If the project isn't a git repo yet, the button offers to set one up.
+- **Snapshots.** The snapshot button in the top bar (a dot means there are changes) commits `jots/` and `openspec/` to your project's git repository, and nothing else: code changes you're in the middle of, staged or not, are left alone, and so are [private jots](#private-and-public-jots). Add an optional note, or choose **Snapshot & push** when the repository has a remote. If the project isn't a git repo yet, the button offers to set one up.
 - **History.** The history button on a jot lists its snapshots. Open one to read it and **Restore this version**. Your current version is snapshotted first, so a restore can be undone.
+
+### Private and public jots
+
+**Jots are private by default.** A private jot stays on your computer and out of source control: snapshots skip it, and so does `git add`, because jot keeps a managed block in `jots/.gitignore` that ignores every jot except the public ones. That holds for jots an agent or your editor creates too, since a jot with no `visibility` in its frontmatter is private.
+
+To put a jot in the repository, click **Private** in the jot's header and choose **Make public** (or run `jot publish <slug>`). The jot's frontmatter gets `visibility: public` and the next snapshot commits it. Until then you can still make it private again (`jot unpublish <slug>`). **Once a public jot is committed, it stays public:** it's in the repository's history, so jot won't make it private again.
+
+- **Diagrams and images follow their jots.** One embedded in a public jot is committed with it. One only private jots use stays private too.
+- **Private jots show a lock** in the sidebar, and `jot list` says which jots are private.
+- **Existing projects.** Jots written before jot had private jots have no `visibility`, so they're private. If git already tracks some of them, the snapshot dialog lists them with ⊘ and the next snapshot takes them out of git (the files stay on disk). Make a jot public first if you want it to stay in the repository. They're still in the commits made before, though.
+- **Plans.** Applying a plan copies its source jot into the plan's worktree for the agent, with `jots/.gitignore`, and `/jot-apply` commits the source jot only if it's public.
 
 ![The snapshot button](docs/screenshots/17-snapshots.png)
 
@@ -140,6 +151,7 @@ Each agent keeps its own model setting, so switching agents never hands one agen
   - `jots/diagrams/` — Excalidraw `.excalidraw` source files and `.svg` renders
   - `jots/assets/` — Pasted, dropped, or uploaded images
   - `jots/config.json` — Project settings (`port: 4721`, `planner`)
+  - `jots/.gitignore` — Keeps private jots (the default) out of git; jot rewrites its managed block when you make a jot public
   - `.claude/skills/jot-attach/SKILL.md` — Claude Code skill for attaching jots as context
   - `.claude/skills/jot-plan/SKILL.md` — Claude Code skill for turning a jot into an OpenSpec change
   - `.claude/skills/jot-apply/SKILL.md` — skill that builds a plan in its worktree, checks it, commits, pushes and opens a pull request
@@ -245,9 +257,13 @@ jot init --openspec      # set up OpenSpec without asking
 jot new
 jot new "API rate limiter"
 
-# 3. Open existing jots, or list them with their plans' status
+# 3. Open existing jots, or list them with their visibility and their plans' status
 jot open
 jot list
+
+# Jots are private (kept out of git) until you make them public
+jot publish api-rate-limiter     # the next snapshot commits it
+jot unpublish api-rate-limiter   # only until it has been committed
 
 # 4. View or update settings
 jot config

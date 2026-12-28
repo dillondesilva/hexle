@@ -11,6 +11,7 @@ import {
   writeSystemConfig,
 } from "../core/config.js";
 import { JotStorage } from "../core/storage.js";
+import { setJotVisibility, syncVisibility } from "../core/snapshot.js";
 import { initOpenSpec, listPlans, openspecDir, resolveOpenSpecCli } from "../core/openspec.js";
 import type { ProjectPaths } from "../core/project.js";
 import fs from "node:fs";
@@ -224,9 +225,45 @@ program
           p.status === "in-progress" && p.tasksTotal > 0 ? `${p.name}: ${p.tasksDone}/${p.tasksTotal}` : `${p.name}: ${p.status}`
         )
         .join(", ");
-      console.log(`  ${j.slug.padEnd(28)} ${String(j.wordCount).padStart(5)}w  ${j.title}${diag}${tracking ? `  → ${tracking}` : ""}`);
+      const vis = j.visibility === "public" ? "public " : "private";
+      console.log(`  ${j.slug.padEnd(28)} ${vis} ${String(j.wordCount).padStart(5)}w  ${j.title}${diag}${tracking ? `  → ${tracking}` : ""}`);
     }
   });
+
+/** `jot publish` / `jot unpublish`: change whether a jot goes into git. */
+async function changeVisibility(slug: string, visibility: "public" | "private"): Promise<void> {
+  const paths = findExistingJotsProject(process.cwd());
+  if (!paths) {
+    console.error("No jots/ folder found. Run `jot init` first.");
+    process.exit(1);
+  }
+  try {
+    syncVisibility(paths);
+    const state = await setJotVisibility(paths, slug, visibility);
+    if (visibility === "public") {
+      console.log(
+        state.committed
+          ? `${slug} is public and committed. It can't be made private again.`
+          : `${slug} is public: the next snapshot (or \`git add jots/\`) commits it. Until then, \`jot unpublish ${slug}\` makes it private again.`
+      );
+    } else {
+      console.log(`${slug} is private: it stays out of git.`);
+    }
+  } catch (err) {
+    console.error(err instanceof Error ? err.message : String(err));
+    process.exit(1);
+  }
+}
+
+program
+  .command("publish <slug>")
+  .description("Make a jot public, so it's committed to git (jots are private by default)")
+  .action((slug: string) => changeVisibility(slug, "public"));
+
+program
+  .command("unpublish <slug>")
+  .description("Make a public jot private again (only before it has been committed)")
+  .action((slug: string) => changeVisibility(slug, "private"));
 
 program
   .command("config [key] [value]")

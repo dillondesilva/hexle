@@ -13,7 +13,7 @@ function timeAgo(iso: string): string {
   return new Date(iso).toLocaleDateString();
 }
 
-const KIND_MARK = { added: "+", modified: "~", deleted: "−" } as const;
+const KIND_MARK = { added: "+", modified: "~", deleted: "−", private: "⊘" } as const;
 
 /**
  * Top-bar button that commits jots/ and openspec/ to the project's git
@@ -155,7 +155,8 @@ export function SnapshotButton({
           <div className="space-y-3">
             <p className="text-xs text-stone-500">
               Saves a version of <span className="font-mono">jots/</span> and <span className="font-mono">openspec/</span>{" "}
-              only. Other changes in the project are left alone.
+              only. Other changes in the project are left alone, and so are private jots: make a jot public to
+              include it.
             </p>
 
             {status.busy ? (
@@ -171,8 +172,10 @@ export function SnapshotButton({
                         "mr-1.5 inline-block w-2",
                         c.kind === "added" && "text-emerald-600",
                         c.kind === "deleted" && "text-red-600",
-                        c.kind === "modified" && "text-amber-600"
+                        c.kind === "modified" && "text-amber-600",
+                        c.kind === "private" && "text-stone-400"
                       )}
+                      title={c.kind === "private" ? "Private: leaves git with this snapshot (the file stays)" : undefined}
                     >
                       {KIND_MARK[c.kind]}
                     </span>

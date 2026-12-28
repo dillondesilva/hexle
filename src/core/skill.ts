@@ -105,12 +105,12 @@ Work only in this folder. Other agents may be building other plans in their own 
 
 4. **Show that it works.** Find how this project checks itself (\`package.json\` scripts, \`Makefile\`, CI config) and run the tests, type checks, linters and build that apply. Add or update tests for the new behaviour. Fix failures you caused. For UI changes, run the app and check the change by hand where you can. Keep a short record of what you ran and the results.
 
-5. **Commit.** Stage the code, the plan (\`openspec/changes/$ARGUMENTS/\`) and its source jot(s). Don't stage unrelated files, secrets, or agent folders (\`.claude/\`, \`.opencode/\`, \`.cursor/\`) unless they were already tracked. Use the plan's title as the commit subject, with a short body saying what changed and why.
+5. **Commit.** Stage the code, the plan (\`openspec/changes/$ARGUMENTS/\`) and its source jot(s) if they're public (\`visibility: public\` in their frontmatter). Private jots (\`visibility: private\`, or no \`visibility\` at all) and the diagrams and images only they use must never be committed: \`jots/.gitignore\` keeps them out, so never force-add (\`git add -f\`) anything under \`jots/\`. Don't stage unrelated files, secrets, or agent folders (\`.claude/\`, \`.opencode/\`, \`.cursor/\`) unless they were already tracked. Use the plan's title as the commit subject, with a short body saying what changed and why.
 
 6. **Push** with \`git push -u origin jot/$ARGUMENTS\`. If there's no remote or the push fails, stop and tell the user why.
 
 7. **Open a pull request.** If the GitHub CLI is installed and signed in (\`gh auth status\`), run \`gh pr create --head jot/$ARGUMENTS --title "<plan title>" --body-file <file>\`. Otherwise, print the URL to open one and the description to paste. The description:
-   - **Why**: two or three sentences from the source jot, linking \`jots/<slug>.md\`
+   - **Why**: two or three sentences from the source jot, linking \`jots/<slug>.md\` if it's public (a private jot isn't in the repository: summarise it without the link)
    - **What changed**: short bullets
    - **Tasks**: the checklist from \`tasks.md\`
    - **How it was checked**: the commands you ran and their results
