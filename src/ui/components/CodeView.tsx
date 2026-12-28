@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { isValidElement, useEffect, useRef, useState, type ReactNode } from "react";
 import { Compartment, EditorState } from "@codemirror/state";
 import { EditorView, drawSelection, highlightActiveLine, keymap, lineNumbers } from "@codemirror/view";
 import { defaultKeymap } from "@codemirror/commands";
@@ -114,4 +114,16 @@ export function HighlightedCode({ code, language: languageName }: { code: string
   }
 
   return <code className="block whitespace-pre font-mono text-[12.5px] leading-[1.6] text-ink-800">{nodes}</code>;
+}
+
+/** A fenced code block in rendered markdown, for ReactMarkdown's `pre`. */
+export function MarkdownPre({ children }: { children?: ReactNode }) {
+  const props = isValidElement<{ className?: string; children?: ReactNode }>(children) ? children.props : null;
+  const language = /language-(\S+)/.exec(props?.className ?? "")?.[1] ?? "";
+  // `not-prose` keeps the inline code chip's colours off the block
+  return (
+    <pre className="not-prose my-5 overflow-x-auto rounded-lg border border-ink-200 bg-ink-50 px-4 py-3">
+      <HighlightedCode code={String(props?.children ?? "").replace(/\n$/, "")} language={language} />
+    </pre>
+  );
 }

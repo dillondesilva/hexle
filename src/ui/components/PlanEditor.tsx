@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties }
 import ReactMarkdown from "react-markdown";
 import { normalizeMath } from "@shared/math";
 import { markdownPlugins } from "@/lib/mathMarkdown";
+import { MarkdownPre } from "@/components/CodeView";
 import {
   AlertCircle,
   Archive,
@@ -443,6 +444,7 @@ export function PlanEditor({
               <ReactMarkdown
                 {...markdownPlugins}
                 components={{
+                  pre: MarkdownPre,
                   li: ({ node, children, className, ...rest }) => {
                     const isTask = typeof className === "string" && className.includes("task-list-item");
                     if (!isTask || !node?.position) {

@@ -2,7 +2,7 @@ import { useMemo, useRef, useState } from "react";
 import ReactMarkdown from "react-markdown";
 import { normalizeMath } from "@shared/math";
 import { markdownPlugins } from "@/lib/mathMarkdown";
-import { HighlightedCode } from "@/components/CodeView";
+import { HighlightedCode, MarkdownPre } from "@/components/CodeView";
 
 /** The parts of an .ipynb (nbformat 4) the viewer shows. */
 type Multiline = string | string[];
@@ -35,8 +35,8 @@ const stripAnsi = (text: string) => text.replace(/\x1b\[[0-9;]*[A-Za-z]/g, "");
 
 function Markdown({ text }: { text: string }) {
   return (
-    <div className="prose prose-ink prose-sm max-w-none prose-pre:bg-ink-50 prose-pre:text-ink-800">
-      <ReactMarkdown {...markdownPlugins}>
+    <div className="prose prose-ink prose-sm max-w-none">
+      <ReactMarkdown {...markdownPlugins} components={{ pre: MarkdownPre }}>
         {normalizeMath(text)}
       </ReactMarkdown>
     </div>

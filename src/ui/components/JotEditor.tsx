@@ -12,6 +12,7 @@ import {
 import ReactMarkdown from "react-markdown";
 import { normalizeMath } from "@shared/math";
 import { markdownPlugins } from "@/lib/mathMarkdown";
+import { MarkdownPre } from "@/components/CodeView";
 import {
   AlertCircle,
   Check,
@@ -445,6 +446,7 @@ export const JotEditor = forwardRef<JotEditorHandle, JotEditorProps>(function Jo
                     url.startsWith("jot:") || url.startsWith("jot-missing:") ? url : resolveMediaSrc(url, diagramVersion)
                   }
                   components={{
+                    pre: MarkdownPre,
                     a: ({ href, children }) => {
                       if (href?.startsWith("jot:")) {
                         const target = href.slice(4);

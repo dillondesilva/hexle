@@ -53,7 +53,7 @@ Panel sizes and open/closed state are remembered per browser. Files changed on d
 
 ### Writing
 
-The editor is plain markdown with live previews: images and Excalidraw diagrams show underneath the line that embeds them while you type, with an **Edit diagram** button. **Equations render as you write**, as in Obsidian: inline `$…$` and `$$…$$` blocks show the rendered equation, and clicking one (or moving the cursor into it) shows the LaTeX to edit, with the rendered equation just below. Prices such as `$5 and $10` stay as text. Equations also render in reading view, plans and notebooks. Long titles wrap. Existing jots autosave about a second after you stop typing.
+The editor is plain markdown with live previews: images and Excalidraw diagrams show underneath the line that embeds them while you type, with an **Edit diagram** button. **Equations render as you write**, as in Obsidian: inline `$…$` and `$$…$$` blocks show the rendered equation, and clicking one (or moving the cursor into it) shows the LaTeX to edit, with the rendered equation just below. Prices such as `$5 and $10` stay as text. Equations also render in reading view, plans and notebooks, where fenced code is syntax-highlighted. Long titles wrap. Existing jots autosave about a second after you stop typing.
 
 **Diagrams autosave too.** While you draw, Hexle saves the diagram a moment after each change (the dialog shows *Saving… / Saved*), so closing the window or the app doesn't lose your work. A local backup is kept as well; if a save ever fails, the next time you open the diagram it offers to restore it.
 
