@@ -6,6 +6,8 @@ import type {
   JotConfigResponse,
   JotDocument,
   JotSummary,
+  JotVisibility,
+  JotVisibilityState,
   OpenSpecFile,
   PlansResponse,
   PlanSummary,
@@ -58,6 +60,17 @@ export const jotApi = {
 
   initGit(): Promise<SnapshotStatus> {
     return requestJson<SnapshotStatus>("/api/snapshot/init", { method: "POST", body: "{}" });
+  },
+
+  jotVisibility(slug: string): Promise<JotVisibilityState> {
+    return requestJson<JotVisibilityState>(`/api/jots/${encodeURIComponent(slug)}/visibility`);
+  },
+
+  setJotVisibility(slug: string, visibility: JotVisibility): Promise<JotVisibilityState> {
+    return requestJson<JotVisibilityState>(`/api/jots/${encodeURIComponent(slug)}/visibility`, {
+      method: "POST",
+      body: JSON.stringify({ visibility }),
+    });
   },
 
   jotHistory(slug: string): Promise<SnapshotCommit[]> {

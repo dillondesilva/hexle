@@ -4,7 +4,7 @@ Notes for coding agents working on jot. Read this before you change anything, an
 
 ## What jot is
 
-jot is a markdown-first editor for engineering work. You write a short technical story (a **jot**) in markdown, with diagrams, equations and images, and it lives in the project's git repo. A jot becomes an OpenSpec plan, and an agent builds the plan in its own worktree and opens a pull request. Agent terminals sit beside the editor for research and quick experiments.
+jot is a markdown-first editor for engineering work. You write a short technical story (a **jot**) in markdown, with diagrams, equations and images, and it lives in the project's git repo. Jots are private until you make them public, and public ones are committed with your code. A jot becomes an OpenSpec plan, and an agent builds the plan in its own worktree and opens a pull request. Agent terminals sit beside the editor for research and quick experiments.
 
 The writing is the product. jot does not write prose into the user's jot. The `@jotai` inline AI writer was removed on purpose, so don't bring it back. AI work happens in the agent terminals and through the `/jot-*` skills. The editor belongs to the person writing.
 
@@ -12,7 +12,7 @@ The writing is the product. jot does not write prose into the user's jot. The `@
 
 | Path | What lives there |
 |------|------------------|
-| `src/cli/` | The `jot` command (commander): `init`, `new`, `open`, `list`, `config` |
+| `src/cli/` | The `jot` command (commander): `init`, `new`, `open`, `list`, `config`, `publish`, `unpublish` |
 | `src/core/` | Node-only logic shared by the CLI, server and desktop app: project discovery, config, storage of jots, OpenSpec, git snapshots, worktrees, skill templates, safe file writes |
 | `src/server/` | Express API and WebSocket server: REST routes (`index.ts`), PTY terminals (`pty.ts`), agent detection (`agents.ts`), file watcher (`watcher.ts`) |
 | `src/desktop/` | Electron main process: start screen, recent projects, one window (and server) per project |
@@ -49,6 +49,7 @@ There's no unit test suite. Verify changes with `npm run typecheck`, `npm run bu
 - **Paths are checked.** User-supplied file names go through `resolveSafeChild` (`src/core/storage.ts`) or the realpath checks in `src/core/codeFiles.ts`. Code peek serves only files inside the project and its plans' worktrees.
 - **Localhost only.** Mutating routes check the request origin, and `/api/code` refuses unexpected `Host` headers (DNS rebinding). Keep new routes behind the same checks.
 - **Snapshots commit only `jots/` and `openspec/`.** Never stage the user's code changes from jot.
+- **Jots are private by default.** `src/core/visibility.ts` keeps a managed block in `jots/.gitignore` so only jots with `visibility: public` (and the diagrams and images they embed) reach git. A committed public jot can't be made private again.
 - **Plans are records.** OpenSpec changes open read-only. Archived ones can't be edited.
 
 ## Skills

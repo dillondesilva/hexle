@@ -33,7 +33,18 @@ import { createWorkspaceWatcher } from "./watcher.js";
 import { spawnShell } from "./pty.js";
 import { IMAGE_TYPES, listCodeFiles, readCodeFile, resolveCodePath } from "../core/codeFiles.js";
 import { cursorAgentCommand, getAgentStatus } from "./agents.js";
-import { getSnapshotStatus, initRepo, jotAtVersion, jotHistory, restoreJot, takeSnapshot } from "../core/snapshot.js";
+import {
+  getSnapshotStatus,
+  initRepo,
+  isJotCommitted,
+  jotAtVersion,
+  jotHistory,
+  jotVisibilityState,
+  restoreJot,
+  setJotVisibility,
+  syncVisibility,
+  takeSnapshot,
+} from "../core/snapshot.js";
 import {
   isAgentSetting,
   isValidModel,
@@ -95,6 +106,8 @@ export async function startJotServer(options: JotServerOptions): Promise<Running
   const { paths } = options;
   const storage = new JotStorage(paths);
   refreshJotSkillsIfStale(paths.skillPath);
+  // Private jots (the default, including jots from before visibility existed) stay out of git
+  syncVisibility(paths);
   const app = express();
 
   app.disable("x-powered-by");
@@ -214,7 +227,7 @@ export async function startJotServer(options: JotServerOptions): Promise<Running
     res.json({ jots: linkedJots() });
   });
 
-  app.get("/api/jots/:slug", (req, res) => {
+  app.get("/api/jots/:slug", async (req, res) => {
     try {
       const doc = storage.readJot(req.params.slug);
       if (!doc) {
@@ -222,7 +235,8 @@ export async function startJotServer(options: JotServerOptions): Promise<Running
         return;
       }
       const linked = linkedJots().find((j) => j.slug === doc.slug);
-      res.json({ jot: { ...doc, plans: linked?.plans ?? doc.plans } });
+      const committed = await isJotCommitted(paths, doc.slug);
+      res.json({ jot: { ...doc, plans: linked?.plans ?? doc.plans, committed } });
     } catch (err) {
       res.status(400).json({ error: err instanceof Error ? err.message : "Invalid jot slug." });
     }
@@ -236,15 +250,35 @@ export async function startJotServer(options: JotServerOptions): Promise<Running
         return;
       }
       const saved = storage.saveJot(payload);
+      // A public jot's new diagrams and images are let into git with it
+      if (saved.visibility === "public") syncVisibility(paths);
       res.json({ jot: saved });
     } catch (err) {
       res.status(400).json({ error: err instanceof Error ? err.message : "Failed to save jot." });
     }
   });
 
+  app.get("/api/jots/:slug/visibility", async (req, res) => {
+    try {
+      res.json(await jotVisibilityState(paths, req.params.slug));
+    } catch (err) {
+      res.status(400).json({ error: err instanceof Error ? err.message : "Couldn't read the jot's visibility." });
+    }
+  });
+
+  app.post("/api/jots/:slug/visibility", async (req, res) => {
+    try {
+      const visibility = (req.body ?? {}).visibility;
+      res.json(await setJotVisibility(paths, req.params.slug, visibility));
+    } catch (err) {
+      res.status(400).json({ error: err instanceof Error ? err.message : "Couldn't change the jot's visibility." });
+    }
+  });
+
   app.delete("/api/jots/:slug", (req, res) => {
     try {
       const deleted = storage.deleteJot(req.params.slug);
+      if (deleted) syncVisibility(paths);
       if (!deleted) {
         res.status(404).json({ error: `Jot "${req.params.slug}" not found.` });
         return;

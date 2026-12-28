@@ -55,6 +55,12 @@ export interface JotConfigResponse {
   skillInstalled: boolean;
 }
 
+/**
+ * Private jots (the default) stay out of git: jot keeps them in a managed
+ * `jots/.gitignore` and snapshots leave them out. Public jots are committed.
+ */
+export type JotVisibility = "private" | "public";
+
 export interface JotSummary {
   slug: string;
   title: string;
@@ -68,10 +74,23 @@ export interface JotSummary {
   plans: string[];
   /** Targets of `[[wiki-links]]` in the body, as written (resolve with resolveJotLink). */
   links: string[];
+  visibility: JotVisibility;
 }
 
 export interface JotDocument extends JotSummary {
   body: string;
+  /**
+   * The jot is in the last commit. A committed public jot can't be made
+   * private again: it's already in the repository's history.
+   */
+  committed?: boolean;
+}
+
+export interface JotVisibilityState {
+  visibility: JotVisibility;
+  committed: boolean;
+  /** visibility can still be changed (false once a public jot is committed). */
+  canChange: boolean;
 }
 
 export interface SaveJotPayload {
@@ -193,7 +212,8 @@ export interface WorkspaceEvent {
 export interface SnapshotChange {
   /** Path relative to the project, e.g. `jots/api-rate-limiter.md`. */
   path: string;
-  kind: "added" | "modified" | "deleted";
+  /** `private`: a jot (or a diagram or image only private jots use) git still tracks, which the next snapshot takes out of git. */
+  kind: "added" | "modified" | "deleted" | "private";
 }
 
 export interface SnapshotCommit {

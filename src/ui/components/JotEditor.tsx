@@ -33,6 +33,7 @@ import { PlanStatusPill } from "@/components/LeftSidebar";
 import { MarkdownEditor, type MarkdownEditorHandle } from "@/components/MarkdownEditor";
 import { EquationPopover } from "@/components/EquationPopover";
 import { JotHistory } from "@/components/JotHistory";
+import { VisibilityButton } from "@/components/VisibilityButton";
 import { jotApi } from "@/lib/api";
 
 interface JotEditorProps {
@@ -67,6 +68,8 @@ interface JotEditorProps {
   /** Jots that link here. */
   backlinks?: JotSummary[];
   onOpenJot?: (slug: string) => void;
+  /** Called after the jot is made public or private, to refresh the jot list. */
+  onVisibilityChange?: () => void;
 }
 
 export interface JotEditorHandle {
@@ -119,6 +122,7 @@ export const JotEditor = forwardRef<JotEditorHandle, JotEditorProps>(function Jo
   jots = [],
   backlinks = [],
   onOpenJot,
+  onVisibilityChange,
 }, ref) {
   const [mode, setMode] = useState<"write" | "preview">("write");
   const [uploadingImage, setUploadingImage] = useState(false);
@@ -343,9 +347,18 @@ export const JotEditor = forwardRef<JotEditorHandle, JotEditorProps>(function Jo
           >
             {mode === "write" ? <BookOpen className="h-4 w-4" /> : <PenLine className="h-4 w-4" />}
           </button>
+          {slug && (
+            <VisibilityButton
+              slug={slug}
+              visibility={jots.find((j) => j.slug === slug)?.visibility ?? "private"}
+              reloadToken={historyToken}
+              onChanged={onVisibilityChange}
+            />
+          )}
           {slug && onRestored && (
             <JotHistory
               slug={slug}
+              isPrivate={(jots.find((j) => j.slug === slug)?.visibility ?? "private") === "private"}
               reloadToken={historyToken}
               className={iconBtn}
               onRestored={onRestored}

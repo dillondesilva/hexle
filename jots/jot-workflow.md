@@ -3,6 +3,7 @@ title: "Why we write jots"
 created: 2026-11-29T00:50:00.000Z
 updated: 2026-12-23T08:00:00.000Z
 words: 134
+visibility: public
 ---
 
 Most changes start as a story: something's wrong, we have a hunch why, and there's an idea worth trying. A **jot** is a quiet technical writing space for that short story: a few paragraphs, a sketch, maybe the back-of-envelope maths behind a decision, like how long a cache entry should live:

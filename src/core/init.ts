@@ -8,6 +8,7 @@ import {
 } from "./project.js";
 import { readSystemConfig, writeProjectConfig } from "./config.js";
 import { siblingSkillPath, writeJotAttachSkill } from "./skill.js";
+import { syncVisibility } from "./snapshot.js";
 
 /**
  * Initializes the single `jots/` folder for the current project, including:
@@ -51,6 +52,9 @@ export function initJotProject(startDir: string): InitResult {
       createdPaths.push(existing.skillPath);
     }
 
+    // Jots without a visibility (from before jot had private jots) are private
+    syncVisibility(existing);
+
     return {
       status: "already_exists",
       ...existing,
@@ -79,6 +83,9 @@ export function initJotProject(startDir: string): InitResult {
 
   writeJotAttachSkill(paths.skillPath);
   createdPaths.push(paths.skillPath);
+
+  syncVisibility(paths);
+  createdPaths.push(`${paths.jotsDir}/.gitignore`);
 
   return {
     status: "created",

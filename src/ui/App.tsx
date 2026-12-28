@@ -736,6 +736,7 @@ export function App() {
                 onSave={handleSave}
                 onAttachToTerminal={handleAttachToTerminal}
                 historyToken={historyToken}
+                onVisibilityChange={() => void refreshJots()}
                 onRestored={() => {
                   if (activeSlug) void loadJot(activeSlug);
                   setHistoryToken((n) => n + 1);
