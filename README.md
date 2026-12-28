@@ -1,10 +1,12 @@
-# jot
+<p align="center"><img src="docs/brand/hexle-logo-horizontal.png" alt="Hexle" width="320"></p>
 
-jot is a markdown-first editor for engineering work. You write a short technical story about what you want to build, jot keeps it alongside your code, and your agent turns it into a plan and then a pull request.
+# Hexle
 
-![jot: jots and diagrams on the left, the jot in the centre, agent terminals on the right](docs/screenshots/20-terminal-tabs.png)
+Hexle is a markdown-first editor for engineering work. You write a short technical story about what you want to build, Hexle keeps it alongside your code, and your agent turns it into a plan and then a pull request.
 
-## Why jot
+![Hexle: jots and diagrams on the left, the jot in the centre, agent terminals on the right](docs/screenshots/20-terminal-tabs.png)
+
+## Why Hexle
 
 We're working with agents now, and that isn't going to reverse. What's missing are tools built for working this way.
 
@@ -12,7 +14,7 @@ Prompting an agent in a chat window is fast, and for small changes it's enough. 
 
 AI can't do your thinking for you if you decide not to let it. That makes the design of our tools matter. They should help us do careful, high-quality work at the speed agents make possible, rather than reward us for firing off prompts.
 
-So jot puts a markdown editor in front of you:
+So Hexle puts a markdown editor in front of you:
 
 - **Write a jot.** A few paragraphs of prose, with Excalidraw diagrams, KaTeX equations and images. Jots are plain markdown files in `jots/`. They start private, and the ones you make public are committed to your repo with your code.
 - **Review it.** A jot takes a couple of minutes to read, so teammates and your agent can pick holes in it and agree on a direction before anyone writes code.
@@ -53,7 +55,7 @@ Panel sizes and open/closed state are remembered per browser. Files changed on d
 
 The editor is plain markdown with live previews: images and Excalidraw diagrams show underneath the line that embeds them while you type, with an **Edit diagram** button. **Equations render as you write**, as in Obsidian: inline `$…$` and `$$…$$` blocks show the rendered equation, and clicking one (or moving the cursor into it) shows the LaTeX to edit. Long titles wrap. Existing jots autosave about a second after you stop typing.
 
-**Diagrams autosave too.** While you draw, jot saves the diagram a moment after each change (the dialog shows *Saving… / Saved*), so closing the window or the app doesn't lose your work. A local backup is kept as well; if a save ever fails, the next time you open the diagram it offers to restore it.
+**Diagrams autosave too.** While you draw, Hexle saves the diagram a moment after each change (the dialog shows *Saving… / Saved*), so closing the window or the app doesn't lose your work. A local backup is kept as well; if a save ever fails, the next time you open the diagram it offers to restore it.
 
 ![The diagram editor showing Saved](docs/screenshots/14-diagram-autosave.png)
 
@@ -63,37 +65,37 @@ The editor is plain markdown with live previews: images and Excalidraw diagrams 
 
 ### Keeping your jots safe
 
-Jots are plain markdown files in your project's `jots/` folder, so they're never locked inside jot. On top of that:
+Jots are plain markdown files in your project's `jots/` folder, so they're never locked inside Hexle. On top of that:
 
-- **Safe saves.** jot writes each file to a temporary copy and swaps it in, so a crash mid-save can't leave a half-written jot.
+- **Safe saves.** Hexle writes each file to a temporary copy and swaps it in, so a crash mid-save can't leave a half-written jot.
 - **Trash.** Deleting a jot moves it to `jots/.trash/` instead of removing it.
 - **Snapshots.** The snapshot button in the top bar (a dot means there are changes) commits `jots/` and `openspec/` to your project's git repository, and nothing else: code changes you're in the middle of, staged or not, are left alone, and so are [private jots](#private-and-public-jots). Add an optional note, or choose **Snapshot & push** when the repository has a remote. If the project isn't a git repo yet, the button offers to set one up.
 - **History.** The history button on a jot lists its snapshots. Open one to read it and **Restore this version**. Your current version is snapshotted first, so a restore can be undone.
 
 ### Private and public jots
 
-**Jots are private by default.** A private jot stays on your computer and out of source control: snapshots skip it, and so does `git add`, because jot keeps a managed block in `jots/.gitignore` that ignores every jot except the public ones. That holds for jots an agent or your editor creates too, since a jot with no `visibility` in its frontmatter is private.
+**Jots are private by default.** A private jot stays on your computer and out of source control: snapshots skip it, and so does `git add`, because Hexle keeps a managed block in `jots/.gitignore` that ignores every jot except the public ones. That holds for jots an agent or your editor creates too, since a jot with no `visibility` in its frontmatter is private.
 
-To put a jot in the repository, click **Private** in the jot's header and choose **Make public** (or run `jot publish <slug>`). The jot's frontmatter gets `visibility: public` and the next snapshot commits it. Until then you can still make it private again (`jot unpublish <slug>`). **Once a public jot is committed, it stays public:** it's in the repository's history, so jot won't make it private again.
+To put a jot in the repository, click **Private** in the jot's header and choose **Make public** (or run `hexle publish <slug>`). The jot's frontmatter gets `visibility: public` and the next snapshot commits it. Until then you can still make it private again (`hexle unpublish <slug>`). **Once a public jot is committed, it stays public:** it's in the repository's history, so Hexle won't make it private again.
 
 - **Diagrams and images follow their jots.** One embedded in a public jot is committed with it. One only private jots use stays private too.
-- **Private jots show a lock** in the sidebar, and `jot list` says which jots are private.
+- **Private jots show a lock** in the sidebar, and `hexle list` says which jots are private.
 - **Existing projects.** Jots written before jot had private jots have no `visibility`, so they're private. If git already tracks some of them, the snapshot dialog lists them with ⊘ and the next snapshot takes them out of git (the files stay on disk). Make a jot public first if you want it to stay in the repository. They're still in the commits made before, though.
-- **Plans.** Applying a plan copies its source jot into the plan's worktree for the agent, with `jots/.gitignore`, and `/jot-apply` commits the source jot only if it's public.
+- **Plans.** Applying a plan copies its source jot into the plan's worktree for the agent, with `jots/.gitignore`, and `/hexle-apply` commits the source jot only if it's public.
 
 ![The snapshot button](docs/screenshots/17-snapshots.png)
 
 ### Linking jots
 
-Type `[[` in a jot to link another jot: pick one from the list and jot writes `[[slug]]`. `[[slug|label]]` shows your own text, and a title works too (`[[API rate limiter]]`). In reading view links open the jot, and links to jots that don't exist yet show dashed. The foot of each jot lists what it **links to** and what it's **referenced by**.
+Type `[[` in a jot to link another jot: pick one from the list and Hexle writes `[[slug]]`. `[[slug|label]]` shows your own text, and a title works too (`[[API rate limiter]]`). In reading view links open the jot, and links to jots that don't exist yet show dashed. The foot of each jot lists what it **links to** and what it's **referenced by**.
 
-Links are between jots only: plans are tracked separately (below). `/jot-attach` follows a jot's links one level deep, so Claude gets the jots it builds on.
+Links are between jots only: plans are tracked separately (below). `/hexle-attach` follows a jot's links one level deep, so Claude gets the jots it builds on.
 
 ![A jot linking two others, with one link to a jot that doesn't exist yet](docs/screenshots/10-jot-links.png)
 
 ### Jot → plan
 
-Click **Plan this →** on a jot. jot runs `/jot-plan <slug>` in the terminal, and Claude follows OpenSpec's propose workflow with the jot and its diagrams as context. The new change records `> Source jot: jots/<slug>.md`, the jot's frontmatter gains `plans: [<change>]`, and each links to the other: the jot lists its plans at the foot of the page, and the plan shows *From <jot>* above its files. You can also create an empty change with the **+** next to *Plans*.
+Click **Plan this →** on a jot. Hexle runs `/hexle-plan <slug>` in the terminal, and Claude follows OpenSpec's propose workflow with the jot and its diagrams as context. The new change records `> Source jot: jots/<slug>.md`, the jot's frontmatter gains `plans: [<change>]`, and each links to the other: the jot lists its plans at the foot of the page, and the plan shows *From <jot>* above its files. You can also create an empty change with the **+** next to *Plans*.
 
 **Tracking.** Each plan has a status worked out from its files, so it follows the work as Claude applies it:
 
@@ -104,15 +106,15 @@ Click **Plan this →** on a jot. jot runs `/jot-plan <slug>` in the terminal, a
 | **Done** | Every task ticked, ready to archive |
 | **Shipped** | Archived by OpenSpec (`changes/archive/<date>-<name>`) |
 
-The status shows next to the plan in the sidebar, at the top of the plan, on the jot it came from (in the sidebar and at the foot of the page) and in `jot list`. Archived plans stay linked to their jot, with the date they shipped.
+The status shows next to the plan in the sidebar, at the top of the plan, on the jot it came from (in the sidebar and at the foot of the page) and in `hexle list`. Archived plans stay linked to their jot, with the date they shipped.
 
 ![A jot with one plan in progress and one shipped](docs/screenshots/11-plan-tracking.png)
 
-**From jot to spec.** Specs (`openspec/specs/`) describe how the system works now; plans are the changes that get it there, and OpenSpec merges a plan's spec edits into the specs when it's archived. jot shows the whole chain: each plan at the foot of a jot names the spec it changes, and each spec shows **Shaped by**, listing the plans that changed it and the jots they came from.
+**From jot to spec.** Specs (`openspec/specs/`) describe how the system works now; plans are the changes that get it there, and OpenSpec merges a plan's spec edits into the specs when it's archived. Hexle shows the whole chain: each plan at the foot of a jot names the spec it changes, and each spec shows **Shaped by**, listing the plans that changed it and the jots they came from.
 
 ![A spec showing the plan and jot that shaped it](docs/screenshots/18-spec-shaped-by.png)
 
-**Apply builds the plan on its own branch.** jot creates a git worktree for the change at `../<repo>-worktrees/<change>` on branch `jot/<change>`, opens a terminal tab named after it, and starts your agent there: Claude Code, OpenCode or Cursor, whichever is set in Settings. The `/jot-apply` skill has the agent build the tasks, tick them, run the project's tests and checks, commit, push and open a pull request (with `gh`, if it's signed in). Because each plan has its own folder, several agents can build different plans at once without touching each other or your checkout. The plan shows **Building** and live task progress from its worktree; click it to jump back to that tab. Once the pull request is merged and pulled, **Archive** removes the worktree (keeping the branch) and archives the change.
+**Apply builds the plan on its own branch.** Hexle creates a git worktree for the change at `../<repo>-worktrees/<change>` on branch `hexle/<change>`, opens a terminal tab named after it, and starts your agent there: Claude Code, OpenCode or Cursor, whichever is set in Settings. The `/hexle-apply` skill has the agent build the tasks, tick them, run the project's tests and checks, commit, push and open a pull request (with `gh`, if it's signed in). Because each plan has its own folder, several agents can build different plans at once without touching each other or your checkout. The plan shows **Building** and live task progress from its worktree; click it to jump back to that tab. Once the pull request is merged and pulled, **Archive** removes the worktree (keeping the branch) and archives the change.
 
 ![Apply builds a plan in its own worktree](docs/screenshots/22-apply-worktree.png)
 
@@ -122,9 +124,9 @@ The status shows next to the plan in the sidebar, at the top of the plan, on the
 
 ### Peeking at code
 
-jot is for writing, but sometimes you want to look at what an agent wrote without leaving it. Press **`Mod+P`** to find any file in the project by name (fuzzy, so `trmod` finds `notebooks/train_model.ipynb`). The file opens over the document as a read-only **peek** with syntax highlighting and `Mod+F` search. **Esc** puts it away and returns you to your jot.
+Hexle is for writing, but sometimes you want to look at what an agent wrote without leaving it. Press **`Mod+P`** to find any file in the project by name (fuzzy, so `trmod` finds `notebooks/train_model.ipynb`). The file opens over the document as a read-only **peek** with syntax highlighting and `Mod+F` search. **Esc** puts it away and returns you to your jot.
 
-- **Click a file path in a terminal** (`src/app.py`, `src/app.py:42`, or the `file://` links Claude Code prints) to peek at it in jot, at that line, instead of handing it to another app.
+- **Click a file path in a terminal** (`src/app.py`, `src/app.py:42`, or the `file://` links Claude Code prints) to peek at it in Hexle, at that line, instead of handing it to another app.
 - **Jupyter notebooks** show as cells: markdown rendered, code highlighted, and their saved outputs (text, tables, images, errors). Nothing is run.
 - The list follows `.gitignore`. Only files in the project and its plans' worktrees can be opened.
 
@@ -134,25 +136,25 @@ The right sidebar holds your agent terminals. They're the place for research and
 
 - **+** opens a plain shell. The **✦** button opens a new tab and starts your agent in it (whichever is chosen in Settings: Claude Code, OpenCode or Cursor).
 - A tab is named after what's running in it (`claude`, `opencode`, `agent`…), with an amber dot while a program runs and green at the prompt.
-- **Attach**, **Plan this →** and **Archive** run in the tab you're looking at (**Apply** opens its own tab in the plan's worktree). If it's at a shell prompt, jot starts the agent with the command; if an agent is already running there, jot types the command into it.
+- **Attach**, **Plan this →** and **Archive** run in the tab you're looking at (**Apply** opens its own tab in the plan's worktree). If it's at a shell prompt, Hexle starts the agent with the command; if an agent is already running there, jot types the command into it.
 - Closing a tab ends its shell. Hiding the sidebar doesn't: everything keeps running.
 - **Shells survive a dropped connection.** If the terminal's connection drops (say your laptop slept), the shell and any agent in it keep running, and the tab reconnects by itself and catches up on the output it missed. Anything you type meanwhile is sent once it's back.
 
 ### AI agent: Claude Code, OpenCode (incl. OpenRouter) or Cursor
 
-jot works with [Claude Code](https://claude.com/claude-code), [OpenCode](https://opencode.ai) or [Cursor's CLI agent](https://cursor.com/cli) (`agent`). Pick one in **Settings → AI agent**, or with `jot config agent auto|claude|opencode|cursor`. **Auto** (the default) uses the first one installed, in that order. The agent is used by the terminal's **✦** button and the **Attach**, **Plan this →** and **Apply** buttons, which start `claude`, `opencode` or `agent` in the terminal.
+Hexle works with [Claude Code](https://claude.com/claude-code), [OpenCode](https://opencode.ai) or [Cursor's CLI agent](https://cursor.com/cli) (`agent`). Pick one in **Settings → AI agent**, or with `hexle config agent auto|claude|opencode|cursor`. **Auto** (the default) uses the first one installed, in that order. The agent is used by the terminal's **✦** button and the **Attach**, **Plan this →** and **Apply** buttons, which start `claude`, `opencode` or `agent` in the terminal.
 
-**OpenCode / OpenRouter:** `npm i -g opencode-ai`, then `opencode auth login` to connect a model provider. To run models through [OpenRouter](https://openrouter.ai), choose OpenRouter in `opencode auth login` (or set `OPENROUTER_API_KEY`) and set the model in **Settings → OpenCode model**, or with `jot config opencode-model openrouter/anthropic/claude-sonnet-4.5`. OpenCode reads the same `.claude/skills/`, so `/jot-attach`, `/jot-plan` and `/jot-apply` work there too.
+**OpenCode / OpenRouter:** `npm i -g opencode-ai`, then `opencode auth login` to connect a model provider. To run models through [OpenRouter](https://openrouter.ai), choose OpenRouter in `opencode auth login` (or set `OPENROUTER_API_KEY`) and set the model in **Settings → OpenCode model**, or with `hexle config opencode-model openrouter/anthropic/claude-sonnet-4.5`. OpenCode reads the same `.claude/skills/`, so `/hexle-attach`, `/hexle-plan` and `/hexle-apply` work there too.
 
-**Cursor:** install the CLI with `curl https://cursor.com/install -fsS | bash` and sign in with `agent login` (older installs named it `cursor-agent`; jot finds either). Pick a model in **Settings → Cursor model** or with `jot config cursor-model sonnet-4.5`; leave it empty for Cursor's default.
+**Cursor:** install the CLI with `curl https://cursor.com/install -fsS | bash` and sign in with `agent login` (older installs named it `cursor-agent`; Hexle finds either). Pick a model in **Settings → Cursor model** or with `hexle config cursor-model sonnet-4.5`; leave it empty for Cursor's default.
 
 Each agent keeps its own model setting, so switching agents never hands one agent another's model id.
 
 ![Choosing the AI agent and its model in Settings](docs/screenshots/19-cursor-agent.png)
 
-## What `jot init` sets up
+## What `hexle init` sets up
 
-`jot init` creates one `jots/` workspace at your project root. It won't create a second one in a nested folder.
+`hexle init` creates one `jots/` workspace at your project root. It won't create a second one in a nested folder.
 
 | Path | Contents |
 |------|----------|
@@ -161,27 +163,27 @@ Each agent keeps its own model setting, so switching agents never hands one agen
 | `jots/assets/` | Images you paste, drop or upload |
 | `jots/config.json` | Project settings: `port`, `planner`, `agent` and the agent models |
 | `jots/.gitignore` | Keeps private jots (the default) out of git. jot rewrites its managed block when you make a jot public |
-| `.claude/skills/jot-attach/`, `jot-plan/`, `jot-apply/` | The agent skills: attach a jot as context, turn it into an OpenSpec change, build a change and open a pull request |
+| `.claude/skills/hexle-attach/`, `hexle-plan/`, `hexle-apply/` | The agent skills: attach a jot as context, turn it into an OpenSpec change, build a change and open a pull request |
 | `openspec/` | Set up with `openspec init` if you accept the prompt (or pass `--openspec`; skip it with `--no-openspec`) |
 
 ## Desktop app
 
-jot also ships as a desktop app for macOS, Windows and Linux, built with Electron. It's the same studio in its own window, with no terminal or Node install needed. Download it from [GitHub Releases](https://github.com/dillondesilva/jot/releases):
+Hexle also ships as a desktop app for macOS, Windows and Linux, built with Electron. It's the same studio in its own window, with no terminal or Node install needed. Download it from [GitHub Releases](https://github.com/dillondesilva/jot/releases):
 
 | Platform | File |
 |----------|------|
-| macOS (Apple Silicon / Intel) | `Jot-<version>-mac-arm64.dmg` / `Jot-<version>-mac-x64.dmg` |
-| Windows *(experimental)* | `Jot-<version>-win-x64.exe` |
-| Linux | `Jot-<version>-linux-x86_64.AppImage` or `Jot-<version>-linux-amd64.deb` |
+| macOS (Apple Silicon / Intel) | `Hexle-<version>-mac-arm64.dmg` / `Hexle-<version>-mac-x64.dmg` |
+| Windows *(experimental)* | `Hexle-<version>-win-x64.exe` |
+| Linux | `Hexle-<version>-linux-x86_64.AppImage` or `Hexle-<version>-linux-amd64.deb` |
 
-- **Start screen.** When you open the app, it asks whether to start a **New project** (⇧⌘N / Ctrl+Shift+N: choose or create its folder, and jot sets it up, with OpenSpec too if you like) or **Open project** (⌘O / Ctrl+O), and lists your recent projects. Opening a folder with no `jots/` yet offers to set it up. Each project opens in its own window.
+- **Start screen.** When you open the app, it asks whether to start a **New project** (⇧⌘N / Ctrl+Shift+N: choose or create its folder, and Hexle sets it up, with OpenSpec too if you like) or **Open project** (⌘O / Ctrl+O), and lists your recent projects. Opening a folder with no `jots/` yet offers to set it up. Each project opens in its own window.
 - **OpenSpec is bundled.** The terminal gets an `openspec` command even if you never installed it. Your own agent CLI, `git` and a globally installed `openspec` are picked up from your shell's `PATH`.
 
 ![The start screen: new project or open one](docs/screenshots/21-start-screen.png)
 
 The builds aren't code-signed or notarized yet:
 
-- **macOS:** after dragging Jot to Applications, run `xattr -dr com.apple.quarantine /Applications/Jot.app` once. Or open Jot, then go to **System Settings → Privacy & Security** and click **Open Anyway**. (Right-click → Open no longer skips this check on macOS 15 and later.)
+- **macOS:** after dragging Hexle to Applications, run `xattr -dr com.apple.quarantine /Applications/Hexle.app` once. Or open Hexle, then go to **System Settings → Privacy & Security** and click **Open Anyway**. (Right-click → Open no longer skips this check on macOS 15 and later.)
 - **Windows:** in SmartScreen, choose **More info → Run anyway**. The terminal uses PowerShell.
 
 ### Building the desktop app
@@ -200,6 +202,32 @@ git tag v0.2.0 && git push origin v0.2.0
 
 Running the workflow by hand (**Actions → Release desktop app → Run workflow**) builds the installers as downloadable artifacts. Fill in the tag field to publish a release as well.
 
+## Coming from jot?
+
+Hexle is the new name for jot. Your projects keep working as they are: jots still live in `jots/` and nothing in them changes. What's new:
+
+| Was | Now |
+|-----|-----|
+| `jot` command, `npm i -g jot-cli` | `hexle` command, `npm i -g hexle-cli` |
+| `/jot-attach`, `/jot-plan`, `/jot-apply` | `/hexle-attach`, `/hexle-plan`, `/hexle-apply` (the old skill files are replaced the next time you open the project) |
+| `jot/<change>` plan branches | `hexle/<change>` (worktrees already on a `jot/` branch are still picked up) |
+| `~/.config/jot/config.json` | `~/.config/hexle/config.json` (read from the old place until you change a setting) |
+| Jot desktop app | Hexle desktop app (your recent projects carry over) |
+
+## Brand
+
+The studio follows the Hexle brand guidelines: the hexagon mark (in [`docs/brand/`](docs/brand/)), **Space Grotesk** for headings and **Source Sans 3** for text, and this palette:
+
+| | Colour | Used for |
+|-|--------|----------|
+| Purple | `#9546F9` | Primary actions, links, progress, the terminal cursor |
+| Light purple | `#9C6DFF` | Accents and the brand gradient |
+| Blue | `#8490FF` | Top of the brand gradient |
+| Navy | `#363D7C` | Secondary text; the neutrals are tinted towards it |
+| Black / White | `#000000` / `#FFFFFF` | |
+
+In code they're Tailwind scales in [`tailwind.config.ts`](tailwind.config.ts) (`hexle-*`, `ink-*` and `night-*` for the terminal), and [`src/shared/brand.ts`](src/shared/brand.ts) holds the name, colours and mark for the desktop app's own pages.
+
 ## Installation
 
 ### Prerequisites
@@ -208,13 +236,13 @@ Running the workflow by hand (**Actions → Release desktop app → Run workflow
 - **Native build tools** (only needed if `node-pty` compiles from source on your platform):
   - **macOS:** Xcode Command Line Tools (`xcode-select --install`)
   - **Linux (Debian/Ubuntu):** `sudo apt install build-essential python3`
-- **An AI agent** *(optional)*: the **Claude Code CLI (`claude`)**, signed in, **OpenCode** (`npm i -g opencode-ai`, then `opencode auth login`; works with OpenRouter), or **Cursor's CLI agent** (`agent`, signed in with `agent login`). Used by the agent terminals, `/jot-attach`, `/jot-plan` and `/jot-apply`
+- **An AI agent** *(optional)*: the **Claude Code CLI (`claude`)**, signed in, **OpenCode** (`npm i -g opencode-ai`, then `opencode auth login`; works with OpenRouter), or **Cursor's CLI agent** (`agent`, signed in with `agent login`). Used by the agent terminals, `/hexle-attach`, `/hexle-plan` and `/hexle-apply`
 
-[OpenSpec](https://github.com/Fission-AI/OpenSpec) (`@fission-ai/openspec`) is installed alongside jot as a dependency. jot uses an `openspec` already on your `PATH` if there is one, otherwise the bundled copy, and adds it to the terminal's `PATH`.
+[OpenSpec](https://github.com/Fission-AI/OpenSpec) (`@fission-ai/openspec`) is installed alongside Hexle as a dependency. Hexle uses an `openspec` already on your `PATH` if there is one, otherwise the bundled copy, and adds it to the terminal's `PATH`.
 
 ### Install globally from source
 
-Clone the repository, build the CLI and web UI, and install the `jot` command globally:
+Clone the repository, build the CLI and web UI, and install the `hexle` command globally:
 
 ```bash
 git clone https://github.com/dillondesilva/jot.git
@@ -224,53 +252,53 @@ npm run build
 npm install -g .
 ```
 
-> **Developing locally?** Use `npm link` instead of `npm install -g .` so changes you rebuild with `npm run build` take effect immediately in your global `jot` command.
+> **Developing locally?** Use `npm link` instead of `npm install -g .` so changes you rebuild with `npm run build` take effect immediately in your global `hexle` command.
 >
 > **Permission error (`EACCES`) on global install?** If your npm global prefix points to a system directory, use a Node version manager (`nvm`/`fnm`) or install into a user prefix on your `PATH` (for example `npm install -g --prefix ~/.local .` with `~/.local/bin` in `PATH`).
 
 ### Verify installation
 
 ```bash
-jot --version
-jot --help
+hexle --version
+hexle --help
 ```
 
 ### Uninstall
 
 ```bash
-npm uninstall -g jot-cli
+npm uninstall -g hexle-cli
 ```
 
 ## Usage
 
-Run `jot` from inside any project directory:
+Run `hexle` from inside any project directory:
 
 ```bash
 cd /path/to/your-project
 
 # 1. Initialize jots/, the Claude Code skills and (optionally) OpenSpec
-jot init
-jot init --openspec      # set up OpenSpec without asking
+hexle init
+hexle init --openspec      # set up OpenSpec without asking
 
 # 2. Open the studio on a new jot
-jot new
-jot new "API rate limiter"
+hexle new
+hexle new "API rate limiter"
 
 # 3. Open existing jots, or list them with their visibility and their plans' status
-jot open
-jot list
+hexle open
+hexle list
 
 # Jots are private (kept out of git) until you make them public
-jot publish api-rate-limiter     # the next snapshot commits it
-jot unpublish api-rate-limiter   # only until it has been committed
+hexle publish api-rate-limiter     # the next snapshot commits it
+hexle unpublish api-rate-limiter   # only until it has been committed
 
 # 4. View or update settings
-jot config
-jot config port 4800
-jot config planner none  # hide plans (or: openspec)
-jot config agent cursor    # AI agent: auto, claude, opencode or cursor
-jot config opencode-model openrouter/anthropic/claude-sonnet-4.5  # OpenCode via OpenRouter
-jot config cursor-model sonnet-4.5   # or "default" to clear
+hexle config
+hexle config port 4800
+hexle config planner none  # hide plans (or: openspec)
+hexle config agent cursor    # AI agent: auto, claude, opencode or cursor
+hexle config opencode-model openrouter/anthropic/claude-sonnet-4.5  # OpenCode via OpenRouter
+hexle config cursor-model sonnet-4.5   # or "default" to clear
 ```
 
 ## Development
@@ -281,4 +309,4 @@ npm run typecheck # Typecheck the UI and the CLI/server
 npm run build     # Build dist/ui and dist/server
 ```
 
-If you're an agent working on jot itself, read [AGENTS.md](AGENTS.md) first.
+If you're an agent working on Hexle itself, read [AGENTS.md](AGENTS.md) first.

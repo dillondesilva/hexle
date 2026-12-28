@@ -137,34 +137,37 @@ function previewField(initial: PreviewConfig) {
 /* ---------------- look ---------------- */
 
 const editorTheme = EditorView.theme({
-  "&": { fontSize: "16px", color: "#292524", backgroundColor: "transparent" },
+  "&": { fontSize: "16px", color: "#262a55", backgroundColor: "transparent" },
   "&.cm-focused": { outline: "none" },
   ".cm-scroller": { fontFamily: "inherit", lineHeight: "1.75rem", overflow: "visible" },
-  ".cm-content": { padding: "0", minHeight: "50vh", caretColor: "#292524" },
+  ".cm-content": { padding: "0", minHeight: "50vh", caretColor: "#262a55" },
   ".cm-line": { padding: "0" },
-  ".cm-placeholder": { color: "#d6d3d1" },
-  ".cm-cursor": { borderLeftColor: "#292524" },
+  ".cm-placeholder": { color: "#cfd1e2" },
+  ".cm-cursor": { borderLeftColor: "#262a55" },
   "&.cm-focused .cm-selectionBackground, .cm-selectionBackground, ::selection": { backgroundColor: "#fde68a99 !important" },
-  ".cm-tooltip": { border: "1px solid #e7e5e4", borderRadius: "8px", overflow: "hidden", boxShadow: "0 8px 24px rgb(0 0 0 / 0.08)" },
+  ".cm-tooltip": { border: "1px solid #e4e5f0", borderRadius: "8px", overflow: "hidden", boxShadow: "0 8px 24px rgb(0 0 0 / 0.08)" },
   ".cm-tooltip-autocomplete > ul": { fontFamily: "inherit", maxHeight: "16rem" },
   ".cm-tooltip-autocomplete > ul > li": { padding: "4px 10px !important", lineHeight: "1.4" },
-  ".cm-tooltip-autocomplete > ul > li[aria-selected]": { backgroundColor: "#f5f5f4", color: "#1c1917" },
-  ".cm-completionDetail": { marginLeft: "8px", fontStyle: "normal", fontFamily: "ui-monospace, monospace", fontSize: "11px", color: "#a8a29e" },
+  ".cm-tooltip-autocomplete > ul > li[aria-selected]": { backgroundColor: "#f1f2f8", color: "#181b3a" },
+  ".cm-completionDetail": { marginLeft: "8px", fontStyle: "normal", fontFamily: "ui-monospace, monospace", fontSize: "11px", color: "#a0a4c0" },
 });
 
+/** Headings use the brand's heading face, as in reading view. */
+const HEADING_FONT = '"Space Grotesk Variable", "Space Grotesk", -apple-system, BlinkMacSystemFont, sans-serif';
+
 const markdownHighlight = HighlightStyle.define([
-  { tag: tags.heading1, fontSize: "1.5em", fontWeight: "700" },
-  { tag: tags.heading2, fontSize: "1.25em", fontWeight: "700" },
-  { tag: tags.heading3, fontSize: "1.1em", fontWeight: "600" },
-  { tag: [tags.heading4, tags.heading5, tags.heading6], fontWeight: "600" },
+  { tag: tags.heading1, fontSize: "1.5em", fontWeight: "700", fontFamily: HEADING_FONT },
+  { tag: tags.heading2, fontSize: "1.25em", fontWeight: "700", fontFamily: HEADING_FONT },
+  { tag: tags.heading3, fontSize: "1.1em", fontWeight: "600", fontFamily: HEADING_FONT },
+  { tag: [tags.heading4, tags.heading5, tags.heading6], fontWeight: "600", fontFamily: HEADING_FONT },
   { tag: tags.strong, fontWeight: "700" },
   { tag: tags.emphasis, fontStyle: "italic" },
   { tag: tags.strikethrough, textDecoration: "line-through" },
-  { tag: tags.link, color: "#92400e" },
-  { tag: tags.url, color: "#a8a29e" },
-  { tag: tags.monospace, fontFamily: "ui-monospace, monospace", fontSize: "0.9em", backgroundColor: "#f5f5f4", borderRadius: "3px" },
-  { tag: tags.quote, color: "#57534e", fontStyle: "italic" },
-  { tag: [tags.processingInstruction, tags.meta, tags.punctuation], color: "#a8a29e" },
+  { tag: tags.link, color: "#571e9c" },
+  { tag: tags.url, color: "#a0a4c0" },
+  { tag: tags.monospace, fontFamily: "ui-monospace, monospace", fontSize: "0.9em", backgroundColor: "#f1f2f8", borderRadius: "3px" },
+  { tag: tags.quote, color: "#535985", fontStyle: "italic" },
+  { tag: [tags.processingInstruction, tags.meta, tags.punctuation], color: "#a0a4c0" },
 ]);
 
 /** Changes the editor makes to match `value`, so they don't echo back through onChange. */

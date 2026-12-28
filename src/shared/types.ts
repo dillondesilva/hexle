@@ -1,7 +1,7 @@
 export const DEFAULT_PORT = 4721;
 
 export type PlannerKind = "openspec" | "none";
-/** Which coding agent jot drives: the agent terminals, and the Attach and Plan buttons. "auto" picks one that's installed. */
+/** Which coding agent Hexle drives: the agent terminals, and the Attach and Plan buttons. "auto" picks one that's installed. */
 export type AgentSetting = "auto" | "claude" | "opencode" | "cursor";
 export type AgentKind = "claude" | "opencode" | "cursor";
 export const AGENT_SETTINGS: readonly AgentSetting[] = ["auto", "claude", "opencode", "cursor"];
@@ -21,7 +21,7 @@ export function isAgentSetting(value: unknown): value is AgentSetting {
 }
 
 export interface AgentStatus {
-  /** The agent jot uses right now (the setting, with "auto" resolved). */
+  /** The agent Hexle uses right now (the setting, with "auto" resolved). */
   active: AgentKind;
   setting: AgentSetting;
   claude: { installed: boolean };
@@ -56,7 +56,7 @@ export interface JotConfigResponse {
 }
 
 /**
- * Private jots (the default) stay out of git: jot keeps them in a managed
+ * Private jots (the default) stay out of git: Hexle keeps them in a managed
  * `jots/.gitignore` and snapshots leave them out. Public jots are committed.
  */
 export type JotVisibility = "private" | "public";

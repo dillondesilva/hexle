@@ -1,11 +1,12 @@
 {
-  "name": "jot-cli",
+  "name": "hexle-cli",
   "version": "0.6.0",
-  "description": "Minimal markdown jots with Excalidraw diagrams, equations, images, and a side-by-side Claude Code terminal",
+  "description": "Hexle: short technical jots with Excalidraw diagrams, equations, images, and a side-by-side Claude Code terminal",
   "type": "module",
+  "productName": "Hexle",
   "main": "dist/server/desktop/main.js",
   "bin": {
-    "jot": "./dist/server/cli/index.js"
+    "hexle": "./dist/server/cli/index.js"
   },
   "files": [
     "dist",
@@ -19,7 +20,7 @@
     "build:server": "tsc -p tsconfig.server.json && node -e \"require('fs').chmodSync('dist/server/cli/index.js', 0o755)\"",
     "build": "npm run build:ui && npm run build:server",
     "typecheck": "tsc --noEmit && tsc -p tsconfig.server.json --noEmit",
-    "jot": "node dist/server/cli/index.js",
+    "hexle": "node dist/server/cli/index.js",
     "desktop": "npm run build && electron .",
     "desktop:dev": "npm run build:server && electron .",
     "dist:desktop": "npm run build && electron-builder --publish never",
@@ -43,6 +44,8 @@
     "@codemirror/state": "^6.7.6",
     "@codemirror/view": "^6.44.3",
     "@excalidraw/excalidraw": "^0.18.0",
+    "@fontsource-variable/source-sans-3": "^6.0.1",
+    "@fontsource-variable/space-grotesk": "^6.0.1",
     "@lezer/highlight": "^1.2.5",
     "@radix-ui/react-dialog": "^1.1.2",
     "@radix-ui/react-popover": "^1.1.2",

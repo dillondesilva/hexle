@@ -50,7 +50,7 @@ export function EquationPopover({ onInsert }: EquationPopoverProps) {
           type="button"
           variant="ghost"
           size="sm"
-          className="h-8 w-8 p-0 text-stone-400 hover:bg-stone-100 hover:text-stone-800"
+          className="h-8 w-8 p-0 text-ink-400 hover:bg-ink-100 hover:text-ink-800"
           title="Insert LaTeX equation"
         >
           <Sigma className="h-4 w-4" />
@@ -59,16 +59,16 @@ export function EquationPopover({ onInsert }: EquationPopoverProps) {
       </PopoverTrigger>
       <PopoverContent className="w-[360px] space-y-3" align="start">
         <div className="flex items-center justify-between">
-          <span className="text-xs font-semibold uppercase tracking-wider text-stone-500">
+          <span className="text-xs font-semibold uppercase tracking-wider text-ink-500">
             Insert Equation (KaTeX)
           </span>
-          <div className="inline-flex rounded-md border border-stone-200 bg-stone-50 p-0.5 text-xs">
+          <div className="inline-flex rounded-md border border-ink-200 bg-ink-50 p-0.5 text-xs">
             <button
               type="button"
               onClick={() => setDisplayMode(false)}
               className={cn(
                 "rounded px-2 py-0.5 transition-colors",
-                !displayMode ? "bg-white font-medium text-stone-900 shadow-sm" : "text-stone-500"
+                !displayMode ? "bg-white font-medium text-ink-900 shadow-sm" : "text-ink-500"
               )}
             >
               Inline $
@@ -78,7 +78,7 @@ export function EquationPopover({ onInsert }: EquationPopoverProps) {
               onClick={() => setDisplayMode(true)}
               className={cn(
                 "rounded px-2 py-0.5 transition-colors",
-                displayMode ? "bg-white font-medium text-stone-900 shadow-sm" : "text-stone-500"
+                displayMode ? "bg-white font-medium text-ink-900 shadow-sm" : "text-ink-500"
               )}
             >
               Block $$
@@ -105,19 +105,19 @@ export function EquationPopover({ onInsert }: EquationPopoverProps) {
               key={preset.label}
               type="button"
               onClick={() => setLatex(preset.latex)}
-              className="rounded-md border border-stone-200 bg-stone-50 px-2 py-0.5 text-[11px] text-stone-600 transition-colors hover:border-stone-300 hover:bg-stone-100 hover:text-stone-900"
+              className="rounded-md border border-ink-200 bg-ink-50 px-2 py-0.5 text-[11px] text-ink-600 transition-colors hover:border-ink-300 hover:bg-ink-100 hover:text-ink-900"
             >
               {preset.label}
             </button>
           ))}
         </div>
 
-        <div className="min-h-[56px] overflow-x-auto rounded-lg border border-stone-200 bg-stone-50/80 px-3 py-2 text-center">
+        <div className="min-h-[56px] overflow-x-auto rounded-lg border border-ink-200 bg-ink-50/80 px-3 py-2 text-center">
           {previewHtml.error ? (
             <p className="text-xs text-red-600">{previewHtml.error}</p>
           ) : (
             <div
-              className="text-stone-900"
+              className="text-ink-900"
               dangerouslySetInnerHTML={{ __html: previewHtml.html }}
             />
           )}

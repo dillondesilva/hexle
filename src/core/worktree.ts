@@ -6,7 +6,7 @@ import type { ProjectPaths } from "./project.js";
 import { extractReferencedDiagrams, extractReferencedImages } from "../shared/wordCount.js";
 
 /**
- * Each plan is built in its own git worktree on a `jot/<change>` branch, next to
+ * Each plan is built in its own git worktree on a `hexle/<change>` branch, next to
  * the project (`../<repo>-worktrees/<change>`), so several agents can work on
  * different plans at once without touching each other's files or your checkout.
  */
@@ -42,8 +42,11 @@ function git(cwd: string, args: string[]): Promise<GitResult> {
 
 const CHANGE_NAME = /^[a-z0-9][a-z0-9._-]*$/i;
 
+/** Plan branches are `hexle/<change>`; `jot/<change>` ones are from before the rebrand and still recognised. */
+const PLAN_BRANCH_PREFIXES = ["hexle/", "jot/"];
+
 export function planBranch(change: string): string {
-  return `jot/${change}`;
+  return `hexle/${change}`;
 }
 
 /** The repository's top folder, or null when the project isn't in a git repository. */
@@ -66,15 +69,17 @@ export async function listWorktrees(cwd: string): Promise<{ root: string; branch
   return list;
 }
 
-/** Worktrees jot made for plans, keyed by change name. */
+/** Worktrees Hexle made for plans, keyed by change name. */
 export async function planWorktrees(paths: ProjectPaths): Promise<Map<string, PlanWorktree>> {
   const top = await gitTopLevel(paths.projectRoot);
   const map = new Map<string, PlanWorktree>();
   if (!top) return map;
   const rel = path.relative(top, paths.projectRoot);
   for (const wt of await listWorktrees(top)) {
-    if (!wt.branch?.startsWith("jot/") || wt.root === top) continue;
-    const change = wt.branch.slice("jot/".length);
+    const prefix = PLAN_BRANCH_PREFIXES.find((p) => wt.branch?.startsWith(p));
+    if (!wt.branch || !prefix || wt.root === top) continue;
+    const change = wt.branch.slice(prefix.length);
+    if (map.has(change) && prefix !== "hexle/") continue; // a hexle/ branch wins over an older jot/ one
     map.set(change, { root: wt.root, projectDir: path.join(wt.root, rel), branch: wt.branch });
   }
   return map;
@@ -121,9 +126,12 @@ export async function startPlanWorktree(
     throw new Error("The repository has no commits yet. Make a first commit, then apply the plan.");
   }
 
-  const branch = planBranch(change);
+  const worktrees = await listWorktrees(top);
+  // Reuse a worktree made before the rebrand (on `jot/<change>`) rather than starting over
+  const existing = PLAN_BRANCH_PREFIXES.map((p) => worktrees.find((wt) => wt.branch === `${p}${change}`)).find(Boolean);
+  const branch = existing?.branch ?? planBranch(change);
   const rel = path.relative(top, paths.projectRoot);
-  let root: string | undefined = (await listWorktrees(top)).find((wt) => wt.branch === branch)?.root;
+  let root: string | undefined = existing?.root;
   let created = false;
 
   if (!root) {
@@ -144,7 +152,7 @@ export async function startPlanWorktree(
   const projectDir = path.join(root, rel);
   const inWorktree = (p: string) => path.join(projectDir, path.relative(paths.projectRoot, p));
 
-  // The plan, its source jots (with their diagrams and images) and jot's skills
+  // The plan, its source jots (with their diagrams and images) and Hexle's skills
   copyIfMissing(changeDir, inWorktree(changeDir));
   const sources = jots.filter((j) => j.plans.includes(change));
   const proposal = path.join(changeDir, "proposal.md");
@@ -178,7 +186,7 @@ export async function startPlanWorktree(
     const skillsDir = path.join(paths.projectRoot, agentDir, "skills");
     if (!fs.existsSync(skillsDir)) continue;
     for (const name of fs.readdirSync(skillsDir)) {
-      if (name.startsWith("jot-") || name.startsWith("openspec-")) {
+      if (name.startsWith("hexle-") || name.startsWith("openspec-")) {
         copyIfMissing(path.join(skillsDir, name), inWorktree(path.join(skillsDir, name)));
       }
     }

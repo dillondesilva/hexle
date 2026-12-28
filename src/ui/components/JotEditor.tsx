@@ -52,7 +52,7 @@ interface JotEditorProps {
   historyToken?: number;
   /** Reloads the jot from disk after a restore. */
   onRestored?: () => void;
-  /** Hand the jot to OpenSpec (`/jot-plan`). Hidden when no planner is set up. */
+  /** Hand the jot to OpenSpec (`/hexle-plan`). Hidden when no planner is set up. */
   onPlan?: () => Promise<void>;
   /** Open the Excalidraw modal (owned by the workspace) for a new or existing diagram. */
   onNewDiagram: () => void;
@@ -68,7 +68,7 @@ interface JotEditorProps {
   /** Jots that link here. */
   backlinks?: JotSummary[];
   onOpenJot?: (slug: string) => void;
-  /** Called after the jot is made public or private, to refresh the jot list. */
+  /** Called after the jot is made public or private, to refresh the hexle list. */
   onVisibilityChange?: () => void;
 }
 
@@ -289,7 +289,7 @@ export const JotEditor = forwardRef<JotEditorHandle, JotEditorProps>(function Jo
           : "";
 
   const iconBtn =
-    "inline-flex h-8 w-8 items-center justify-center rounded-md text-stone-400 transition-colors hover:bg-stone-100 hover:text-stone-800 disabled:pointer-events-none disabled:opacity-40";
+    "inline-flex h-8 w-8 items-center justify-center rounded-md text-ink-400 transition-colors hover:bg-ink-100 hover:text-ink-800 disabled:pointer-events-none disabled:opacity-40";
   const nothingToSend = (!slug && !body.trim() && !title.trim());
 
   return (
@@ -376,7 +376,7 @@ export const JotEditor = forwardRef<JotEditorHandle, JotEditorProps>(function Jo
             className={iconBtn}
             onClick={handleAttachClick}
             disabled={nothingToSend}
-            title="Attach to Claude in the terminal (/jot-attach)"
+            title="Attach to Claude in the terminal (/hexle-attach)"
           >
             {justAttached ? <Check className="h-4 w-4 text-emerald-600" /> : <Paperclip className="h-4 w-4" />}
           </button>
@@ -385,8 +385,8 @@ export const JotEditor = forwardRef<JotEditorHandle, JotEditorProps>(function Jo
               type="button"
               onClick={handlePlanClick}
               disabled={nothingToSend}
-              title="Turn this jot into an OpenSpec change (/jot-plan)"
-              className="ml-1 inline-flex h-7 items-center gap-1.5 rounded-md px-2.5 text-xs font-medium text-amber-800 transition-colors hover:bg-amber-50 disabled:pointer-events-none disabled:opacity-40"
+              title="Turn this jot into an OpenSpec change (/hexle-plan)"
+              className="ml-1 inline-flex h-7 items-center gap-1.5 rounded-md px-2.5 text-xs font-medium text-hexle-800 transition-colors hover:bg-hexle-50 disabled:pointer-events-none disabled:opacity-40"
             >
               {justPlanned ? <Check className="h-3.5 w-3.5 text-emerald-600" /> : <ClipboardList className="h-3.5 w-3.5" />}
               {justPlanned ? "Planning…" : "Plan this"}
@@ -413,7 +413,7 @@ export const JotEditor = forwardRef<JotEditorHandle, JotEditorProps>(function Jo
             }}
             placeholder="Untitled"
             aria-label="Title"
-            className="w-full resize-none overflow-hidden bg-transparent text-[2rem] font-bold leading-tight tracking-tight text-stone-900 placeholder:text-stone-300 focus:outline-none"
+            className="w-full resize-none overflow-hidden bg-transparent font-display text-[2rem] font-bold leading-tight tracking-tight text-ink-900 placeholder:text-ink-300 focus:outline-none"
           />
 
           {(saveError || mediaError) && (
@@ -440,7 +440,7 @@ export const JotEditor = forwardRef<JotEditorHandle, JotEditorProps>(function Jo
                 onImageFile={(file) => void uploadImageFile(file)}
               />
             ) : body.trim() ? (
-              <article className="jot-markdown prose prose-stone max-w-none prose-h1:text-[2rem] prose-h1:font-bold prose-h1:mb-6 prose-h2:text-xl prose-h2:mt-8 prose-h3:text-lg prose-headings:tracking-tight prose-code:rounded prose-code:bg-stone-100 prose-code:px-1 prose-code:py-0.5 prose-code:font-mono prose-code:text-[14px] prose-code:before:content-none prose-code:after:content-none">
+              <article className="jot-markdown prose prose-ink max-w-none prose-h1:text-[2rem] prose-h1:font-bold prose-h1:mb-6 prose-h2:text-xl prose-h2:mt-8 prose-h3:text-lg prose-headings:tracking-tight prose-code:rounded prose-code:bg-ink-100 prose-code:px-1 prose-code:py-0.5 prose-code:font-mono prose-code:text-[14px] prose-code:before:content-none prose-code:after:content-none">
                 <ReactMarkdown
                   remarkPlugins={[remarkGfm, remarkMath]}
                   rehypePlugins={[rehypeKatex]}
@@ -492,7 +492,7 @@ export const JotEditor = forwardRef<JotEditorHandle, JotEditorProps>(function Jo
                             <button
                               type="button"
                               onClick={() => handleEditDiagram(diagramName)}
-                              className="absolute right-2 top-2 inline-flex items-center gap-1 rounded-md bg-white/90 px-2 py-1 text-xs font-medium text-stone-600 opacity-0 shadow-sm ring-1 ring-stone-200 transition-opacity hover:text-stone-900 group-hover:opacity-100"
+                              className="absolute right-2 top-2 inline-flex items-center gap-1 rounded-md bg-white/90 px-2 py-1 text-xs font-medium text-ink-600 opacity-0 shadow-sm ring-1 ring-ink-200 transition-opacity hover:text-ink-900 group-hover:opacity-100"
                             >
                               <PenTool className="h-3 w-3" />
                               Edit
@@ -510,7 +510,7 @@ export const JotEditor = forwardRef<JotEditorHandle, JotEditorProps>(function Jo
               <button
                 type="button"
                 onClick={() => setMode("write")}
-                className="text-[16px] text-stone-300 hover:text-stone-500"
+                className="text-[16px] text-ink-300 hover:text-ink-500"
               >
                 Nothing here yet. Click to start writing.
               </button>
@@ -518,7 +518,7 @@ export const JotEditor = forwardRef<JotEditorHandle, JotEditorProps>(function Jo
           </div>
 
           {slug && ((linkedPlans?.length ?? 0) > 0 || outgoing.resolved.length > 0 || outgoing.missing.length > 0 || backlinks.length > 0) && (
-            <div className="mt-12 space-y-5 border-t border-stone-100 pt-5">
+            <div className="mt-12 space-y-5 border-t border-ink-100 pt-5">
               {linkedPlans && linkedPlans.length > 0 && (
                 <FooterSection title="Plans">
                   {linkedPlans.map((p) => (
@@ -526,20 +526,20 @@ export const JotEditor = forwardRef<JotEditorHandle, JotEditorProps>(function Jo
                       key={p.id}
                       type="button"
                       onClick={() => onOpenPlan?.(p.id)}
-                      className="flex w-full items-center gap-3 rounded-md px-2 py-1.5 text-left transition-colors hover:bg-stone-50"
+                      className="flex w-full items-center gap-3 rounded-md px-2 py-1.5 text-left transition-colors hover:bg-ink-50"
                     >
-                      <ClipboardList className="h-3.5 w-3.5 shrink-0 text-stone-400" />
-                      <span className="min-w-0 flex-1 truncate text-sm text-stone-800">
+                      <ClipboardList className="h-3.5 w-3.5 shrink-0 text-ink-400" />
+                      <span className="min-w-0 flex-1 truncate text-sm text-ink-800">
                         {p.title}
                         {p.capabilities.length > 0 && (
-                          <span className="ml-2 text-xs text-stone-400">
+                          <span className="ml-2 text-xs text-ink-400">
                             {p.status === "archived" ? "updated spec " : "changes spec "}
                             {p.capabilities.join(", ")}
                           </span>
                         )}
                       </span>
                       <PlanStatusPill status={p.status} />
-                      <span className="w-28 shrink-0 text-right font-mono text-[10px] text-stone-400">
+                      <span className="w-28 shrink-0 text-right font-mono text-[10px] text-ink-400">
                         {p.status === "archived"
                           ? `shipped ${p.archivedAt ?? ""}`
                           : p.tasksTotal > 0
@@ -561,7 +561,7 @@ export const JotEditor = forwardRef<JotEditorHandle, JotEditorProps>(function Jo
                     {outgoing.missing.map((target) => (
                       <span
                         key={target}
-                        className="inline-flex items-center rounded-md px-2 py-1 text-sm text-stone-400 line-through decoration-stone-300"
+                        className="inline-flex items-center rounded-md px-2 py-1 text-sm text-ink-400 line-through decoration-ink-300"
                         title="No jot with this name yet"
                       >
                         {target}
@@ -585,7 +585,7 @@ export const JotEditor = forwardRef<JotEditorHandle, JotEditorProps>(function Jo
       </div>
 
       {/* Status bar, bottom-right like Obsidian */}
-      <div className="pointer-events-none absolute bottom-2 right-3 flex items-center gap-2 rounded-md bg-white/90 px-2 py-1 text-[11px] text-stone-400">
+      <div className="pointer-events-none absolute bottom-2 right-3 flex items-center gap-2 rounded-md bg-white/90 px-2 py-1 text-[11px] text-ink-400">
         <span className="tabular-nums">
           {wordCount} {wordCount === 1 ? "word" : "words"}
         </span>
@@ -595,7 +595,7 @@ export const JotEditor = forwardRef<JotEditorHandle, JotEditorProps>(function Jo
             type="button"
             onClick={() => void onSave()}
             disabled={!canSave}
-            className="pointer-events-auto rounded px-1.5 py-0.5 font-medium text-stone-700 hover:bg-stone-100 disabled:opacity-40"
+            className="pointer-events-auto rounded px-1.5 py-0.5 font-medium text-ink-700 hover:bg-ink-100 disabled:opacity-40"
             title="Create jots/<title>.md (⌘S)"
           >
             Create ⌘S
@@ -604,7 +604,7 @@ export const JotEditor = forwardRef<JotEditorHandle, JotEditorProps>(function Jo
       </div>
 
       {isDraggingFile && (
-        <div className="pointer-events-none absolute inset-3 flex items-center justify-center rounded-xl border-2 border-dashed border-amber-400 bg-amber-50/85 text-sm font-medium text-amber-900">
+        <div className="pointer-events-none absolute inset-3 flex items-center justify-center rounded-xl border-2 border-dashed border-hexle-400 bg-hexle-50/85 text-sm font-medium text-hexle-900">
           Drop image to upload into jots/assets/
         </div>
       )}
@@ -615,7 +615,7 @@ export const JotEditor = forwardRef<JotEditorHandle, JotEditorProps>(function Jo
 function FooterSection({ title, children }: { title: string; children: ReactNode }) {
   return (
     <div>
-      <div className="mb-1.5 px-1 text-[11px] font-medium uppercase tracking-wider text-stone-400">{title}</div>
+      <div className="mb-1.5 px-1 text-[11px] font-medium uppercase tracking-wider text-ink-400">{title}</div>
       {children}
     </div>
   );
@@ -626,9 +626,9 @@ function JotChip({ jot, onOpen }: { jot: JotSummary; onOpen?: (slug: string) => 
     <button
       type="button"
       onClick={() => onOpen?.(jot.slug)}
-      className="inline-flex items-center gap-1.5 rounded-md bg-stone-50 px-2 py-1 text-sm text-stone-700 ring-1 ring-stone-200/70 transition-colors hover:bg-stone-100 hover:text-stone-900"
+      className="inline-flex items-center gap-1.5 rounded-md bg-ink-50 px-2 py-1 text-sm text-ink-700 ring-1 ring-ink-200/70 transition-colors hover:bg-ink-100 hover:text-ink-900"
     >
-      <FileText className="h-3.5 w-3.5 text-stone-400" />
+      <FileText className="h-3.5 w-3.5 text-ink-400" />
       {jot.title}
     </button>
   );

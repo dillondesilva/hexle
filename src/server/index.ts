@@ -513,7 +513,7 @@ export async function startJotServer(options: JotServerOptions): Promise<Running
   app.post("/api/plans/:name/apply", async (req, res) => {
     try {
       const wt = await startPlanWorktree(paths, req.params.name, storage.listJots());
-      res.json({ ...wt, command: `/jot-apply ${req.params.name}` });
+      res.json({ ...wt, command: `/hexle-apply ${req.params.name}` });
     } catch (err) {
       res.status(400).json({ error: err instanceof Error ? err.message : "Couldn't start the plan's worktree." });
     }
@@ -748,7 +748,7 @@ export async function startJotServer(options: JotServerOptions): Promise<Running
     }
     cleanEnv.TERM = "xterm-256color";
     cleanEnv.COLORTERM = "truecolor";
-    // Make the OpenSpec CLI bundled with jot available in the terminal
+    // Make the OpenSpec CLI bundled with Hexle available in the terminal
     const openspecCli = resolveOpenSpecCli();
     if (openspecCli?.binDir) {
       cleanEnv.PATH = `${openspecCli.binDir}${path.delimiter}${cleanEnv.PATH ?? ""}`;

@@ -5,7 +5,7 @@ import { TerminalPane, type ConnectionState, type TerminalPaneHandle } from "@/c
 import { cn } from "@/lib/utils";
 
 export interface TerminalTabsHandle {
-  /** Run an agent slash command (`/jot-attach …`) in the active terminal, opening one if there's none. */
+  /** Run an agent slash command (`/hexle-attach …`) in the active terminal, opening one if there's none. */
   runAgentCommand: (command: string) => void;
   /** Open a new terminal tab, optionally starting the agent in it. */
   newTab: (startAgent?: boolean) => void;
@@ -158,11 +158,11 @@ export const TerminalTabs = forwardRef<TerminalTabsHandle, TerminalTabsProps>(fu
   const active = tabs.find((t) => t.id === activeId);
   const agentName = AGENT_NAMES[agent];
   const iconBtn =
-    "inline-flex h-6 shrink-0 items-center justify-center gap-1 rounded px-1.5 text-[11px] text-zinc-400 transition-colors hover:bg-zinc-800 hover:text-zinc-100 disabled:opacity-40";
+    "inline-flex h-6 shrink-0 items-center justify-center gap-1 rounded px-1.5 text-[11px] text-night-400 transition-colors hover:bg-night-800 hover:text-night-100 disabled:opacity-40";
 
   return (
-    <section className="flex h-full flex-col bg-[#0e1015] text-zinc-200">
-      <header className="flex h-9 shrink-0 items-center gap-1 border-b border-zinc-800/90 bg-[#12151c] pl-1 pr-1.5">
+    <section className="flex h-full flex-col bg-[#10122a] text-night-200">
+      <header className="flex h-9 shrink-0 items-center gap-1 border-b border-night-800/90 bg-[#151832] pl-1 pr-1.5">
         <div className="flex min-w-0 flex-1 items-center gap-0.5 overflow-x-auto [scrollbar-width:none]" role="tablist">
           {tabs.map((tab) => (
             <div
@@ -189,7 +189,7 @@ export const TerminalTabs = forwardRef<TerminalTabsHandle, TerminalTabsProps>(fu
               }
               className={cn(
                 "group flex h-7 max-w-[130px] shrink-0 cursor-pointer items-center gap-1.5 rounded-md pl-2 pr-0.5 text-xs transition-colors",
-                tab.id === activeId ? "bg-zinc-800 text-zinc-100" : "text-zinc-400 hover:bg-zinc-800/60 hover:text-zinc-200"
+                tab.id === activeId ? "bg-night-800 text-night-100" : "text-night-400 hover:bg-night-800/60 hover:text-night-200"
               )}
             >
               <span
@@ -198,9 +198,9 @@ export const TerminalTabs = forwardRef<TerminalTabsHandle, TerminalTabsProps>(fu
                   tab.status === "connected"
                     ? SHELLS.has(tab.title) || !tab.title
                       ? "bg-emerald-500"
-                      : "bg-amber-400"
+                      : "bg-hexle-400"
                     : tab.status === "connecting"
-                      ? "animate-pulse bg-zinc-500"
+                      ? "animate-pulse bg-night-500"
                       : "bg-red-400"
                 )}
               />
@@ -212,7 +212,7 @@ export const TerminalTabs = forwardRef<TerminalTabsHandle, TerminalTabsProps>(fu
                   closeTab(tab.id);
                 }}
                 className={cn(
-                  "rounded p-0.5 text-zinc-500 hover:bg-zinc-700 hover:text-zinc-100",
+                  "rounded p-0.5 text-night-500 hover:bg-night-700 hover:text-night-100",
                   tab.id === activeId ? "opacity-100" : "opacity-0 group-hover:opacity-100"
                 )}
                 title="Close terminal (ends its shell)"
@@ -240,7 +240,7 @@ export const TerminalTabs = forwardRef<TerminalTabsHandle, TerminalTabsProps>(fu
           title={`New agent tab: starts your agent (${agentName}, set in Settings) in a new terminal`}
           aria-label="New agent tab"
         >
-          <Sparkles className="h-3.5 w-3.5 text-amber-400" />
+          <Sparkles className="h-3.5 w-3.5 text-hexle-400" />
         </button>
         <button
           type="button"
@@ -275,22 +275,22 @@ export const TerminalTabs = forwardRef<TerminalTabsHandle, TerminalTabsProps>(fu
         ))}
         {tabs.length === 0 && (
           <div className="flex h-full flex-col items-center justify-center gap-3 px-6 text-center">
-            <SquareTerminal className="h-6 w-6 text-zinc-600" />
-            <p className="text-xs text-zinc-500">No terminals open.</p>
+            <SquareTerminal className="h-6 w-6 text-night-600" />
+            <p className="text-xs text-night-500">No terminals open.</p>
             <div className="flex gap-2">
               <button
                 type="button"
                 onClick={() => addTab()}
-                className="inline-flex items-center gap-1.5 rounded-md border border-zinc-700 px-2.5 py-1 text-xs text-zinc-300 hover:bg-zinc-800"
+                className="inline-flex items-center gap-1.5 rounded-md border border-night-700 px-2.5 py-1 text-xs text-night-300 hover:bg-night-800"
               >
                 <Plus className="h-3 w-3" /> Shell
               </button>
               <button
                 type="button"
                 onClick={() => addTab((pane) => pane.startAgent())}
-                className="inline-flex items-center gap-1.5 rounded-md border border-zinc-700 px-2.5 py-1 text-xs text-zinc-300 hover:bg-zinc-800"
+                className="inline-flex items-center gap-1.5 rounded-md border border-night-700 px-2.5 py-1 text-xs text-night-300 hover:bg-night-800"
               >
-                <Sparkles className="h-3 w-3 text-amber-400" /> Agent
+                <Sparkles className="h-3 w-3 text-hexle-400" /> Agent
               </button>
             </div>
           </div>

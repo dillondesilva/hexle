@@ -64,13 +64,13 @@ function Section({
         <button
           type="button"
           onClick={() => setOpen((o) => !o)}
-          className="flex flex-1 items-center gap-1.5 rounded px-1 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-stone-500 hover:text-stone-800"
+          className="flex flex-1 items-center gap-1.5 rounded px-1 py-0.5 font-display text-[11px] font-semibold uppercase tracking-wider text-ink-500 hover:text-ink-800"
         >
           {open ? <ChevronDown className="h-3 w-3" /> : <ChevronRight className="h-3 w-3" />}
           {icon}
           <span>{title}</span>
           {typeof count === "number" && (
-            <span className="ml-0.5 rounded bg-stone-200/70 px-1 font-mono text-[10px] font-normal text-stone-600">
+            <span className="ml-0.5 rounded bg-ink-200/70 px-1 font-mono text-[10px] font-normal text-ink-600">
               {count}
             </span>
           )}
@@ -84,9 +84,9 @@ function Section({
 
 const STATUS_STYLE: Record<PlanStatus, { label: string; dot: string; text: string }> = {
   proposed: { label: "Proposed", dot: "bg-sky-400", text: "text-sky-700" },
-  "in-progress": { label: "In progress", dot: "bg-amber-500", text: "text-amber-700" },
+  "in-progress": { label: "In progress", dot: "bg-hexle-500", text: "text-hexle-700" },
   done: { label: "Done", dot: "bg-emerald-500", text: "text-emerald-700" },
-  archived: { label: "Shipped", dot: "bg-stone-400", text: "text-stone-500" },
+  archived: { label: "Shipped", dot: "bg-ink-400", text: "text-ink-500" },
 };
 
 export function PlanStatusPill({ status, className }: { status: PlanStatus; className?: string }) {
@@ -121,13 +121,13 @@ function TaskProgress({ done, total }: { done: number; total: number }) {
   const complete = done === total;
   return (
     <span className="flex items-center gap-1.5" title={`${done}/${total} tasks done`}>
-      <span className="h-1 w-10 overflow-hidden rounded-full bg-stone-200">
+      <span className="h-1 w-10 overflow-hidden rounded-full bg-ink-200">
         <span
-          className={cn("block h-full rounded-full", complete ? "bg-emerald-500" : "bg-amber-500")}
+          className={cn("block h-full rounded-full", complete ? "bg-emerald-500" : "bg-hexle-500")}
           style={{ width: `${pct}%` }}
         />
       </span>
-      <span className={cn("font-mono text-[10px]", complete ? "text-emerald-600" : "text-stone-500")}>
+      <span className={cn("font-mono text-[10px]", complete ? "text-emerald-600" : "text-ink-500")}>
         {done}/{total}
       </span>
     </span>
@@ -192,14 +192,14 @@ export function LeftSidebar({
         onClick={() => onSelectPlan(plan)}
         className={cn(
           "flex cursor-pointer flex-col rounded-md px-2 py-1.5 transition-colors",
-          active ? "bg-stone-200/70" : "hover:bg-stone-200/40"
+          active ? "bg-ink-200/70" : "hover:bg-ink-200/40"
         )}
         title={from ? `From: ${from}` : plan.name}
       >
         <span
           className={cn(
             "truncate text-[13px]",
-            active ? "font-medium text-stone-900" : plan.status === "archived" ? "text-stone-500" : "text-stone-700"
+            active ? "font-medium text-ink-900" : plan.status === "archived" ? "text-ink-500" : "text-ink-700"
           )}
         >
           {plan.title}
@@ -207,7 +207,7 @@ export function LeftSidebar({
         <span className="mt-0.5 flex items-center justify-between gap-2">
           <PlanStatusPill status={plan.status} />
           {plan.status === "archived" ? (
-            <span className="font-mono text-[10px] text-stone-400">{plan.archivedAt}</span>
+            <span className="font-mono text-[10px] text-ink-400">{plan.archivedAt}</span>
           ) : (
             <TaskProgress done={plan.tasksDone} total={plan.tasksTotal} />
           )}
@@ -217,15 +217,15 @@ export function LeftSidebar({
   };
 
   return (
-    <nav className="flex h-full flex-col bg-stone-100/70" aria-label="Workspace">
-      <div className="border-b border-stone-200/80 p-2">
+    <nav className="flex h-full flex-col bg-ink-100/70" aria-label="Workspace">
+      <div className="border-b border-ink-200/80 p-2">
         <div className="relative">
-          <Search className="pointer-events-none absolute left-2.5 top-2 h-3.5 w-3.5 text-stone-400" />
+          <Search className="pointer-events-none absolute left-2.5 top-2 h-3.5 w-3.5 text-ink-400" />
           <Input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search jots, plans & diagrams…"
-            className="h-7 border-stone-200/80 bg-white/70 pl-8 text-xs shadow-none"
+            className="h-7 border-ink-200/80 bg-white/70 pl-8 text-xs shadow-none"
           />
         </div>
       </div>
@@ -239,7 +239,7 @@ export function LeftSidebar({
             <button
               type="button"
               onClick={onNewJot}
-              className="rounded p-1 text-stone-400 hover:bg-stone-200 hover:text-stone-800"
+              className="rounded p-1 text-ink-400 hover:bg-ink-200 hover:text-ink-800"
               title="New jot"
             >
               <Plus className="h-3.5 w-3.5" />
@@ -247,7 +247,7 @@ export function LeftSidebar({
           }
         >
           {filteredJots.length === 0 && (
-            <p className="px-2 py-1.5 text-xs text-stone-400">{q ? "No matching jots." : "No jots yet."}</p>
+            <p className="px-2 py-1.5 text-xs text-ink-400">{q ? "No matching jots." : "No jots yet."}</p>
           )}
           {filteredJots.map((jot) => {
             const active = view.kind === "jot" && view.slug === jot.slug;
@@ -257,19 +257,19 @@ export function LeftSidebar({
                 key={jot.slug}
                 className={cn(
                   "group relative flex cursor-pointer flex-col rounded-md px-2 py-1.5 transition-colors",
-                  active ? "bg-stone-200/70" : "hover:bg-stone-200/40"
+                  active ? "bg-ink-200/70" : "hover:bg-ink-200/40"
                 )}
                 onClick={() => onSelectJot(jot.slug)}
               >
                 <span
                   className={cn(
                     "truncate pr-5 text-[13px]",
-                    active ? "font-medium text-stone-900" : "text-stone-700"
+                    active ? "font-medium text-ink-900" : "text-ink-700"
                   )}
                 >
                   {jot.title}
                 </span>
-                <span className="mt-0.5 flex items-center gap-1.5 font-mono text-[10px] text-stone-400">
+                <span className="mt-0.5 flex items-center gap-1.5 font-mono text-[10px] text-ink-400">
                   {jot.visibility !== "public" && (
                     <span title="Private: kept out of git" aria-label="Private">
                       <Lock className="h-2.5 w-2.5" />
@@ -293,7 +293,7 @@ export function LeftSidebar({
                     e.stopPropagation();
                     if (window.confirm(`Move "${jot.title}" to the trash? It will be kept in jots/.trash/.`)) onDeleteJot(jot.slug);
                   }}
-                  className="absolute right-1.5 top-1.5 hidden rounded p-0.5 text-stone-400 hover:bg-red-50 hover:text-red-600 group-hover:block"
+                  className="absolute right-1.5 top-1.5 hidden rounded p-0.5 text-ink-400 hover:bg-red-50 hover:text-red-600 group-hover:block"
                   title="Delete jot"
                 >
                   <Trash2 className="h-3 w-3" />
@@ -311,7 +311,7 @@ export function LeftSidebar({
             <button
               type="button"
               onClick={onNewDiagram}
-              className="rounded p-1 text-stone-400 hover:bg-stone-200 hover:text-stone-800"
+              className="rounded p-1 text-ink-400 hover:bg-ink-200 hover:text-ink-800"
               title="New diagram"
             >
               <Plus className="h-3.5 w-3.5" />
@@ -331,7 +331,7 @@ export function LeftSidebar({
                 <button
                   type="button"
                   onClick={onNewPlan}
-                  className="rounded p-1 text-stone-400 hover:bg-stone-200 hover:text-stone-800"
+                  className="rounded p-1 text-ink-400 hover:bg-ink-200 hover:text-ink-800"
                   title="New OpenSpec change"
                 >
                   <Plus className="h-3.5 w-3.5" />
@@ -340,29 +340,29 @@ export function LeftSidebar({
             }
           >
             {planner && !planner.initialized ? (
-              <div className="mx-1 my-1 rounded-lg border border-dashed border-stone-300 bg-white/70 p-2.5 text-xs text-stone-500">
+              <div className="mx-1 my-1 rounded-lg border border-dashed border-ink-300 bg-white/70 p-2.5 text-xs text-ink-500">
                 <p className="mb-2">
                   Turn jots into specs and tasks with{" "}
-                  <span className="font-medium text-stone-700">OpenSpec</span>.
+                  <span className="font-medium text-ink-700">OpenSpec</span>.
                 </p>
                 {planner.installed ? (
                   <button
                     type="button"
                     onClick={onInitPlanner}
                     disabled={initializingPlanner}
-                    className="inline-flex items-center gap-1 rounded-md bg-stone-900 px-2 py-1 text-[11px] font-medium text-white hover:bg-stone-800 disabled:opacity-60"
+                    className="inline-flex items-center gap-1 rounded-md bg-ink-900 px-2 py-1 text-[11px] font-medium text-white hover:bg-ink-800 disabled:opacity-60"
                   >
-                    <Sparkles className="h-3 w-3 text-amber-300" />
+                    <Sparkles className="h-3 w-3 text-hexle-300" />
                     {initializingPlanner ? "Setting up…" : "Set up OpenSpec"}
                   </button>
                 ) : (
-                  <p className="font-mono text-[11px] text-stone-600">npm i -g @fission-ai/openspec</p>
+                  <p className="font-mono text-[11px] text-ink-600">npm i -g @fission-ai/openspec</p>
                 )}
               </div>
             ) : (
               <>
                 {activePlans.length === 0 && (
-                  <p className="px-2 py-1.5 text-xs text-stone-400">
+                  <p className="px-2 py-1.5 text-xs text-ink-400">
                     {q ? "No matching plans." : "No active changes. Use “Plan this” on a jot."}
                   </p>
                 )}
@@ -371,11 +371,11 @@ export function LeftSidebar({
                   <button
                     type="button"
                     onClick={() => setShowArchived((v) => !v)}
-                    className="mt-1 flex w-full items-center gap-1 rounded px-2 py-1 text-[11px] text-stone-500 hover:text-stone-800"
+                    className="mt-1 flex w-full items-center gap-1 rounded px-2 py-1 text-[11px] text-ink-500 hover:text-ink-800"
                   >
                     {showArchived ? <ChevronDown className="h-3 w-3" /> : <ChevronRight className="h-3 w-3" />}
                     Archived
-                    <span className="font-mono text-[10px] text-stone-400">{archivedPlans.length}</span>
+                    <span className="font-mono text-[10px] text-ink-400">{archivedPlans.length}</span>
                   </button>
                 )}
                 {showArchived && archivedPlans.map(renderPlan)}
@@ -392,7 +392,7 @@ export function LeftSidebar({
             defaultOpen={specs.length > 0}
           >
             {filteredSpecs.length === 0 && (
-              <p className="px-2 py-1.5 text-xs text-stone-400">
+              <p className="px-2 py-1.5 text-xs text-ink-400">
                 Specs appear here when changes are archived.
               </p>
             )}
@@ -405,8 +405,8 @@ export function LeftSidebar({
                   className={cn(
                     "cursor-pointer truncate rounded-md px-2 py-1 text-[13px] transition-colors",
                     active
-                      ? "bg-stone-200/70 font-medium text-stone-900"
-                      : "text-stone-700 hover:bg-stone-200/60"
+                      ? "bg-ink-200/70 font-medium text-ink-900"
+                      : "text-ink-700 hover:bg-ink-200/60"
                   )}
                   title={spec.path}
                 >

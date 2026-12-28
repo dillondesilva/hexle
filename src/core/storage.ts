@@ -74,7 +74,7 @@ interface ParsedMarkdown {
   plans: string[];
   /** `visibility:` frontmatter. Anything but `public` (including no key at all) is private. */
   visibility: JotVisibility;
-  /** Frontmatter lines jot doesn't manage, preserved verbatim on save. */
+  /** Frontmatter lines Hexle doesn't manage, preserved verbatim on save. */
   extraFrontmatter: string[];
 }
 
@@ -82,7 +82,7 @@ const MANAGED_KEYS = new Set(["title", "created", "updated", "words", "plans", "
 const PLAN_NAME_REGEX = /^[a-z0-9][a-z0-9-_]{0,79}$/;
 
 /**
- * Splits frontmatter into jot-managed keys, the `plans` list (inline
+ * Splits frontmatter into Hexle-managed keys, the `plans` list (inline
  * `[a, b]` or a `- item` block), and everything else (kept verbatim).
  */
 function splitFrontmatter(header: string): {

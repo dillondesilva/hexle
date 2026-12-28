@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { HexleLogo } from "@/components/brand/HexleLogo";
 import {
   PanelLeft,
   Settings,
@@ -220,7 +221,7 @@ export function App() {
         }
       } catch (err) {
         if (!cancelled) {
-          setBootError(err instanceof Error ? err.message : "Could not connect to jot server.");
+          setBootError(err instanceof Error ? err.message : "Could not connect to the Hexle server.");
         }
       } finally {
         if (!cancelled) setLoading(false);
@@ -376,7 +377,7 @@ export function App() {
       if (plan?.worktree) {
         const ok = window.confirm(
           `Archive "${name}"?\n\nDo this once its pull request (branch ${plan.worktree.branch}) is merged and pulled into this checkout. ` +
-            `jot will remove its worktree, keeping the branch, then archive the change here.`
+            `Hexle will remove its worktree, keeping the branch, then archive the change here.`
         );
         if (!ok) return;
         try {
@@ -403,12 +404,12 @@ export function App() {
 
   const handleAttachToTerminal = useCallback(async () => {
     const slug = await ensureSavedSlug();
-    if (slug) runInTerminal(`/jot-attach ${slug}`);
+    if (slug) runInTerminal(`/hexle-attach ${slug}`);
   }, [ensureSavedSlug, runInTerminal]);
 
   const handlePlanJot = useCallback(async () => {
     const slug = await ensureSavedSlug();
-    if (slug) runInTerminal(`/jot-plan ${slug}`);
+    if (slug) runInTerminal(`/hexle-plan ${slug}`);
   }, [ensureSavedSlug, runInTerminal]);
 
   /* ---------------- planner actions ---------------- */
@@ -575,25 +576,25 @@ export function App() {
   const desktopPlatform = DESKTOP_PLATFORM;
 
   const headerBtn =
-    "rounded-md p-1.5 text-stone-400 transition-colors hover:bg-stone-200/60 hover:text-stone-800";
+    "rounded-md p-1.5 text-ink-400 transition-colors hover:bg-ink-200/60 hover:text-ink-800";
 
   if (bootError) {
     return (
-      <div className="flex h-full items-center justify-center bg-stone-50 p-6">
-        <div className="max-w-md space-y-2 rounded-2xl border border-stone-200 bg-white p-6 text-center shadow-sm">
-          <h1 className="text-base font-semibold text-stone-900">Jot server unavailable</h1>
-          <p className="text-sm text-stone-500">{bootError}</p>
+      <div className="flex h-full items-center justify-center bg-ink-50 p-6">
+        <div className="max-w-md space-y-2 rounded-2xl border border-ink-200 bg-white p-6 text-center shadow-sm">
+          <h1 className="text-base font-semibold text-ink-900">Hexle server unavailable</h1>
+          <p className="text-sm text-ink-500">{bootError}</p>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="flex h-full flex-col bg-white text-stone-900">
+    <div className="flex h-full flex-col bg-white text-ink-900">
       {/* Top bar: just the pane toggles and where you are */}
       <header
         className={cn(
-          "flex h-10 shrink-0 items-center justify-between gap-2 border-b border-stone-200/70 bg-stone-50 px-2",
+          "flex h-10 shrink-0 items-center justify-between gap-2 border-b border-ink-200/70 bg-ink-50 px-2",
           // Desktop app: the bar doubles as the window's title bar
           desktopPlatform && "select-none [-webkit-app-region:drag] [&_button]:[-webkit-app-region:no-drag]",
           desktopPlatform === "darwin" && "pl-[78px]"
@@ -603,13 +604,15 @@ export function App() {
           <button
             type="button"
             onClick={() => toggle("leftOpen")}
-            className={cn(headerBtn, layout.leftOpen && "text-stone-800")}
+            className={cn(headerBtn, layout.leftOpen && "text-ink-800")}
             title="Toggle sidebar (⌘\)"
             aria-label="Toggle left sidebar"
           >
             <PanelLeft className="h-4 w-4" />
           </button>
-          <span className="truncate pl-1 text-xs text-stone-400">{breadcrumb}</span>
+          <HexleLogo className="pl-1 pr-1.5 text-[13px]" markClassName="h-4" />
+          <span className="h-4 w-px shrink-0 bg-ink-200" aria-hidden="true" />
+          <span className="truncate pl-1.5 text-xs text-ink-400">{breadcrumb}</span>
         </div>
 
         <div className="flex shrink-0 items-center gap-0.5">
@@ -626,7 +629,7 @@ export function App() {
           <button
             type="button"
             onClick={toggleTerminals}
-            className={cn(headerBtn, layout.rightOpen && "text-stone-800")}
+            className={cn(headerBtn, layout.rightOpen && "text-ink-800")}
             title="Show or hide the agent terminals (⌘⇧\). Ctrl+` jumps between the document and the terminal"
             aria-label="Toggle terminal"
           >
@@ -639,7 +642,7 @@ export function App() {
         {/* Narrow-screen backdrop for overlay sidebars */}
         {(layout.leftOpen || layout.rightOpen) && (
           <div
-            className="absolute inset-0 z-20 bg-stone-900/20 lg:hidden"
+            className="absolute inset-0 z-20 bg-ink-900/20 lg:hidden"
             onClick={() => update({ leftOpen: false, rightOpen: false })}
           />
         )}
@@ -649,7 +652,7 @@ export function App() {
           <>
             <aside
               style={{ width: layout.leftWidth }}
-              className="z-30 h-full shrink-0 border-r border-stone-200/70 bg-stone-50 max-lg:absolute max-lg:left-0 max-lg:top-0 max-lg:shadow-2xl"
+              className="z-30 h-full shrink-0 border-r border-ink-200/70 bg-ink-50 max-lg:absolute max-lg:left-0 max-lg:top-0 max-lg:shadow-2xl"
             >
               <LeftSidebar
                 jots={jots}
@@ -692,7 +695,7 @@ export function App() {
               role="separator"
               aria-orientation="vertical"
               onMouseDown={(e) => dragLeft(e, layout.leftWidth)}
-              className="-ml-0.5 hidden w-1 shrink-0 cursor-col-resize transition-colors hover:bg-amber-400 lg:block"
+              className="-ml-0.5 hidden w-1 shrink-0 cursor-col-resize transition-colors hover:bg-hexle-400 lg:block"
             />
           </>
         )}
@@ -711,7 +714,7 @@ export function App() {
           )}
           <div className="min-h-0 flex-1">
             {loading ? (
-              <div className="flex h-full items-center justify-center text-sm text-stone-400">
+              <div className="flex h-full items-center justify-center text-sm text-ink-400">
                 Loading workspace…
               </div>
             ) : view.kind === "jot" ? (
@@ -804,14 +807,14 @@ export function App() {
               aria-orientation="vertical"
               onMouseDown={(e) => dragRight(e, layout.rightWidth)}
               className={cn(
-                "-mr-0.5 hidden w-1 shrink-0 cursor-col-resize transition-colors hover:bg-amber-400",
+                "-mr-0.5 hidden w-1 shrink-0 cursor-col-resize transition-colors hover:bg-hexle-400",
                 layout.rightOpen && "lg:block"
               )}
             />
             <aside
               ref={terminalsAsideRef}
               style={{ width: layout.rightWidth }}
-              className={cn(!layout.rightOpen && "hidden", "z-30 flex h-full shrink-0 flex-col border-l border-zinc-800 bg-[#0e1015] max-lg:absolute max-lg:right-0 max-lg:top-0 max-lg:shadow-2xl")}
+              className={cn(!layout.rightOpen && "hidden", "z-30 flex h-full shrink-0 flex-col border-l border-night-800 bg-[#10122a] max-lg:absolute max-lg:right-0 max-lg:top-0 max-lg:shadow-2xl")}
             >
               {/* Agent terminals: each tab is a running shell, kept alive while the sidebar is closed */}
               {terminalsStarted && (
@@ -865,10 +868,10 @@ export function App() {
               void handleCreatePlan();
             }}
           >
-            <p className="text-sm text-stone-500">
+            <p className="text-sm text-ink-500">
               Creates <code className="font-mono text-xs">openspec/changes/&lt;name&gt;/</code> with a
               proposal and task list you can edit here. To draft one from a jot, use{" "}
-              <span className="font-medium text-stone-700">Plan this →</span> instead.
+              <span className="font-medium text-ink-700">Plan this →</span> instead.
             </p>
             <Input
               autoFocus
@@ -878,7 +881,7 @@ export function App() {
               className="font-mono"
             />
             {newPlanName && (
-              <p className="font-mono text-[11px] text-stone-400">
+              <p className="font-mono text-[11px] text-ink-400">
                 openspec/changes/{slugifyPlanName(newPlanName) || "…"}/
               </p>
             )}

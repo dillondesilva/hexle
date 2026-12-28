@@ -11,7 +11,7 @@ import { renderWelcomePage, type RecentProject } from "./welcome.js";
 const isMac = process.platform === "darwin";
 
 // Name the app (menu, userData folder) after the product, not the npm package
-app.setName("Jot");
+app.setName("Hexle");
 const MAX_RECENT = 10;
 const FIRST_PORT = 47310;
 
@@ -30,9 +30,15 @@ function recentFile(): string {
   return path.join(app.getPath("userData"), "recent-projects.json");
 }
 
+/** The list the app kept as "Jot", before it was renamed Hexle (its userData folder was named after the app). */
+function legacyRecentFile(): string {
+  return path.join(path.dirname(app.getPath("userData")), "Jot", "recent-projects.json");
+}
+
 function readRecent(): RecentProject[] {
   try {
-    const list = JSON.parse(fs.readFileSync(recentFile(), "utf8")) as RecentProject[];
+    const file = fs.existsSync(recentFile()) ? recentFile() : legacyRecentFile();
+    const list = JSON.parse(fs.readFileSync(file, "utf8")) as RecentProject[];
     return list.filter((p) => typeof p.path === "string" && fs.existsSync(p.path));
   } catch {
     return [];
@@ -106,7 +112,7 @@ function lockNavigation(win: BrowserWindow, allowedOrigin: string | null): void 
   win.webContents.on("will-navigate", (event, url) => {
     if (allowedOrigin && url.startsWith(allowedOrigin)) return;
     event.preventDefault();
-    if (url.startsWith("jot-action://")) {
+    if (url.startsWith("hexle-action://")) {
       void handleWelcomeAction(url);
     } else if (/^https?:\/\//.test(url)) {
       void shell.openExternal(url);
@@ -136,8 +142,8 @@ function showWelcome(error?: string): void {
     height: 560,
     resizable: false,
     fullscreenable: false,
-    backgroundColor: "#fafaf9",
-    title: "jot",
+    backgroundColor: "#f8f8fc",
+    title: "Hexle",
   });
   lockNavigation(welcomeWindow, null);
   welcomeWindow.once("ready-to-show", () => welcomeWindow?.show());
@@ -172,7 +178,7 @@ async function promptOpenFolder(): Promise<void> {
   }
 }
 
-/** Pick (or make) a folder for a new project, set jot up in it and open it. */
+/** Pick (or make) a folder for a new project, set Hexle up in it and open it. */
 async function promptNewProject(): Promise<void> {
   const parent = BrowserWindow.getFocusedWindow();
   const options: Electron.OpenDialogOptions = {
@@ -204,11 +210,11 @@ async function resolveProject(dir: string, isNew = false): Promise<ProjectPaths 
   const parent = welcomeWindow ?? BrowserWindow.getFocusedWindow();
   const options: Electron.MessageBoxOptions = {
     type: "question",
-    buttons: [isNew ? "Create Project" : "Set up jot", "Cancel"],
+    buttons: [isNew ? "Create Project" : "Set up Hexle", "Cancel"],
     defaultId: 0,
     cancelId: 1,
-    message: isNew ? `Create a jot project in “${path.basename(dir)}”?` : `Set up jot in “${path.basename(dir)}”?`,
-    detail: `This creates a jots/ folder and the /jot-attach and /jot-plan Claude Code skills in the project.`,
+    message: isNew ? `Create a Hexle project in “${path.basename(dir)}”?` : `Set up Hexle in “${path.basename(dir)}”?`,
+    detail: `This creates a jots/ folder and the /hexle-attach and /hexle-plan Claude Code skills in the project.`,
     ...(openspecAvailable ? { checkboxLabel: "Also set up OpenSpec for plans", checkboxChecked: true } : {}),
   };
   const { response, checkboxChecked } = parent
@@ -252,7 +258,7 @@ async function openProject(dir: string, opts: { isNew?: boolean } = {}): Promise
     const { startJotServer } = await import("../server/index.js");
     server = await startJotServer({ paths, port: FIRST_PORT });
   } catch (err) {
-    showWelcome(`Couldn't start jot for ${paths.projectRoot}: ${err instanceof Error ? err.message : String(err)}`);
+    showWelcome(`Couldn't start Hexle for ${paths.projectRoot}: ${err instanceof Error ? err.message : String(err)}`);
     return;
   }
 
@@ -262,7 +268,7 @@ async function openProject(dir: string, opts: { isNew?: boolean } = {}): Promise
     height: 900,
     minWidth: 760,
     minHeight: 520,
-    title: `${path.basename(paths.projectRoot)} — jot`,
+    title: `${path.basename(paths.projectRoot)} — Hexle`,
   });
   const projectRoot = paths.projectRoot;
   projectWindows.set(projectRoot, { window: win, server });
@@ -343,7 +349,7 @@ function buildMenu(): void {
     {
       role: "help",
       submenu: [
-        { label: "jot on GitHub", click: () => void shell.openExternal("https://github.com/dillondesilva/jot") },
+        { label: "Hexle on GitHub", click: () => void shell.openExternal("https://github.com/dillondesilva/jot") },
       ],
     },
   ];
@@ -352,7 +358,7 @@ function buildMenu(): void {
 
 /* ---------------- lifecycle ---------------- */
 
-/** A folder passed on the command line, e.g. `jot-desktop ~/code/my-app`. */
+/** A folder passed on the command line, e.g. `hexle-desktop ~/code/my-app`. */
 function folderFromArgv(argv: string[]): string | null {
   for (const arg of argv.slice(app.isPackaged ? 1 : 2)) {
     if (arg.startsWith("-")) continue;

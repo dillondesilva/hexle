@@ -9,5 +9,5 @@
   <line x1="414" y1="74" x2="462" y2="74" stroke="#1c1917" stroke-width="2"/>
   <polygon points="466,74 456,69 456,79" fill="#1c1917"/>
   <rect x="470" y="38" width="175" height="72" rx="10" fill="#dcfce7" stroke="#1c1917" stroke-width="2"/>
-  <text x="557" y="79" text-anchor="middle" font-family="ui-monospace, monospace" font-size="13" font-weight="600" fill="#1c1917">Claude /jot-attach</text>
+  <text x="557" y="79" text-anchor="middle" font-family="ui-monospace, monospace" font-size="13" font-weight="600" fill="#1c1917">Claude /hexle-attach</text>
 </svg>

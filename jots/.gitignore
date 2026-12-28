@@ -1,5 +1,5 @@
 # >>> jot visibility (managed by jot: edits inside this block are overwritten)
-# Jots are private unless they're public. Make one public in jot (or `jot publish <slug>`) to commit it.
+# Jots are private unless they're public. Make one public in Hexle (or `hexle publish <slug>`) to commit it.
 /*.md
 /diagrams/*
 /assets/*

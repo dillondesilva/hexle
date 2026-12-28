@@ -7,11 +7,11 @@ const badgeVariants = cva(
   {
     variants: {
       variant: {
-        default: "bg-stone-100 text-stone-700",
-        amber: "bg-amber-100/90 text-amber-800",
+        default: "bg-ink-100 text-ink-700",
+        hexle: "bg-hexle-100/90 text-hexle-800",
         danger: "bg-red-100 text-red-700",
         emerald: "bg-emerald-100 text-emerald-800",
-        outline: "border border-stone-200 text-stone-600 bg-white",
+        outline: "border border-ink-200 text-ink-600 bg-white",
       },
     },
     defaultVariants: {
