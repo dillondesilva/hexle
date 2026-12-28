@@ -2,6 +2,7 @@
   "name": "hexle-cli",
   "version": "0.6.1",
   "description": "Hexle: short technical jots with Excalidraw diagrams, equations, images, and a side-by-side Claude Code terminal",
+  "license": "MIT",
   "type": "module",
   "productName": "Hexle",
   "main": "dist/server/desktop/main.js",

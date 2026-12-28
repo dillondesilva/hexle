@@ -322,3 +322,7 @@ node site/scripts/record-demos.cjs --screenshots   # the page's screenshots
 This needs `ffmpeg` with libx264 and Playwright's Chromium. The agents in the demos are silent stand-ins, so the videos show Hexle starting them, not their output.
 
 If you're an agent working on Hexle itself, read [AGENTS.md](AGENTS.md) first.
+
+## Licence
+
+Hexle is released under the [MIT licence](LICENSE).
