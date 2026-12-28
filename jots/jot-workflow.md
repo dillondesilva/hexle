@@ -14,6 +14,6 @@ $$
 
 ![jot-flow](./diagrams/jot-flow.svg)
 
-Then we **review the story**, not a wall of spec or a diff. Teammates read it in a couple of minutes, poke holes and agree on the direction while it's still cheap to change. Once it holds up, `/jot-plan jot-workflow` turns it into an OpenSpec plan, and the agent builds from the story everyone already understands.
+Then we **review the story**, not a wall of spec or a diff. Teammates read it in a couple of minutes, poke holes and agree on the direction while it's still cheap to change. Once it holds up, `/hexle-plan jot-workflow` turns it into an OpenSpec plan, and the agent builds from the story everyone already understands.
 
-Open an agent terminal on the right and run `/jot-attach jot-workflow` to give the agent this jot, its diagrams and images as context.
+Open an agent terminal on the right and run `/hexle-attach jot-workflow` to give the agent this jot, its diagrams and images as context.

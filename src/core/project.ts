@@ -23,7 +23,7 @@ export function buildProjectPaths(projectRoot: string): ProjectPaths {
     diagramsDir: path.join(jotsDir, DIAGRAMS_DIR_NAME),
     assetsDir: path.join(jotsDir, ASSETS_DIR_NAME),
     configPath: path.join(jotsDir, CONFIG_FILE_NAME),
-    skillPath: path.join(projectRoot, ".claude", "skills", "jot-attach", "SKILL.md"),
+    skillPath: path.join(projectRoot, ".claude", "skills", "hexle-attach", "SKILL.md"),
   };
 }
 
@@ -79,7 +79,7 @@ export function findExistingJotsProject(startDir: string): ProjectPaths | null {
 }
 
 /**
- * Resolves the target project root where `jot init` should place the single `jots/` folder.
+ * Resolves the target project root where `hexle init` should place the single `jots/` folder.
  * Uses git root when inside a git repo (so nested subdirectories don't create duplicate jots folders),
  * or `startDir` when not inside a git repo.
  */

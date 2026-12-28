@@ -1,8 +1,8 @@
-# Desktop packaging for jot (npm run dist:desktop). Releases are built by
+# Desktop packaging for Hexle (npm run dist:desktop). Releases are built by
 # .github/workflows/release.yml when a v* tag is pushed.
-appId: dev.jot.desktop
-productName: Jot
-copyright: Copyright © jot contributors
+appId: dev.hexle.desktop
+productName: Hexle
+copyright: Copyright © Hexle contributors
 
 directories:
   output: release
@@ -34,8 +34,8 @@ mac:
   identity: "-"
   hardenedRuntime: false
   extendInfo:
-    NSDocumentsFolderUsageDescription: Jot reads and writes the jots/ folder in your projects.
-    NSDesktopFolderUsageDescription: Jot reads and writes the jots/ folder in your projects.
+    NSDocumentsFolderUsageDescription: Hexle reads and writes the jots/ folder in your projects.
+    NSDesktopFolderUsageDescription: Hexle reads and writes the jots/ folder in your projects.
 
 dmg:
   title: ${productName} ${version}
@@ -50,6 +50,6 @@ nsis:
 linux:
   target: [AppImage, deb]
   category: Office
-  executableName: jot-desktop
+  executableName: hexle-desktop
   synopsis: Short markdown jots, diagrams and OpenSpec plans with Claude
   maintainer: dillondesilva <dillondesilva@users.noreply.github.com>

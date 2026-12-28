@@ -79,7 +79,7 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: jot-desktop-${{ strategy.job-index }}
+          name: hexle-desktop-${{ strategy.job-index }}
           path: |
             release/*.dmg
             release/*.exe
@@ -109,13 +109,13 @@ jobs:
 
           | Platform | File |
           |---|---|
-          | macOS (Apple Silicon) | `Jot-*-mac-arm64.dmg` |
-          | macOS (Intel) | `Jot-*-mac-x64.dmg` |
-          | Windows | `Jot-*-win-x64.exe` (experimental) |
-          | Linux | `Jot-*-linux-x86_64.AppImage` or `Jot-*-linux-amd64.deb` |
+          | macOS (Apple Silicon) | `Hexle-*-mac-arm64.dmg` |
+          | macOS (Intel) | `Hexle-*-mac-x64.dmg` |
+          | Windows | `Hexle-*-win-x64.exe` (experimental) |
+          | Linux | `Hexle-*-linux-x86_64.AppImage` or `Hexle-*-linux-amd64.deb` |
 
-          These builds aren't signed or notarized yet. On macOS, drag Jot to Applications, then run
-          `xattr -dr com.apple.quarantine /Applications/Jot.app` once (or right-click → Open).
+          These builds aren't signed or notarized yet. On macOS, drag Hexle to Applications, then run
+          `xattr -dr com.apple.quarantine /Applications/Hexle.app` once (or right-click → Open).
           On Windows, choose "More info → Run anyway" in SmartScreen.
 
           The Claude chat panel uses your existing Claude Code sign-in.
@@ -124,5 +124,5 @@ jobs:
             gh release upload "$RELEASE_TAG" artifacts/* --repo "$GITHUB_REPOSITORY" --clobber
           else
             gh release create "$RELEASE_TAG" artifacts/* --repo "$GITHUB_REPOSITORY" \
-              --title "jot $RELEASE_TAG" --notes-file notes.md --generate-notes --target "$GITHUB_SHA"
+              --title "Hexle $RELEASE_TAG" --notes-file notes.md --generate-notes --target "$GITHUB_SHA"
           fi

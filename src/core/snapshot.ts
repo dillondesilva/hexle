@@ -103,7 +103,7 @@ async function lastCommit(cwd: string, specs: string[]): Promise<SnapshotCommit 
 
 /**
  * Private jots, and the diagrams and images only they use, that git still
- * tracks (say, committed before jot had private jots). Paths are relative to
+ * tracks (say, committed before Hexle had private jots). Paths are relative to
  * the project. The next snapshot takes them out of git, keeping the files.
  */
 async function privateButTracked(paths: ProjectPaths): Promise<string[]> {
@@ -280,7 +280,7 @@ export async function takeSnapshot(
 ): Promise<SnapshotResult> {
   const cwd = paths.projectRoot;
   const before = await getSnapshotStatus(paths);
-  if (!before.gitInstalled) throw new Error("git isn't installed, so jot can't take snapshots.");
+  if (!before.gitInstalled) throw new Error("git isn't installed, so Hexle can't take snapshots.");
   if (!before.repo) throw new Error("This project isn't a git repository yet.");
   if (before.busy) throw new Error(`git is in the middle of ${before.busy}. Finish it, then snapshot.`);
 

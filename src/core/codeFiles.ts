@@ -89,7 +89,7 @@ function isInside(child: string, parent: string): boolean {
 }
 
 /**
- * Resolves a path typed or clicked anywhere in jot (relative to the project, or to
+ * Resolves a path typed or clicked anywhere in Hexle (relative to the project, or to
  * a terminal's folder, or absolute, or a file:// URL) to a file in the project or in
  * one of its plans' worktrees. Anything outside those is refused.
  */

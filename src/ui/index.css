@@ -12,20 +12,20 @@
   }
 }
 
-/* Crisp KaTeX alignment inside jot preview */
+/* Crisp KaTeX alignment inside the jot preview */
 .jot-markdown .katex-display {
   overflow-x: auto;
   overflow-y: hidden;
   padding: 0.75rem 1rem;
   margin: 0.9rem 0;
   border-radius: 0.75rem;
-  background-color: #fafaf9;
-  border: 1px solid #e7e5e4;
+  background-color: #f8f8fc;
+  border: 1px solid #e4e5f0;
 }
 
 .jot-markdown img {
   border-radius: 0.75rem;
-  border: 1px solid #e7e5e4;
+  border: 1px solid #e4e5f0;
   background: #ffffff;
   max-height: 420px;
   object-fit: contain;
@@ -39,28 +39,28 @@
 
 .xterm-viewport {
   scrollbar-width: thin;
-  scrollbar-color: #3f3f46 transparent;
+  scrollbar-color: #383c63 transparent;
 }
 
 /* Quiet, thin scrollbars everywhere (Linux/Windows draw chunky ones by default) */
 * {
   scrollbar-width: thin;
-  scrollbar-color: #d6d3d1 transparent;
+  scrollbar-color: #cfd1e2 transparent;
 }
 
 /* [[wiki-links]] between jots */
 .jot-markdown a.jot-wikilink {
-  color: #92400e;
+  color: #571e9c;
   text-decoration: none;
-  border-bottom: 1px solid rgb(217 119 6 / 0.35);
+  border-bottom: 1px solid rgb(127 48 230 / 0.35);
   cursor: pointer;
 }
 .jot-markdown a.jot-wikilink:hover {
-  border-bottom-color: rgb(217 119 6 / 0.9);
+  border-bottom-color: rgb(127 48 230 / 0.9);
 }
 .jot-markdown .jot-wikilink-missing {
-  color: #a8a29e;
-  border-bottom: 1px dashed #d6d3d1;
+  color: #a0a4c0;
+  border-bottom: 1px dashed #cfd1e2;
   cursor: help;
 }
 
@@ -76,7 +76,7 @@
   max-width: 100%;
   max-height: 28rem;
   border-radius: 0.5rem;
-  border: 1px solid #f0efed;
+  border: 1px solid #ebecf5;
 }
 .jot-cm .cm-jot-preview-broken {
   display: none;
@@ -90,8 +90,8 @@
   padding: 0.2rem 0.5rem;
   font-size: 12px;
   font-weight: 500;
-  color: #57534e;
-  box-shadow: 0 0 0 1px #e7e5e4;
+  color: #535985;
+  box-shadow: 0 0 0 1px #e4e5f0;
   opacity: 0;
   transition: opacity 120ms;
 }
@@ -99,11 +99,11 @@
   opacity: 1;
 }
 
-/* Editor: an @jotai request while it runs */
+/* Editor: an @hexle request while it runs */
 .jot-cm .cm-jot-ai {
   margin: 0.25rem 0 0.5rem;
-  border-left: 2px solid #f59e0b;
-  background: #fffbeb;
+  border-left: 2px solid #9546f9;
+  background: #f6f1ff;
   border-radius: 0 0.375rem 0.375rem 0;
   padding: 0.4rem 0.75rem;
 }
@@ -112,7 +112,7 @@
   align-items: center;
   justify-content: space-between;
   font-size: 12px;
-  color: #92400e;
+  color: #571e9c;
 }
 .jot-cm .cm-jot-ai-label::before {
   content: "✦ ";
@@ -123,16 +123,16 @@
 .jot-cm .cm-jot-ai-cancel {
   border-radius: 0.25rem;
   padding: 0 0.375rem;
-  color: #b45309;
+  color: #6b23c4;
 }
 .jot-cm .cm-jot-ai-cancel:hover {
-  background: #fef3c7;
+  background: #ede4ff;
 }
 .jot-cm .cm-jot-ai-body {
   margin-top: 0.25rem;
   white-space: pre-wrap;
   font-size: 15px;
-  color: #44403c;
+  color: #363d7c;
 }
 .jot-cm .cm-jot-ai-error {
   border-left-color: #ef4444;
@@ -153,7 +153,7 @@
   margin: 0.25rem 0 0.75rem;
   padding: 0.5rem 0.75rem;
   border-radius: 0.5rem;
-  background: #fafaf9;
+  background: #f8f8fc;
   overflow-x: auto;
   overflow-y: hidden;
 }
@@ -166,7 +166,7 @@
   border-radius: 0.25rem;
 }
 .jot-cm .cm-jot-math-inline:hover {
-  background: #f5f5f4;
+  background: #f1f2f8;
 }
 .jot-cm .cm-jot-math-error {
   color: #b91c1c;
@@ -177,5 +177,5 @@
   cursor: text;
 }
 .jot-cm .cm-jot-math-folded:hover {
-  box-shadow: 0 0 0 1px #e7e5e4;
+  box-shadow: 0 0 0 1px #e4e5f0;
 }

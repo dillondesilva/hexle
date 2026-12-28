@@ -71,7 +71,7 @@ const EMPTY_SCENE: ExcalidrawInitialDataState = {
   elements: [],
   appState: {
     viewBackgroundColor: "#ffffff",
-    currentItemStrokeColor: "#1c1917",
+    currentItemStrokeColor: "#181b3a",
     currentItemRoughness: 1,
   },
 };
@@ -301,12 +301,12 @@ export function ExcalidrawModal({
   return (
     <Dialog open={open} onOpenChange={(next) => (next ? onOpenChange(true) : void close())}>
       <DialogContent hideClose className="flex h-[86vh] w-[92vw] max-w-6xl flex-col gap-0 overflow-hidden p-0">
-        <DialogHeader className="flex flex-row items-center justify-between gap-3 space-y-0 border-b border-stone-200 bg-stone-50/80 px-4 py-3">
+        <DialogHeader className="flex flex-row items-center justify-between gap-3 space-y-0 border-b border-ink-200 bg-ink-50/80 px-4 py-3">
           <div className="flex min-w-0 items-center gap-2.5">
-            <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-stone-900 text-white">
+            <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-ink-900 text-white">
               <PenTool className="h-3.5 w-3.5" />
             </div>
-            <DialogTitle className="shrink-0 text-sm font-semibold text-stone-900">
+            <DialogTitle className="shrink-0 text-sm font-semibold text-ink-900">
               {editingDiagramName ? "Edit diagram" : "New diagram"}
             </DialogTitle>
             <Input
@@ -319,7 +319,7 @@ export function ExcalidrawModal({
             />
             <span
               className={
-                "flex items-center gap-1.5 text-xs " + (saveState === "error" ? "text-red-600" : "text-stone-400")
+                "flex items-center gap-1.5 text-xs " + (saveState === "error" ? "text-red-600" : "text-ink-400")
               }
               aria-live="polite"
             >
@@ -345,7 +345,7 @@ export function ExcalidrawModal({
         </DialogHeader>
 
         {restorable && (
-          <div className="flex items-center justify-between gap-3 border-b border-amber-200 bg-amber-50 px-4 py-2 text-xs text-amber-900">
+          <div className="flex items-center justify-between gap-3 border-b border-hexle-200 bg-hexle-50 px-4 py-2 text-xs text-hexle-900">
             <span>
               There's an unsaved drawing from {new Date(restorable.savedAt).toLocaleString()}. Restore it?
             </span>
@@ -370,7 +370,7 @@ export function ExcalidrawModal({
 
         <div className="relative flex-1 bg-white">
           {loading || !initialData ? (
-            <div className="flex h-full items-center justify-center gap-2 text-sm text-stone-500">
+            <div className="flex h-full items-center justify-center gap-2 text-sm text-ink-500">
               <Loader2 className="h-4 w-4 animate-spin" />
               Loading Excalidraw canvas...
             </div>

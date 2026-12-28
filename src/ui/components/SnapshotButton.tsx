@@ -114,29 +114,29 @@ export function SnapshotButton({
         <button type="button" className={cn("relative", className)} title={label} aria-label={label}>
           <GitCommitHorizontal className="h-4 w-4" />
           {status?.repo && pending > 0 && (
-            <span className="absolute right-1 top-1 h-1.5 w-1.5 rounded-full bg-amber-500" aria-hidden />
+            <span className="absolute right-1 top-1 h-1.5 w-1.5 rounded-full bg-hexle-500" aria-hidden />
           )}
         </button>
       </PopoverTrigger>
       <PopoverContent align="end" className="w-80 text-sm">
         <div className="mb-2 flex items-center gap-2">
-          <GitCommitHorizontal className="h-4 w-4 text-stone-500" />
+          <GitCommitHorizontal className="h-4 w-4 text-ink-500" />
           <span className="font-medium">Snapshots</span>
           {status?.branch && (
-            <span className="ml-auto truncate rounded bg-stone-100 px-1.5 py-0.5 font-mono text-[11px] text-stone-500">
+            <span className="ml-auto truncate rounded bg-ink-100 px-1.5 py-0.5 font-mono text-[11px] text-ink-500">
               {status.branch}
             </span>
           )}
         </div>
 
         {!status ? (
-          <p className="text-xs text-stone-500">Checking git…</p>
+          <p className="text-xs text-ink-500">Checking git…</p>
         ) : !status.gitInstalled ? (
-          <p className="text-xs text-stone-500">
+          <p className="text-xs text-ink-500">
             Snapshots use git, which isn't installed. Install git, then reopen jot.
           </p>
         ) : !status.repo ? (
-          <div className="space-y-2 text-xs text-stone-500">
+          <div className="space-y-2 text-xs text-ink-500">
             <p>
               Snapshots save a version of your jots and plans with git, so you can look back or restore one. This project
               isn't a git repository yet.
@@ -145,7 +145,7 @@ export function SnapshotButton({
               type="button"
               disabled={busy !== null}
               onClick={() => void initGit()}
-              className="inline-flex items-center gap-1.5 rounded-md bg-stone-900 px-2.5 py-1.5 text-xs font-medium text-white hover:bg-stone-800 disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-md bg-ink-900 px-2.5 py-1.5 text-xs font-medium text-white hover:bg-ink-800 disabled:opacity-50"
             >
               {busy === "init" && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
               Set up git here
@@ -153,18 +153,18 @@ export function SnapshotButton({
           </div>
         ) : (
           <div className="space-y-3">
-            <p className="text-xs text-stone-500">
+            <p className="text-xs text-ink-500">
               Saves a version of <span className="font-mono">jots/</span> and <span className="font-mono">openspec/</span>{" "}
               only. Other changes in the project are left alone, and so are private jots: make a jot public to
               include it.
             </p>
 
             {status.busy ? (
-              <p className="rounded-md bg-amber-50 px-2.5 py-2 text-xs text-amber-900">
+              <p className="rounded-md bg-hexle-50 px-2.5 py-2 text-xs text-hexle-900">
                 git is in the middle of {status.busy}. Finish it in the terminal, then snapshot.
               </p>
             ) : pending > 0 ? (
-              <ul className="max-h-36 space-y-0.5 overflow-y-auto rounded-md bg-stone-50 px-2.5 py-2 font-mono text-[11px] text-stone-600">
+              <ul className="max-h-36 space-y-0.5 overflow-y-auto rounded-md bg-ink-50 px-2.5 py-2 font-mono text-[11px] text-ink-600">
                 {status.changes.map((c) => (
                   <li key={c.path} className="truncate" title={c.path}>
                     <span
@@ -172,8 +172,8 @@ export function SnapshotButton({
                         "mr-1.5 inline-block w-2",
                         c.kind === "added" && "text-emerald-600",
                         c.kind === "deleted" && "text-red-600",
-                        c.kind === "modified" && "text-amber-600",
-                        c.kind === "private" && "text-stone-400"
+                        c.kind === "modified" && "text-hexle-600",
+                        c.kind === "private" && "text-ink-400"
                       )}
                       title={c.kind === "private" ? "Private: leaves git with this snapshot (the file stays)" : undefined}
                     >
@@ -184,7 +184,7 @@ export function SnapshotButton({
                 ))}
               </ul>
             ) : (
-              <p className="text-xs text-stone-500">No changes since the last snapshot.</p>
+              <p className="text-xs text-ink-500">No changes since the last snapshot.</p>
             )}
 
             {pending > 0 && !status.busy && (
@@ -195,7 +195,7 @@ export function SnapshotButton({
                   if (e.key === "Enter" && busy === null) void run(false);
                 }}
                 placeholder="Note (optional)"
-                className="w-full rounded-md border border-stone-200 px-2.5 py-1.5 text-xs outline-none focus:border-stone-400"
+                className="w-full rounded-md border border-ink-200 px-2.5 py-1.5 text-xs outline-none focus:border-ink-400"
               />
             )}
 
@@ -204,7 +204,7 @@ export function SnapshotButton({
                 type="button"
                 disabled={busy !== null || pending === 0 || Boolean(status.busy)}
                 onClick={() => void run(false)}
-                className="inline-flex items-center gap-1.5 rounded-md bg-stone-900 px-2.5 py-1.5 text-xs font-medium text-white hover:bg-stone-800 disabled:opacity-40"
+                className="inline-flex items-center gap-1.5 rounded-md bg-ink-900 px-2.5 py-1.5 text-xs font-medium text-white hover:bg-ink-800 disabled:opacity-40"
               >
                 {busy === "snapshot" && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
                 Snapshot
@@ -214,7 +214,7 @@ export function SnapshotButton({
                   type="button"
                   disabled={busy !== null || Boolean(status.busy) || (pending === 0 && status.ahead === 0)}
                   onClick={() => void run(true)}
-                  className="inline-flex items-center gap-1.5 rounded-md border border-stone-200 px-2.5 py-1.5 text-xs font-medium text-stone-700 hover:bg-stone-50 disabled:opacity-40"
+                  className="inline-flex items-center gap-1.5 rounded-md border border-ink-200 px-2.5 py-1.5 text-xs font-medium text-ink-700 hover:bg-ink-50 disabled:opacity-40"
                   title={status.branch ? `Push to ${status.branch}` : "Push"}
                 >
                   {busy === "push" && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
@@ -228,7 +228,7 @@ export function SnapshotButton({
             )}
 
             {status.last && (
-              <p className="border-t border-stone-100 pt-2 text-[11px] text-stone-400">
+              <p className="border-t border-ink-100 pt-2 text-[11px] text-ink-400">
                 Last: {status.last.message} · {timeAgo(status.last.date)}
               </p>
             )}

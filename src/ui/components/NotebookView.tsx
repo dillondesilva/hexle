@@ -36,7 +36,7 @@ const stripAnsi = (text: string) => text.replace(/\x1b\[[0-9;]*[A-Za-z]/g, "");
 
 function Markdown({ text }: { text: string }) {
   return (
-    <div className="prose prose-stone prose-sm max-w-none prose-pre:bg-stone-50 prose-pre:text-stone-800">
+    <div className="prose prose-ink prose-sm max-w-none prose-pre:bg-ink-50 prose-pre:text-ink-800">
       <ReactMarkdown remarkPlugins={[remarkGfm, remarkMath]} rehypePlugins={[rehypeKatex]}>
         {text}
       </ReactMarkdown>
@@ -52,9 +52,9 @@ function HtmlOutput({ html }: { html: string }) {
   const ref = useRef<HTMLIFrameElement | null>(null);
   const [height, setHeight] = useState(40);
   const doc = `<!doctype html><html><head><meta charset="utf-8"><style>
-    body{margin:0;font:12px/1.5 ui-sans-serif,system-ui,sans-serif;color:#292524}
-    table{border-collapse:collapse;font-size:12px}th,td{border:1px solid #e7e5e4;padding:3px 8px;text-align:right}
-    th{background:#fafaf9}tr:nth-child(even) td{background:#fcfcfb}
+    body{margin:0;font:12px/1.5 ui-sans-serif,system-ui,sans-serif;color:#262a55}
+    table{border-collapse:collapse;font-size:12px}th,td{border:1px solid #e4e5f0;padding:3px 8px;text-align:right}
+    th{background:#f8f8fc}tr:nth-child(even) td{background:#fafafd}
   </style></head><body>${html}</body></html>`;
   return (
     <iframe
@@ -78,7 +78,7 @@ function Output({ output }: { output: NotebookOutput }) {
       <pre
         className={
           "whitespace-pre-wrap break-words font-mono text-[12px] leading-[1.5] " +
-          (output.name === "stderr" ? "rounded bg-red-50 px-2 py-1 text-red-800" : "text-stone-700")
+          (output.name === "stderr" ? "rounded bg-red-50 px-2 py-1 text-red-800" : "text-ink-700")
         }
       >
         {stripAnsi(join(output.text))}
@@ -108,7 +108,7 @@ function Output({ output }: { output: NotebookOutput }) {
   if (data["text/latex"]) return <Markdown text={join(data["text/latex"])} />;
   if (data["text/plain"]) {
     return (
-      <pre className="whitespace-pre-wrap break-words font-mono text-[12px] leading-[1.5] text-stone-700">
+      <pre className="whitespace-pre-wrap break-words font-mono text-[12px] leading-[1.5] text-ink-700">
         {stripAnsi(join(data["text/plain"]))}
       </pre>
     );
@@ -127,7 +127,7 @@ export function NotebookView({ content }: { content: string }) {
   return (
     <div className="h-full overflow-y-auto bg-white">
       <div className="mx-auto max-w-4xl space-y-3 px-6 py-5">
-        <p className="text-[11px] uppercase tracking-wide text-stone-400">
+        <p className="text-[11px] uppercase tracking-wide text-ink-400">
           Notebook · {cells.length} cell{cells.length === 1 ? "" : "s"}
           {kernel ? ` · ${kernel}` : ""} · read-only, outputs as last saved
         </p>
@@ -142,18 +142,18 @@ export function NotebookView({ content }: { content: string }) {
           }
           if (cell.cell_type !== "code") {
             return (
-              <pre key={i} className="whitespace-pre-wrap font-mono text-[12px] text-stone-500">
+              <pre key={i} className="whitespace-pre-wrap font-mono text-[12px] text-ink-500">
                 {source}
               </pre>
             );
           }
           return (
             <div key={i} className="flex gap-2">
-              <span className="w-10 shrink-0 pt-2 text-right font-mono text-[11px] text-stone-400">
+              <span className="w-10 shrink-0 pt-2 text-right font-mono text-[11px] text-ink-400">
                 [{cell.execution_count ?? " "}]
               </span>
               <div className="min-w-0 flex-1 space-y-2">
-                <pre className="overflow-x-auto rounded-md border border-stone-200 bg-stone-50 px-3 py-2">
+                <pre className="overflow-x-auto rounded-md border border-ink-200 bg-ink-50 px-3 py-2">
                   <HighlightedCode code={source} language={language} />
                 </pre>
                 {(cell.outputs ?? []).length > 0 && (

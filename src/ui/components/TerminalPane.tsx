@@ -93,34 +93,34 @@ export const TerminalPane = forwardRef<TerminalPaneHandle, TerminalPaneProps>(
       const term = new Terminal({
         cursorBlink: true,
         cursorStyle: "bar",
-        // Links apps mark in their output (Claude Code's file:// links) open in jot
+        // Links apps mark in their output (Claude Code's file:// links) open in Hexle
         linkHandler: terminalLinkHandler(cwd),
         fontFamily:
           '"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace',
         fontSize: 13,
         lineHeight: 1.35,
         theme: {
-          background: "#0e1015",
-          foreground: "#e4e4e7",
-          cursor: "#f59e0b",
-          cursorAccent: "#0e1015",
-          selectionBackground: "rgba(245, 158, 11, 0.28)",
-          black: "#18181b",
+          background: "#10122a",
+          foreground: "#e1e2f0",
+          cursor: "#9c6dff",
+          cursorAccent: "#10122a",
+          selectionBackground: "rgba(156, 109, 255, 0.32)",
+          black: "#191b34",
           red: "#f87171",
           green: "#4ade80",
           yellow: "#fbbf24",
           blue: "#60a5fa",
           magenta: "#c084fc",
           cyan: "#22d3ee",
-          white: "#e4e4e7",
-          brightBlack: "#71717a",
+          white: "#e1e2f0",
+          brightBlack: "#6d7199",
           brightRed: "#fca5a5",
           brightGreen: "#86efac",
           brightYellow: "#fde047",
           brightBlue: "#93c5fd",
           brightMagenta: "#d8b4fe",
           brightCyan: "#67e8f9",
-          brightWhite: "#fafafa",
+          brightWhite: "#f7f7fc",
         },
       });
 
@@ -340,7 +340,7 @@ export const TerminalPane = forwardRef<TerminalPaneHandle, TerminalPaneProps>(
     return (
       <div
         ref={containerRef}
-        className={cn("absolute inset-0 overflow-hidden bg-[#0e1015] pl-2 pt-1", !active && "invisible")}
+        className={cn("absolute inset-0 overflow-hidden bg-[#10122a] pl-2 pt-1", !active && "invisible")}
         onClick={() => termRef.current?.focus()}
       />
     );

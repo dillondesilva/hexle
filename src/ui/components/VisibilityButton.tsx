@@ -17,7 +17,7 @@ export function VisibilityButton({
   onChanged,
 }: {
   slug: string;
-  /** From the jot list, so the pill follows edits made outside jot too. */
+  /** From the jot list, so the pill follows edits made outside Hexle too. */
   visibility: JotVisibility;
   /** Bumped after a snapshot, when a public jot may have just been committed. */
   reloadToken: number;
@@ -73,7 +73,7 @@ export function VisibilityButton({
           }
           className={cn(
             "mr-1 inline-flex h-7 items-center gap-1.5 rounded-md px-2 text-xs font-medium transition-colors",
-            isPublic ? "text-sky-700 hover:bg-sky-50" : "text-stone-500 hover:bg-stone-100"
+            isPublic ? "text-sky-700 hover:bg-sky-50" : "text-ink-500 hover:bg-ink-100"
           )}
         >
           {isPublic ? <Globe className="h-3.5 w-3.5" /> : <Lock className="h-3.5 w-3.5" />}
@@ -84,13 +84,13 @@ export function VisibilityButton({
         {!isPublic ? (
           <>
             <div>
-              <div className="font-medium text-stone-900">This jot is private</div>
-              <p className="mt-1 text-xs leading-relaxed text-stone-500">
+              <div className="font-medium text-ink-900">This jot is private</div>
+              <p className="mt-1 text-xs leading-relaxed text-ink-500">
                 It stays on this computer and out of git, with the diagrams and images only it uses. Snapshots and{" "}
                 <span className="font-mono">git add</span> leave it alone.
               </p>
             </div>
-            <p className="rounded-md bg-amber-50 px-2.5 py-2 text-xs leading-relaxed text-amber-900">
+            <p className="rounded-md bg-hexle-50 px-2.5 py-2 text-xs leading-relaxed text-hexle-900">
               Making it public lets the next snapshot commit it to the repository. Once it's committed, it can't be
               made private again.
             </p>
@@ -99,7 +99,7 @@ export function VisibilityButton({
                 type="button"
                 disabled={busy}
                 onClick={() => void change("public")}
-                className="inline-flex items-center gap-1.5 rounded-md bg-stone-900 px-2.5 py-1.5 text-xs font-medium text-white hover:bg-stone-800 disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 rounded-md bg-ink-900 px-2.5 py-1.5 text-xs font-medium text-white hover:bg-ink-800 disabled:opacity-50"
               >
                 {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Globe className="h-3.5 w-3.5" />}
                 Make public
@@ -108,16 +108,16 @@ export function VisibilityButton({
           </>
         ) : locked ? (
           <div>
-            <div className="font-medium text-stone-900">This jot is public</div>
-            <p className="mt-1 text-xs leading-relaxed text-stone-500">
+            <div className="font-medium text-ink-900">This jot is public</div>
+            <p className="mt-1 text-xs leading-relaxed text-ink-500">
               It's been committed to the repository, so it's part of its history and can't be made private again.
             </p>
           </div>
         ) : (
           <>
             <div>
-              <div className="font-medium text-stone-900">This jot is public</div>
-              <p className="mt-1 text-xs leading-relaxed text-stone-500">
+              <div className="font-medium text-ink-900">This jot is public</div>
+              <p className="mt-1 text-xs leading-relaxed text-ink-500">
                 The next snapshot commits it to the repository, and from then on it stays public. Until then you can
                 still make it private.
               </p>
@@ -127,7 +127,7 @@ export function VisibilityButton({
                 type="button"
                 disabled={busy}
                 onClick={() => void change("private")}
-                className="inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium text-stone-700 hover:bg-stone-100 disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium text-ink-700 hover:bg-ink-100 disabled:opacity-50"
               >
                 {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Lock className="h-3.5 w-3.5" />}
                 Make private

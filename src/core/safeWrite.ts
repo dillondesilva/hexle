@@ -4,7 +4,7 @@ import path from "node:path";
 /**
  * Writes a file without ever leaving it half-written: the content goes to a
  * temporary file next to it first, then replaces the original in one step.
- * If jot or the computer stops mid-save, the old version is still there.
+ * If Hexle or the computer stops mid-save, the old version is still there.
  */
 export function writeFileAtomic(filePath: string, data: string | Buffer, encoding: BufferEncoding = "utf8"): void {
   const dir = path.dirname(filePath);

@@ -18,7 +18,7 @@ function Highlighted({ text, indices, offset }: { text: string; indices: Set<num
     <>
       {Array.from(text).map((ch, i) =>
         indices.has(i + offset) ? (
-          <span key={i} className="font-semibold text-amber-700">
+          <span key={i} className="font-semibold text-hexle-700">
             {ch}
           </span>
         ) : (
@@ -107,14 +107,14 @@ export function QuickOpen({ open, onOpenChange, onPick }: QuickOpenProps) {
         }}
       >
         <DialogTitle className="sr-only">Open a file</DialogTitle>
-        <div className="flex items-center gap-2 border-b border-stone-200 px-3">
-          <Search className="h-4 w-4 shrink-0 text-stone-400" />
+        <div className="flex items-center gap-2 border-b border-ink-200 px-3">
+          <Search className="h-4 w-4 shrink-0 text-ink-400" />
           <input
             autoFocus
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Find a file in the project…"
-            className="h-11 w-full bg-transparent text-sm text-stone-800 outline-none placeholder:text-stone-400"
+            className="h-11 w-full bg-transparent text-sm text-ink-800 outline-none placeholder:text-ink-400"
             aria-label="File name"
             spellCheck={false}
           />
@@ -123,16 +123,16 @@ export function QuickOpen({ open, onOpenChange, onPick }: QuickOpenProps) {
           {error ? (
             <p className="px-4 py-6 text-center text-xs text-red-600">{error}</p>
           ) : !files ? (
-            <p className="flex items-center justify-center gap-2 px-4 py-6 text-xs text-stone-400">
+            <p className="flex items-center justify-center gap-2 px-4 py-6 text-xs text-ink-400">
               <Loader2 className="h-3.5 w-3.5 animate-spin" /> Listing files…
             </p>
           ) : results.length === 0 ? (
-            <p className="px-4 py-6 text-center text-xs text-stone-400">
+            <p className="px-4 py-6 text-center text-xs text-ink-400">
               {query.trim() ? "No matching files." : "Type to search the project's files."}
             </p>
           ) : (
             <>
-              {!query.trim() && <p className="px-4 pb-1 pt-1.5 text-[10px] uppercase tracking-wide text-stone-400">Recent</p>}
+              {!query.trim() && <p className="px-4 pb-1 pt-1.5 text-[10px] uppercase tracking-wide text-ink-400">Recent</p>}
               {results.map((r, i) => {
                 const slash = r.path.lastIndexOf("/");
                 const name = r.path.slice(slash + 1);
@@ -147,14 +147,14 @@ export function QuickOpen({ open, onOpenChange, onPick }: QuickOpenProps) {
                     onClick={() => pick(r.path)}
                     className={cn(
                       "flex w-full items-center gap-2 px-4 py-1.5 text-left",
-                      i === selected ? "bg-stone-100" : "hover:bg-stone-50"
+                      i === selected ? "bg-ink-100" : "hover:bg-ink-50"
                     )}
                   >
-                    <FileCode2 className="h-3.5 w-3.5 shrink-0 text-stone-400" />
-                    <span className="shrink-0 font-mono text-[12.5px] text-stone-800">
+                    <FileCode2 className="h-3.5 w-3.5 shrink-0 text-ink-400" />
+                    <span className="shrink-0 font-mono text-[12.5px] text-ink-800">
                       <Highlighted text={name} indices={indices} offset={slash + 1} />
                     </span>
-                    <span className="min-w-0 truncate font-mono text-[11px] text-stone-400">
+                    <span className="min-w-0 truncate font-mono text-[11px] text-ink-400">
                       <Highlighted text={folder} indices={indices} offset={0} />
                     </span>
                   </button>
@@ -163,7 +163,7 @@ export function QuickOpen({ open, onOpenChange, onPick }: QuickOpenProps) {
             </>
           )}
         </div>
-        <div className="flex items-center justify-between border-t border-stone-100 bg-stone-50/70 px-4 py-1.5 text-[10.5px] text-stone-400">
+        <div className="flex items-center justify-between border-t border-ink-100 bg-ink-50/70 px-4 py-1.5 text-[10.5px] text-ink-400">
           <span>↑↓ to choose · Enter to open · Esc to close</span>
           {files && (
             <span>

@@ -31,7 +31,7 @@ export function openspecDir(paths: ProjectPaths): string {
 
 /* ---------------- CLI resolution ---------------- */
 
-/** True inside the jot desktop app, where `process.execPath` is Electron, not node. */
+/** True inside the Hexle desktop app, where `process.execPath` is Electron, not node. */
 const isElectron = Boolean(process.versions.electron);
 
 export interface OpenSpecCli {
@@ -63,7 +63,7 @@ function findOnPath(name: string): string | null {
 let cachedCli: OpenSpecCli | null | undefined;
 
 /**
- * Path to the `openspec` bin script of the copy installed as jot's dependency.
+ * Path to the `openspec` bin script of the copy installed as Hexle's dependency.
  * The package's `exports` map hides package.json, so resolve its entry point
  * and walk up to the package root.
  */
@@ -92,7 +92,7 @@ export function resolveBundledOpenSpecBin(): string | null {
 
 /**
  * Prefers a globally installed `openspec`, falling back to the copy bundled
- * as a dependency of jot (so `npm i -g jot-cli` brings OpenSpec along).
+ * as a dependency of Hexle (so `npm i -g hexle-cli` brings OpenSpec along).
  */
 export function resolveOpenSpecCli(): OpenSpecCli | null {
   if (cachedCli !== undefined) return cachedCli;
@@ -233,7 +233,7 @@ export function writeOpenSpecFile(paths: ProjectPaths, relPath: string, content:
     throw new Error("OpenSpec is not set up in this project yet.");
   }
   const target = resolveOpenSpecPath(paths, relPath);
-  // Archived changes are the record of what shipped: never rewrite them from jot
+  // Archived changes are the record of what shipped: never rewrite them from Hexle
   const normalized = path.posix.normalize(relPath.replace(/\\/g, "/"));
   if (normalized.startsWith("changes/archive/")) {
     throw new Error("Archived changes are read-only.");

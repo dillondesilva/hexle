@@ -1,5 +1,5 @@
 ---
-name: jot-attach
+name: hexle-attach
 description: Attach one or more short-form jots from the project's jots/ folder (including linked Excalidraw diagrams and images) as context for Claude Code.
 argument-hint: "[slug | latest | list | all]"
 ---
@@ -10,12 +10,12 @@ You are attaching short-form technical notes ("jots") from the project's `jots/`
 
 ## Arguments
 
-The user invoked `/jot-attach` with argument: `$ARGUMENTS`
+The user invoked `/hexle-attach` with argument: `$ARGUMENTS`
 
 ## Steps
 
 1. **Locate the `jots/` directory** at the root of this project.
-   - If `jots/` does not exist, tell the user to run `jot init` first and stop.
+   - If `jots/` does not exist, tell the user to run `hexle init` first and stop.
 
 2. **Resolve which jot(s) to attach** based on `$ARGUMENTS`:
    - If `$ARGUMENTS` is empty or `list`:
@@ -27,7 +27,7 @@ The user invoked `/jot-attach` with argument: `$ARGUMENTS`
    - If `$ARGUMENTS` is `all`:
      - Select every `.md` file in `jots/`.
    - Otherwise:
-     - Split `$ARGUMENTS` on whitespace or commas so multiple slugs can be passed at once (e.g. `/jot-attach auth-flow cache-design`).
+     - Split `$ARGUMENTS` on whitespace or commas so multiple slugs can be passed at once (e.g. `/hexle-attach auth-flow cache-design`).
      - Match each token against `jots/<token>.md`, exact filename, or case-insensitive substring match against slug or frontmatter `title`.
      - If a token matches nothing, list available slugs and ask for clarification.
 

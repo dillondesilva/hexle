@@ -86,13 +86,13 @@ export function JotHistory({
           </button>
         </PopoverTrigger>
         <PopoverContent align="end" className="w-80 p-2 text-sm">
-          <div className="px-1.5 pb-1.5 pt-0.5 text-xs font-medium text-stone-500">History</div>
+          <div className="px-1.5 pb-1.5 pt-0.5 text-xs font-medium text-ink-500">History</div>
           {items === null ? (
-            <div className="flex items-center gap-2 px-1.5 py-2 text-xs text-stone-400">
+            <div className="flex items-center gap-2 px-1.5 py-2 text-xs text-ink-400">
               <Loader2 className="h-3.5 w-3.5 animate-spin" /> Loading…
             </div>
           ) : items.length === 0 ? (
-            <p className="px-1.5 py-2 text-xs text-stone-500">
+            <p className="px-1.5 py-2 text-xs text-ink-500">
               {isPrivate
                 ? "This jot is private, so it isn't snapshotted into git. Make it public to keep its history."
                 : "No snapshots of this jot yet. Use the snapshot button in the top bar to save a version."}
@@ -105,10 +105,10 @@ export function JotHistory({
                     type="button"
                     disabled={busy}
                     onClick={() => void view(c)}
-                    className="flex w-full flex-col rounded-md px-1.5 py-1.5 text-left hover:bg-stone-50"
+                    className="flex w-full flex-col rounded-md px-1.5 py-1.5 text-left hover:bg-ink-50"
                   >
-                    <span className="truncate text-xs text-stone-800">{c.message}</span>
-                    <span className="font-mono text-[10px] text-stone-400">
+                    <span className="truncate text-xs text-ink-800">{c.message}</span>
+                    <span className="font-mono text-[10px] text-ink-400">
                       {new Date(c.date).toLocaleString()} · {c.hash.slice(0, 7)}
                     </span>
                   </button>
@@ -128,12 +128,12 @@ export function JotHistory({
               {viewing && new Date(viewing.commit.date).toLocaleString()} · {viewing?.commit.hash.slice(0, 7)}
             </DialogDescription>
           </DialogHeader>
-          <pre className="max-h-[55vh] overflow-auto whitespace-pre-wrap rounded-lg bg-stone-50 p-3 font-mono text-xs leading-relaxed text-stone-700">
+          <pre className="max-h-[55vh] overflow-auto whitespace-pre-wrap rounded-lg bg-ink-50 p-3 font-mono text-xs leading-relaxed text-ink-700">
             {viewing ? bodyOf(viewing.content) : ""}
           </pre>
           {error && <p className="text-xs text-red-700">{error}</p>}
           <div className="flex items-center justify-end gap-2">
-            <span className="mr-auto text-xs text-stone-400">
+            <span className="mr-auto text-xs text-ink-400">
               {isPrivate
                 ? "This jot is private, so your current version isn't snapshotted first."
                 : "Your current version is snapshotted first, so you can undo this."}
@@ -141,7 +141,7 @@ export function JotHistory({
             <button
               type="button"
               onClick={() => setViewing(null)}
-              className="rounded-md px-2.5 py-1.5 text-xs font-medium text-stone-600 hover:bg-stone-100"
+              className="rounded-md px-2.5 py-1.5 text-xs font-medium text-ink-600 hover:bg-ink-100"
             >
               Cancel
             </button>
@@ -149,7 +149,7 @@ export function JotHistory({
               type="button"
               disabled={busy}
               onClick={() => void restore()}
-              className="inline-flex items-center gap-1.5 rounded-md bg-stone-900 px-2.5 py-1.5 text-xs font-medium text-white hover:bg-stone-800 disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-md bg-ink-900 px-2.5 py-1.5 text-xs font-medium text-white hover:bg-ink-800 disabled:opacity-50"
             >
               {busy && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
               Restore this version

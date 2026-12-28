@@ -95,7 +95,7 @@ export function SettingsDialog({ open, config, onOpenChange, onConfigUpdated, ag
     try {
       await jotApi.reinstallSkill();
       onConfigUpdated(await jotApi.getConfig());
-      setFeedback("Reinstalled the /jot-attach and /jot-plan skills.");
+      setFeedback("Reinstalled the /hexle-attach and /hexle-plan skills.");
     } catch (err) {
       setFeedback(err instanceof Error ? err.message : "Failed to reinstall skills.");
     } finally {
@@ -108,7 +108,7 @@ export function SettingsDialog({ open, config, onOpenChange, onConfigUpdated, ag
       <DialogContent className="max-w-md">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <SlidersHorizontal className="h-4 w-4 text-stone-600" />
+            <SlidersHorizontal className="h-4 w-4 text-ink-600" />
             Settings
           </DialogTitle>
           <DialogDescription>Settings for this project's jots.</DialogDescription>
@@ -116,11 +116,11 @@ export function SettingsDialog({ open, config, onOpenChange, onConfigUpdated, ag
 
         <div className="space-y-4 pt-1">
           <div className="space-y-2">
-            <div className="flex items-center gap-1.5 text-xs font-medium text-stone-800">
-              <Bot className="h-3.5 w-3.5 text-stone-600" />
+            <div className="flex items-center gap-1.5 text-xs font-medium text-ink-800">
+              <Bot className="h-3.5 w-3.5 text-ink-600" />
               AI agent
             </div>
-            <div className="inline-flex rounded-lg border border-stone-200 bg-stone-50 p-0.5 text-xs">
+            <div className="inline-flex rounded-lg border border-ink-200 bg-ink-50 p-0.5 text-xs">
               {(
                 [
                   { id: "auto", label: "Auto" },
@@ -136,19 +136,19 @@ export function SettingsDialog({ open, config, onOpenChange, onConfigUpdated, ag
                   onClick={() => void handleAgent(opt.id)}
                   className={cn(
                     "rounded-md px-3 py-1 font-medium transition-colors",
-                    agentSetting === opt.id ? "bg-white text-stone-900 shadow-sm" : "text-stone-500 hover:text-stone-800"
+                    agentSetting === opt.id ? "bg-white text-ink-900 shadow-sm" : "text-ink-500 hover:text-ink-800"
                   )}
                 >
                   {opt.label}
                 </button>
               ))}
             </div>
-            <p className="text-xs leading-relaxed text-stone-500">
-              Used by the agent terminals, <code className="font-mono text-[11px] text-stone-700">@jotai</code> and the Attach and Plan
+            <p className="text-xs leading-relaxed text-ink-500">
+              Used by the agent terminals, <code className="font-mono text-[11px] text-ink-700">@hexle</code> and the Attach and Plan
               buttons.{" "}
               {agents && (
                 <>
-                  Using <span className="font-medium text-stone-700">{AGENT_NAMES[agents.active]}</span>
+                  Using <span className="font-medium text-ink-700">{AGENT_NAMES[agents.active]}</span>
                   {agentSetting === "auto" && " (the first installed of Claude Code, OpenCode and Cursor)"}.{" "}
                 </>
               )}
@@ -159,13 +159,13 @@ export function SettingsDialog({ open, config, onOpenChange, onConfigUpdated, ag
               </span>
             </p>
             {active === "opencode" && !installed("opencode") && (
-              <p className="text-xs text-amber-700">
+              <p className="text-xs text-hexle-700">
                 Install OpenCode with <code className="font-mono text-[11px]">npm i -g opencode-ai</code>, then connect a
                 provider (OpenRouter, Anthropic, OpenAI…) with <code className="font-mono text-[11px]">opencode auth login</code>.
               </p>
             )}
             {active === "cursor" && !installed("cursor") && (
-              <p className="text-xs text-amber-700">
+              <p className="text-xs text-hexle-700">
                 Install Cursor's agent CLI with{" "}
                 <code className="font-mono text-[11px]">curl https://cursor.com/install -fsS | bash</code>, then sign in with{" "}
                 <code className="font-mono text-[11px]">agent login</code>.
@@ -173,7 +173,7 @@ export function SettingsDialog({ open, config, onOpenChange, onConfigUpdated, ag
             )}
             {modelAgent && (
               <div className="space-y-1.5 pt-1">
-                <label htmlFor="jot-agent-model" className="text-xs font-medium text-stone-700">
+                <label htmlFor="jot-agent-model" className="text-xs font-medium text-ink-700">
                   {AGENT_NAMES[modelAgent]} model
                 </label>
                 <Input
@@ -190,14 +190,14 @@ export function SettingsDialog({ open, config, onOpenChange, onConfigUpdated, ag
                   }}
                   className="h-8 font-mono text-xs"
                 />
-                <p className="text-xs leading-relaxed text-stone-500">
+                <p className="text-xs leading-relaxed text-ink-500">
                   {active === "opencode" ? (
                     <>
                       Leave empty for OpenCode's default. For{" "}
-                      <span className="font-medium text-stone-700">OpenRouter</span>, use{" "}
-                      <code className="font-mono text-[11px] text-stone-700">openrouter/&lt;model&gt;</code> and sign in with{" "}
-                      <code className="font-mono text-[11px] text-stone-700">opencode auth login</code> or set{" "}
-                      <code className="font-mono text-[11px] text-stone-700">OPENROUTER_API_KEY</code>.
+                      <span className="font-medium text-ink-700">OpenRouter</span>, use{" "}
+                      <code className="font-mono text-[11px] text-ink-700">openrouter/&lt;model&gt;</code> and sign in with{" "}
+                      <code className="font-mono text-[11px] text-ink-700">opencode auth login</code> or set{" "}
+                      <code className="font-mono text-[11px] text-ink-700">OPENROUTER_API_KEY</code>.
                     </>
                   ) : (
                     <>
@@ -210,11 +210,11 @@ export function SettingsDialog({ open, config, onOpenChange, onConfigUpdated, ag
           </div>
 
           <div className="space-y-2">
-            <div className="flex items-center gap-1.5 text-xs font-medium text-stone-800">
-              <ClipboardList className="h-3.5 w-3.5 text-amber-600" />
+            <div className="flex items-center gap-1.5 text-xs font-medium text-ink-800">
+              <ClipboardList className="h-3.5 w-3.5 text-hexle-600" />
               Plans
             </div>
-            <div className="inline-flex rounded-lg border border-stone-200 bg-stone-50 p-0.5 text-xs">
+            <div className="inline-flex rounded-lg border border-ink-200 bg-ink-50 p-0.5 text-xs">
               {(
                 [
                   { id: "openspec", label: "OpenSpec" },
@@ -228,32 +228,32 @@ export function SettingsDialog({ open, config, onOpenChange, onConfigUpdated, ag
                   onClick={() => void handlePlanner(opt.id)}
                   className={cn(
                     "rounded-md px-3 py-1 font-medium transition-colors",
-                    planner === opt.id ? "bg-white text-stone-900 shadow-sm" : "text-stone-500 hover:text-stone-800"
+                    planner === opt.id ? "bg-white text-ink-900 shadow-sm" : "text-ink-500 hover:text-ink-800"
                   )}
                 >
                   {opt.label}
                 </button>
               ))}
             </div>
-            <p className="text-xs leading-relaxed text-stone-500">
-              Turn jots into OpenSpec changes with <span className="font-medium text-stone-700">Plan this</span>.
+            <p className="text-xs leading-relaxed text-ink-500">
+              Turn jots into OpenSpec changes with <span className="font-medium text-ink-700">Plan this</span>.
             </p>
           </div>
 
-          <div className="space-y-2 rounded-xl border border-stone-200 bg-stone-50/80 p-3">
+          <div className="space-y-2 rounded-xl border border-ink-200 bg-ink-50/80 p-3">
             <div className="flex items-center justify-between">
-              <div className="flex items-center gap-1.5 text-xs font-medium text-stone-800">
+              <div className="flex items-center gap-1.5 text-xs font-medium text-ink-800">
                 <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
                 Agent skills
               </div>
-              <Badge variant={config?.skillInstalled ? "emerald" : "amber"}>
+              <Badge variant={config?.skillInstalled ? "emerald" : "hexle"}>
                 {config?.skillInstalled ? "Installed" : "Missing"}
               </Badge>
             </div>
-            <p className="text-xs leading-relaxed text-stone-500">
-              <code className="font-mono text-[11px] text-stone-700">/jot-attach</code> and{" "}
-              <code className="font-mono text-[11px] text-stone-700">/jot-plan</code> in{" "}
-              <code className="font-mono text-[11px] text-stone-700">.claude/skills/</code>, used by Claude Code, OpenCode
+            <p className="text-xs leading-relaxed text-ink-500">
+              <code className="font-mono text-[11px] text-ink-700">/hexle-attach</code> and{" "}
+              <code className="font-mono text-[11px] text-ink-700">/hexle-plan</code> in{" "}
+              <code className="font-mono text-[11px] text-ink-700">.claude/skills/</code>, used by Claude Code, OpenCode
               and Cursor.
             </p>
             <Button type="button" variant="outline" size="xs" onClick={handleReinstallSkill} disabled={reinstalling}>
@@ -262,7 +262,7 @@ export function SettingsDialog({ open, config, onOpenChange, onConfigUpdated, ag
             </Button>
           </div>
 
-          {feedback && <p className="text-xs font-medium text-stone-700">{feedback}</p>}
+          {feedback && <p className="text-xs font-medium text-ink-700">{feedback}</p>}
         </div>
       </DialogContent>
     </Dialog>

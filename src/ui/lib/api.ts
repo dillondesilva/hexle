@@ -93,7 +93,7 @@ export const jotApi = {
   },
 
   /**
-   * @jotai: asks the active agent to write at the cursor. Calls onText with the text
+   * @hexle: asks the active agent to write at the cursor. Calls onText with the text
    * so far while it streams, and resolves with the final markdown.
    */
   async inlineAi(

@@ -22,8 +22,8 @@ import { isAgentSetting, isValidModel, type ModelKey } from "../shared/types.js"
 const program = new Command();
 
 program
-  .name("jot")
-  .description("Minimal markdown jots with Excalidraw diagrams, equations, and a Claude Code terminal")
+  .name("hexle")
+  .description("Hexle: short technical jots with Excalidraw diagrams, equations, and a Claude Code terminal")
   .version("0.1.0");
 
 /**
@@ -41,7 +41,7 @@ async function maybeInitOpenSpec(paths: ProjectPaths, choice: boolean | undefine
   let setUp = choice;
   if (setUp === undefined) {
     if (!process.stdin.isTTY) {
-      console.log("\nOpenSpec is available: run `jot init --openspec` to set up planning.");
+      console.log("\nOpenSpec is available: run `hexle init --openspec` to set up planning.");
       return;
     }
     const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
@@ -51,7 +51,7 @@ async function maybeInitOpenSpec(paths: ProjectPaths, choice: boolean | undefine
   }
   if (!setUp) {
     writeProjectConfig(paths.configPath, { planner: "none" });
-    console.log("Skipped. Plans are hidden; re-enable with `jot config planner openspec`.");
+    console.log("Skipped. Plans are hidden; re-enable with `hexle config planner openspec`.");
     return;
   }
 
@@ -59,10 +59,10 @@ async function maybeInitOpenSpec(paths: ProjectPaths, choice: boolean | undefine
   try {
     await initOpenSpec(paths);
     console.log(`  openspec/                        Specs & change proposals (Plans sidebar)`);
-    console.log(`  .claude/skills/jot-plan/         Claude Code /jot-plan skill`);
+    console.log(`  .claude/skills/hexle-plan/         Claude Code /hexle-plan skill`);
   } catch (err) {
     console.error(`OpenSpec setup failed: ${err instanceof Error ? err.message : String(err)}`);
-    console.error("You can retry from the Plans sidebar in `jot open`, or run `openspec init` yourself.");
+    console.error("You can retry from the Plans sidebar in `hexle open`, or run `openspec init` yourself.");
   }
 }
 
@@ -76,7 +76,7 @@ program
     const rel = (target: string) => path.relative(process.cwd(), target) || ".";
 
     if (result.status === "already_exists") {
-      console.log(`jot is already initialized in this project at: ${rel(result.jotsDir)}`);
+      console.log(`Hexle is already initialized in this project at: ${rel(result.jotsDir)}`);
       console.log("Only one jots/ folder is allowed per project.");
       if (result.createdPaths.length > 0) {
         console.log("\nRestored missing files:");
@@ -85,20 +85,20 @@ program
         }
       }
       await maybeInitOpenSpec(result, cmdOpts.openspec);
-      console.log("\nNext step: run `jot new` to open the editor and Claude Code terminal.");
+      console.log("\nNext step: run `hexle new` to open the editor and Claude Code terminal.");
       return;
     }
 
-    console.log("Initialized jot workspace:\n");
+    console.log("Initialized Hexle workspace:\n");
     console.log(`  jots/                            ${rel(result.jotsDir)}`);
     console.log(`  jots/diagrams/                   Excalidraw diagrams (.excalidraw + .svg)`);
     console.log(`  jots/assets/                     Pasted & uploaded images`);
     console.log(`  jots/config.json                 Project settings (port, planner)`);
-    console.log(`  .claude/skills/jot-attach/       Claude Code /jot-attach skill`);
+    console.log(`  .claude/skills/hexle-attach/       Claude Code /hexle-attach skill`);
     await maybeInitOpenSpec(result, cmdOpts.openspec);
     console.log("\nNext steps:");
-    console.log("  1. Run `jot new` to compose a short jot alongside a Claude Code terminal.");
-    console.log("  2. In Claude Code, run `/jot-attach <slug>` (or `/jot-attach latest`) to pass a jot as context.");
+    console.log("  1. Run `hexle new` to compose a short jot alongside a Claude Code terminal.");
+    console.log("  2. In Claude Code, run `/hexle-attach <slug>` (or `/hexle-attach latest`) to pass a jot as context.");
   });
 
 async function launchWorkspace(opts: {
@@ -123,7 +123,7 @@ async function launchWorkspace(opts: {
       console.log(`Initialized jots/ at ${paths.jotsDir}`);
     } else {
       console.error("No jots/ folder found in this project.");
-      console.error("Run `jot init` first (or pass `--init` to initialize automatically).");
+      console.error("Run `hexle init` first (or pass `--init` to initialize automatically).");
       process.exit(1);
     }
   }
@@ -146,9 +146,9 @@ async function launchWorkspace(opts: {
     targetUrl.searchParams.set("slug", opts.titleOrSlug);
   }
 
-  console.log(`\njot studio running at ${targetUrl.toString()}`);
+  console.log(`\nHexle studio running at ${targetUrl.toString()}`);
   console.log(`  workspace : ${paths.jotsDir}`);
-  console.log(`  skill     : /jot-attach`);
+  console.log(`  skill     : /hexle-attach`);
   console.log("\nPress Ctrl+C to stop.\n");
 
   if (opts.openBrowser) {
@@ -170,7 +170,7 @@ async function launchWorkspace(opts: {
 program
   .command("new [title]")
   .description("Launch the minimal jot editor (with side-by-side terminal) for a new jot")
-  .option("-p, --port <port>", "Port for the local jot server")
+  .option("-p, --port <port>", "Port for the local Hexle server")
   .option("--no-open", "Do not automatically open the browser")
   .option("--init", "Initialize jots/ automatically if not yet present")
   .action(async (title: string | undefined, cmdOpts: { port?: string; open: boolean; init?: boolean }) => {
@@ -186,7 +186,7 @@ program
 program
   .command("open [slug]")
   .description("Open the jot editor and side-by-side terminal for existing jots")
-  .option("-p, --port <port>", "Port for the local jot server")
+  .option("-p, --port <port>", "Port for the local Hexle server")
   .option("--no-open", "Do not automatically open the browser")
   .option("--init", "Initialize jots/ automatically if not yet present")
   .action(async (slug: string | undefined, cmdOpts: { port?: string; open: boolean; init?: boolean }) => {
@@ -206,13 +206,13 @@ program
   .action(() => {
     const paths = findExistingJotsProject(process.cwd());
     if (!paths) {
-      console.error("No jots/ folder found. Run `jot init` first.");
+      console.error("No jots/ folder found. Run `hexle init` first.");
       process.exit(1);
     }
     const storage = new JotStorage(paths);
     const jots = storage.listJots();
     if (jots.length === 0) {
-      console.log("No jots yet. Run `jot new` to write your first jot.");
+      console.log("No jots yet. Run `hexle new` to write your first jot.");
       return;
     }
     console.log(`Jots in ${path.relative(process.cwd(), paths.jotsDir) || "jots/"}:\n`);
@@ -230,11 +230,11 @@ program
     }
   });
 
-/** `jot publish` / `jot unpublish`: change whether a jot goes into git. */
+/** `hexle publish` / `hexle unpublish`: change whether a jot goes into git. */
 async function changeVisibility(slug: string, visibility: "public" | "private"): Promise<void> {
   const paths = findExistingJotsProject(process.cwd());
   if (!paths) {
-    console.error("No jots/ folder found. Run `jot init` first.");
+    console.error("No jots/ folder found. Run `hexle init` first.");
     process.exit(1);
   }
   try {
@@ -244,7 +244,7 @@ async function changeVisibility(slug: string, visibility: "public" | "private"):
       console.log(
         state.committed
           ? `${slug} is public and committed. It can't be made private again.`
-          : `${slug} is public: the next snapshot (or \`git add jots/\`) commits it. Until then, \`jot unpublish ${slug}\` makes it private again.`
+          : `${slug} is public: the next snapshot (or \`git add jots/\`) commits it. Until then, \`hexle unpublish ${slug}\` makes it private again.`
       );
     } else {
       console.log(`${slug} is private: it stays out of git.`);
@@ -268,9 +268,9 @@ program
 program
   .command("config [key] [value]")
   .description(
-    "View or update jot settings (e.g. `jot config agent cursor`, `jot config opencode-model openrouter/anthropic/claude-sonnet-4.5`, `jot config planner none`)"
+    "View or update Hexle settings (e.g. `hexle config agent cursor`, `hexle config opencode-model openrouter/anthropic/claude-sonnet-4.5`, `hexle config planner none`)"
   )
-  .option("--system", "Only modify the global system config (~/.config/jot/config.json)")
+  .option("--system", "Only modify the global system config (~/.config/hexle/config.json)")
   .option("--project", "Only modify this project's jots/config.json")
   .action(
     (
@@ -282,7 +282,7 @@ program
 
       if (!key) {
         const cfg = resolveEffectiveConfig(paths?.configPath ?? "");
-        console.log("Effective jot settings:");
+        console.log("Effective Hexle settings:");
         console.log(`  port     : ${cfg.effective.port}`);
         console.log(`  planner  : ${cfg.effective.planner}`);
         console.log(`  agent    : ${cfg.effective.agent}`);

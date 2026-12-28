@@ -47,7 +47,7 @@ export function getAgentStatus(
   const opencode = { installed: Boolean(findOnPath("opencode")) };
   const cursor = { installed: Boolean(findCursorAgent()) };
   // "auto": the first installed of Claude Code, OpenCode and Cursor, else Claude Code
-  // (@jotai still works then: the Agent SDK ships its own Claude Code)
+  // (@hexle still works then: the Agent SDK ships its own Claude Code)
   const active: AgentKind =
     setting !== "auto"
       ? setting
@@ -64,7 +64,7 @@ export function getAgentStatus(
 
 export const AGENT_LABEL: Record<AgentKind, string> = AGENT_NAMES;
 
-/** Environment for a spawned agent CLI: the desktop app runs jot under Electron, which the CLIs mustn't inherit. */
+/** Environment for a spawned agent CLI: the desktop app runs Hexle under Electron, which the CLIs mustn't inherit. */
 function agentEnv(): Record<string, string> {
   const env = { ...process.env } as Record<string, string>;
   delete env.ELECTRON_RUN_AS_NODE;
@@ -149,7 +149,7 @@ export interface OpenCodeRunOptions {
   sessionId?: string | null;
   /** `provider/model`, e.g. `openrouter/anthropic/claude-sonnet-4.5`. Empty uses OpenCode's default. */
   model?: string;
-  /** What OpenCode may do without asking. Anything that would ask is refused, as jot can't answer prompts. */
+  /** What OpenCode may do without asking. Anything that would ask is refused, as Hexle can't answer prompts. */
   permission: { edit: "allow" | "deny"; bash: "allow" | "deny"; webfetch?: "allow" | "deny" };
   signal: AbortSignal;
   onEvent: (event: OpenCodeEvent) => void;
@@ -168,7 +168,7 @@ export function runOpenCode(options: OpenCodeRunOptions): Promise<void> {
   const bin = findOnPath("opencode");
   if (!bin) {
     return Promise.reject(
-      new Error("OpenCode isn't installed. Install it with `npm i -g opencode-ai`, or switch jot's agent in Settings.")
+      new Error("OpenCode isn't installed. Install it with `npm i -g opencode-ai`, or switch Hexle's agent in Settings.")
     );
   }
   const args = ["run", "--format", "json", "--dir", options.cwd];
@@ -211,7 +211,7 @@ export interface CursorRunOptions {
   model?: string;
   /**
    * "ask": read-only (Cursor's ask mode). "edit": apply edits and run the commands
-   * Cursor's own permissions allow (`--force`), as jot can't answer its prompts.
+   * Cursor's own permissions allow (`--force`), as Hexle can't answer its prompts.
    */
   mode: "ask" | "edit";
   signal: AbortSignal;
@@ -239,7 +239,7 @@ export function runCursor(options: CursorRunOptions): Promise<void> {
   if (!bin) {
     return Promise.reject(
       new Error(
-        "Cursor's agent CLI isn't installed. Install it with `curl https://cursor.com/install -fsS | bash`, then sign in with `agent login`, or switch jot's agent in Settings."
+        "Cursor's agent CLI isn't installed. Install it with `curl https://cursor.com/install -fsS | bash`, then sign in with `agent login`, or switch Hexle's agent in Settings."
       )
     );
   }
@@ -257,7 +257,7 @@ export function runCursor(options: CursorRunOptions): Promise<void> {
   });
 }
 
-/* ---------------- @jotai: write into the document ---------------- */
+/* ---------------- @hexle: write into the document ---------------- */
 
 export interface InlineWriteRequest {
   prompt: string;
@@ -267,7 +267,7 @@ export interface InlineWriteRequest {
   title?: string;
 }
 
-const INLINE_INSTRUCTIONS = `You are jotai, the writing assistant inside jot, a markdown editor for short technical notes ("jots").
+const INLINE_INSTRUCTIONS = `You are Hexle, the writing assistant inside Hexle, a markdown editor for short technical notes ("jots").
 The user typed a request at a spot in their jot. Write the markdown that should go at that spot.
 
 Rules:

@@ -5,11 +5,11 @@ import type { ProjectPaths } from "./project.js";
 import { writeFileAtomic } from "./safeWrite.js";
 
 /**
- * Private jots stay out of source control. jot keeps a managed block in
+ * Private jots stay out of source control. Hexle keeps a managed block in
  * `jots/.gitignore` that ignores every jot, diagram and image, then lets back
  * in the public jots and the diagrams and images they embed. So a jot is
  * private by default, whoever creates it (jot, an agent or an editor), and
- * `git add` (jot's snapshots included) leaves it alone until it's made public.
+ * `git add` (Hexle's snapshots included) leaves it alone until it's made public.
  *
  * A diagram or image is committed when a public jot embeds it; one only
  * private jots use stays private with them.
@@ -60,7 +60,7 @@ function managedBlock(jots: JotSummary[]): string {
   const allowed = [...publicFiles(jots)].sort();
   return [
     BEGIN,
-    "# Jots are private unless they're public. Make one public in jot (or `jot publish <slug>`) to commit it.",
+    "# Jots are private unless they're public. Make one public in Hexle (or `hexle publish <slug>`) to commit it.",
     "/*.md",
     "/diagrams/*",
     "/assets/*",

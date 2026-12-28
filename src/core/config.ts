@@ -4,10 +4,18 @@ import path from "node:path";
 import { DEFAULT_PORT, isAgentSetting, type JotConfig } from "../shared/types.js";
 import { writeFileAtomic } from "./safeWrite.js";
 
-export function getSystemConfigPath(): string {
+function configBaseDir(): string {
   const xdgConfig = process.env.XDG_CONFIG_HOME;
-  const baseDir = xdgConfig && xdgConfig.trim() ? xdgConfig : path.join(os.homedir(), ".config");
-  return path.join(baseDir, "jot", "config.json");
+  return xdgConfig && xdgConfig.trim() ? xdgConfig : path.join(os.homedir(), ".config");
+}
+
+export function getSystemConfigPath(): string {
+  return path.join(configBaseDir(), "hexle", "config.json");
+}
+
+/** Where the system config lived before jot was renamed Hexle; read until the new one is written. */
+function getLegacySystemConfigPath(): string {
+  return path.join(configBaseDir(), "jot", "config.json");
 }
 
 function readJsonConfig(filePath: string): Partial<JotConfig> {
@@ -42,7 +50,8 @@ function writeJsonConfig(filePath: string, data: Partial<JotConfig>): void {
 }
 
 export function readSystemConfig(): Partial<JotConfig> {
-  return readJsonConfig(getSystemConfigPath());
+  const current = getSystemConfigPath();
+  return readJsonConfig(fs.existsSync(current) ? current : getLegacySystemConfigPath());
 }
 
 export function writeSystemConfig(patch: Partial<JotConfig>): Partial<JotConfig> {
@@ -94,7 +103,7 @@ export function writeProjectConfig(configPath: string, patch: Partial<JotConfig>
 }
 
 /**
- * Effective settings: defaults <- system config (~/.config/jot/config.json) <- project config (jots/config.json)
+ * Effective settings: defaults <- system config (~/.config/hexle/config.json) <- project config (jots/config.json)
  */
 export function resolveEffectiveConfig(projectConfigPath: string): {
   effective: JotConfig;

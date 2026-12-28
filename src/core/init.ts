@@ -16,11 +16,11 @@ import { syncVisibility } from "./snapshot.js";
  * - `jots/diagrams/` (Excalidraw .excalidraw + .svg diagrams)
  * - `jots/assets/` (pasted/uploaded images)
  * - `jots/config.json` (project settings, seeded from system defaults)
- * - `.claude/skills/jot-attach/SKILL.md` (Claude Code `/jot-attach` skill)
+ * - `.claude/skills/hexle-attach/SKILL.md` (Claude Code `/hexle-attach` skill)
  *
  * Enforces the single-jots-folder-per-project invariant: if `jots/` already
  * exists in this project, it refuses to create a second one and ensures the
- * expected subdirectories and `/jot-attach` skill are present.
+ * expected subdirectories and `/hexle-attach` skill are present.
  */
 export function initJotProject(startDir: string): InitResult {
   const existing = findExistingJotsProject(startDir);
@@ -45,14 +45,14 @@ export function initJotProject(startDir: string): InitResult {
     }
     if (
       !fs.existsSync(existing.skillPath) ||
-      !fs.existsSync(siblingSkillPath(existing.skillPath, "jot-plan")) ||
-      !fs.existsSync(siblingSkillPath(existing.skillPath, "jot-apply"))
+      !fs.existsSync(siblingSkillPath(existing.skillPath, "hexle-plan")) ||
+      !fs.existsSync(siblingSkillPath(existing.skillPath, "hexle-apply"))
     ) {
       writeJotAttachSkill(existing.skillPath);
       createdPaths.push(existing.skillPath);
     }
 
-    // Jots without a visibility (from before jot had private jots) are private
+    // Jots without a visibility (from before Hexle had private jots) are private
     syncVisibility(existing);
 
     return {

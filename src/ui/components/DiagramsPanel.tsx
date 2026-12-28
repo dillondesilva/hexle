@@ -60,11 +60,11 @@ export function DiagramsPanel({
   return (
     <div className={cn("flex flex-col", !embedded && "h-full")}>
       <div className={cn("flex items-center justify-between px-3 py-2", embedded && "hidden")}>
-        <span className="font-mono text-[11px] text-stone-500">jots/diagrams/</span>
+        <span className="font-mono text-[11px] text-ink-500">jots/diagrams/</span>
         <button
           type="button"
           onClick={onNew}
-          className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] font-medium text-stone-600 hover:bg-stone-200/70 hover:text-stone-900"
+          className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] font-medium text-ink-600 hover:bg-ink-200/70 hover:text-ink-900"
         >
           <Plus className="h-3 w-3" />
           New
@@ -75,16 +75,16 @@ export function DiagramsPanel({
         {diagrams.length === 0 ? (
           <div
             className={cn(
-              "rounded-lg border border-dashed border-stone-300 text-center text-xs text-stone-500",
+              "rounded-lg border border-dashed border-ink-300 text-center text-xs text-ink-500",
               embedded ? "p-3" : "mt-4 p-4"
             )}
           >
-            <PenTool className="mx-auto mb-2 h-4 w-4 text-stone-400" />
+            <PenTool className="mx-auto mb-2 h-4 w-4 text-ink-400" />
             No Excalidraw diagrams yet. Sketch one and it will show up here.
           </div>
         ) : (
           <>
-            <p className={cn("mb-2 text-[11px] text-stone-400", embedded && "px-1")}>
+            <p className={cn("mb-2 text-[11px] text-ink-400", embedded && "px-1")}>
               Drag a diagram into the document to embed it.
             </p>
             <div
@@ -106,7 +106,7 @@ export function DiagramsPanel({
                     }}
                     className={cn(
                       "group flex cursor-grab flex-col overflow-hidden rounded-lg border bg-white transition-shadow hover:shadow-md active:cursor-grabbing",
-                      embedded ? "border-amber-300 ring-1 ring-amber-200" : "border-stone-200"
+                      embedded ? "border-hexle-300 ring-1 ring-hexle-200" : "border-ink-200"
                     )}
                   >
                     <button
@@ -123,31 +123,31 @@ export function DiagramsPanel({
                           className="max-h-full max-w-full object-contain"
                         />
                       ) : (
-                        <PenTool className="h-5 w-5 text-stone-300" />
+                        <PenTool className="h-5 w-5 text-ink-300" />
                       )}
                       {embedded && (
-                        <span className="absolute left-1.5 top-1.5 rounded bg-amber-100 px-1 text-[9px] font-semibold uppercase tracking-wide text-amber-800">
+                        <span className="absolute left-1.5 top-1.5 rounded bg-hexle-100 px-1 text-[9px] font-semibold uppercase tracking-wide text-hexle-800">
                           in jot
                         </span>
                       )}
                     </button>
-                    <div className="border-t border-stone-100 px-2 py-1.5">
+                    <div className="border-t border-ink-100 px-2 py-1.5">
                       <div className="flex items-center justify-between gap-1">
-                        <span className="truncate font-mono text-[11px] text-stone-700" title={d.name}>
+                        <span className="truncate font-mono text-[11px] text-ink-700" title={d.name}>
                           {d.name}
                         </span>
                         {canInsert && !embedded && (
                           <button
                             type="button"
                             onClick={() => onInsert(d.name)}
-                            className="hidden shrink-0 rounded p-0.5 text-stone-400 hover:bg-stone-100 hover:text-stone-800 group-hover:block"
+                            className="hidden shrink-0 rounded p-0.5 text-ink-400 hover:bg-ink-100 hover:text-ink-800 group-hover:block"
                             title="Insert at cursor"
                           >
                             <CornerDownLeft className="h-3 w-3" />
                           </button>
                         )}
                       </div>
-                      <div className="mt-0.5 text-[10px] text-stone-400">
+                      <div className="mt-0.5 text-[10px] text-ink-400">
                         {backlinks.length > 0 ? (
                           <span className="flex flex-wrap gap-x-1">
                             in{" "}
@@ -156,7 +156,7 @@ export function DiagramsPanel({
                                 key={j.slug}
                                 type="button"
                                 onClick={() => onSelectJot(j.slug)}
-                                className="truncate text-stone-500 underline decoration-stone-300 hover:text-stone-900"
+                                className="truncate text-ink-500 underline decoration-ink-300 hover:text-ink-900"
                               >
                                 {j.slug}
                                 {i < Math.min(backlinks.length, 2) - 1 ? "," : ""}

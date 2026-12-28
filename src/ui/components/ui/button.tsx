@@ -4,17 +4,17 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 
 const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-lg text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-stone-900/20 disabled:pointer-events-none disabled:opacity-45",
+  "inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-lg text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink-900/20 disabled:pointer-events-none disabled:opacity-45",
   {
     variants: {
       variant: {
-        default: "bg-stone-900 text-stone-50 hover:bg-stone-800 shadow-sm",
-        secondary: "bg-stone-100 text-stone-900 hover:bg-stone-200/80",
-        outline: "border border-stone-200 bg-white text-stone-800 hover:bg-stone-50 hover:border-stone-300",
-        ghost: "text-stone-600 hover:bg-stone-100 hover:text-stone-900",
+        default: "bg-ink-900 text-ink-50 hover:bg-ink-800 shadow-sm",
+        secondary: "bg-ink-100 text-ink-900 hover:bg-ink-200/80",
+        outline: "border border-ink-200 bg-white text-ink-800 hover:bg-ink-50 hover:border-ink-300",
+        ghost: "text-ink-600 hover:bg-ink-100 hover:text-ink-900",
         destructive: "bg-red-600 text-white hover:bg-red-700",
         terminal:
-          "border border-zinc-700/80 bg-zinc-800/80 text-zinc-200 hover:bg-zinc-700 hover:text-white",
+          "border border-night-700/80 bg-night-800/80 text-night-200 hover:bg-night-700 hover:text-white",
       },
       size: {
         default: "h-9 px-3.5 py-2",

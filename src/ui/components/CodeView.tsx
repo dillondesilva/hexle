@@ -15,11 +15,11 @@ const viewTheme = EditorView.theme({
     fontFamily: '"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace',
     lineHeight: "1.6",
   },
-  ".cm-gutters": { backgroundColor: "#fafaf9", color: "#a8a29e", borderRight: "1px solid #e7e5e4" },
-  ".cm-activeLine": { backgroundColor: "#fafaf9" },
-  ".cm-activeLineGutter": { backgroundColor: "#f5f5f4", color: "#57534e" },
-  ".cm-line.jot-target-line": { backgroundColor: "#fef3c7" },
-  ".cm-panels": { backgroundColor: "#fafaf9", borderColor: "#e7e5e4" },
+  ".cm-gutters": { backgroundColor: "#f8f8fc", color: "#a0a4c0", borderRight: "1px solid #e4e5f0" },
+  ".cm-activeLine": { backgroundColor: "#f8f8fc" },
+  ".cm-activeLineGutter": { backgroundColor: "#f1f2f8", color: "#535985" },
+  ".cm-line.jot-target-line": { backgroundColor: "#ede4ff" },
+  ".cm-panels": { backgroundColor: "#f8f8fc", borderColor: "#e4e5f0" },
 });
 
 /** A whole file, read-only, with line numbers and ⌘F search. Scrolls to `line` (1-based) if given. */
@@ -113,5 +113,5 @@ export function HighlightedCode({ code, language: languageName }: { code: string
     nodes.push(code);
   }
 
-  return <code className="block whitespace-pre font-mono text-[12.5px] leading-[1.6] text-stone-800">{nodes}</code>;
+  return <code className="block whitespace-pre font-mono text-[12.5px] leading-[1.6] text-ink-800">{nodes}</code>;
 }

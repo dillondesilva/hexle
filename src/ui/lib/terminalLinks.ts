@@ -4,7 +4,7 @@ import { requestOpenFile } from "@/lib/code";
 
 /**
  * Links in agent terminals: file paths an agent prints (and file:// links, which
- * Claude Code prints for files it wrote) open in jot's read-only peek, instead
+ * Claude Code prints for files it wrote) open in Hexle's read-only peek, instead
  * of handing the file to another app. Web links still open in the browser.
  */
 

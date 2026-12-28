@@ -206,9 +206,9 @@ export function PlanEditor({
   const artifacts = plan?.artifacts ?? [];
 
   const iconBtn =
-    "inline-flex h-8 w-8 items-center justify-center rounded-md text-stone-400 transition-colors hover:bg-stone-100 hover:text-stone-800 disabled:pointer-events-none disabled:opacity-40";
+    "inline-flex h-8 w-8 items-center justify-center rounded-md text-ink-400 transition-colors hover:bg-ink-100 hover:text-ink-800 disabled:pointer-events-none disabled:opacity-40";
   const textBtn =
-    "inline-flex h-7 items-center gap-1.5 rounded-md px-2.5 text-xs font-medium text-stone-500 transition-colors hover:bg-stone-100 hover:text-stone-900 disabled:pointer-events-none disabled:opacity-40";
+    "inline-flex h-7 items-center gap-1.5 rounded-md px-2.5 text-xs font-medium text-ink-500 transition-colors hover:bg-ink-100 hover:text-ink-900 disabled:pointer-events-none disabled:opacity-40";
   const status = archived ? "Archived · read-only" : !editable ? "Read-only" : saving ? "Saving…" : dirty ? "Edited" : "Saved";
 
   const lock = () => {
@@ -221,17 +221,17 @@ export function PlanEditor({
     <div className="relative flex h-full flex-col bg-white">
       {/* View header */}
       <div className="flex h-10 shrink-0 items-center justify-between gap-2 px-3">
-        <div className="flex min-w-0 items-center gap-2 pl-1 text-xs text-stone-400">
-          <ClipboardList className="h-3.5 w-3.5 shrink-0 text-amber-600" />
+        <div className="flex min-w-0 items-center gap-2 pl-1 text-xs text-ink-400">
+          <ClipboardList className="h-3.5 w-3.5 shrink-0 text-hexle-600" />
           <span className="truncate" title={kind === "plan" ? `OpenSpec change ${name}` : `OpenSpec spec ${name}`}>
             {title}
           </span>
           {plan && <PlanStatusPill status={plan.status} className="ml-1" />}
           {kind === "plan" && !archived && total > 0 && (
             <span className="flex items-center gap-1.5">
-              <span className="h-1 w-12 overflow-hidden rounded-full bg-stone-200">
+              <span className="h-1 w-12 overflow-hidden rounded-full bg-ink-200">
                 <span
-                  className={cn("block h-full", done === total ? "bg-emerald-500" : "bg-amber-500")}
+                  className={cn("block h-full", done === total ? "bg-emerald-500" : "bg-hexle-500")}
                   style={{ width: `${Math.round((done / total) * 100)}%` }}
                 />
               </span>
@@ -262,7 +262,7 @@ export function PlanEditor({
               {onApply && (
                 <button
                   type="button"
-                  className={cn(textBtn, "text-amber-800 hover:bg-amber-50 hover:text-amber-900")}
+                  className={cn(textBtn, "text-hexle-800 hover:bg-hexle-50 hover:text-hexle-900")}
                   onClick={() => onApply(name)}
                   title={
                     plan?.worktree
@@ -288,7 +288,7 @@ export function PlanEditor({
             </button>
           )}
           {archived ? (
-            <span className={cn(iconBtn, "cursor-default hover:bg-transparent hover:text-stone-400")} title="Archived plans are read-only">
+            <span className={cn(iconBtn, "cursor-default hover:bg-transparent hover:text-ink-400")} title="Archived plans are read-only">
               <Lock className="h-4 w-4" />
             </span>
           ) : editable ? (
@@ -316,14 +316,14 @@ export function PlanEditor({
       <div className="min-h-0 flex-1 overflow-y-auto">
         <div className="mx-auto w-full max-w-[46rem] px-8 pb-24 pt-6 sm:px-12">
           {sourceJots.length > 0 && (
-            <div className="mb-3 flex flex-wrap items-center gap-1 text-xs text-stone-400">
+            <div className="mb-3 flex flex-wrap items-center gap-1 text-xs text-ink-400">
               <span>From</span>
               {sourceJots.map((j) => (
                 <button
                   key={j.slug}
                   type="button"
                   onClick={() => onOpenJot?.(j.slug)}
-                  className="rounded px-1 py-0.5 font-medium text-stone-600 underline decoration-stone-300 underline-offset-2 hover:text-stone-900"
+                  className="rounded px-1 py-0.5 font-medium text-ink-600 underline decoration-ink-300 underline-offset-2 hover:text-ink-900"
                 >
                   {j.title}
                 </button>
@@ -332,15 +332,15 @@ export function PlanEditor({
           )}
 
           {kind === "spec" && shapedBy && shapedBy.length > 0 && (
-            <div className="mb-5 rounded-lg bg-stone-50 px-3 py-2 text-xs text-stone-500">
-              <div className="mb-1 font-medium text-stone-600">Shaped by</div>
+            <div className="mb-5 rounded-lg bg-ink-50 px-3 py-2 text-xs text-ink-500">
+              <div className="mb-1 font-medium text-ink-600">Shaped by</div>
               <ul className="space-y-1">
                 {shapedBy.map(({ plan: p, jots: from }) => (
                   <li key={p.id} className="flex flex-wrap items-center gap-x-1">
                     <button
                       type="button"
                       onClick={() => onOpenPlan?.(p.id)}
-                      className="font-medium text-stone-700 underline decoration-stone-300 underline-offset-2 hover:text-stone-900"
+                      className="font-medium text-ink-700 underline decoration-ink-300 underline-offset-2 hover:text-ink-900"
                     >
                       {p.title}
                     </button>
@@ -351,7 +351,7 @@ export function PlanEditor({
                         key={j.slug}
                         type="button"
                         onClick={() => onOpenJot?.(j.slug)}
-                        className="text-amber-800 underline decoration-amber-300 underline-offset-2 hover:text-amber-950"
+                        className="text-hexle-800 underline decoration-hexle-300 underline-offset-2 hover:text-hexle-950"
                       >
                         {j.title}
                       </button>
@@ -363,14 +363,14 @@ export function PlanEditor({
           )}
 
           {archived && (
-            <div className="mb-5 flex items-center gap-2 rounded-lg bg-stone-50 px-3 py-2 text-xs text-stone-500">
+            <div className="mb-5 flex items-center gap-2 rounded-lg bg-ink-50 px-3 py-2 text-xs text-ink-500">
               <Lock className="h-3.5 w-3.5 shrink-0" />
               Shipped and archived{plan?.archivedAt ? ` on ${plan.archivedAt}` : ""}. This is the record of what was built,
               so it stays as it is.
             </div>
           )}
           {editable && (
-            <div className="mb-5 flex items-start gap-2 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-900">
+            <div className="mb-5 flex items-start gap-2 rounded-lg bg-hexle-50 px-3 py-2 text-xs text-hexle-900">
               <LockOpen className="mt-0.5 h-3.5 w-3.5 shrink-0" />
               <span>
                 {kind === "plan"
@@ -389,7 +389,7 @@ export function PlanEditor({
                   onClick={() => a.path !== path && onSelectArtifact(a)}
                   className={cn(
                     "py-0.5 transition-colors",
-                    a.path === path ? "font-medium text-stone-900" : "text-stone-400 hover:text-stone-700"
+                    a.path === path ? "font-medium text-ink-900" : "text-ink-400 hover:text-ink-700"
                   )}
                 >
                   {a.label}
@@ -427,7 +427,7 @@ export function PlanEditor({
           )}
 
           {loading ? (
-            <div className="py-20 text-center text-sm text-stone-400">Loading…</div>
+            <div className="py-20 text-center text-sm text-ink-400">Loading…</div>
           ) : editable && mode === "write" ? (
             <textarea
               value={content}
@@ -435,10 +435,10 @@ export function PlanEditor({
               style={autoGrowStyle}
               spellCheck
               placeholder={`Write ${path.split("/").pop()}…`}
-              className="min-h-[50vh] w-full resize-none bg-transparent font-mono text-[14px] leading-7 text-stone-800 placeholder:text-stone-300 focus:outline-none"
+              className="min-h-[50vh] w-full resize-none bg-transparent font-mono text-[14px] leading-7 text-ink-800 placeholder:text-ink-300 focus:outline-none"
             />
           ) : content.trim() ? (
-            <article className="plan-markdown prose prose-stone max-w-none prose-h1:text-[2rem] prose-h1:font-bold prose-h1:mb-6 prose-h2:text-xl prose-h2:mt-8 prose-h3:text-lg prose-blockquote:font-normal prose-blockquote:not-italic [&_blockquote_p]:before:content-none [&_blockquote_p]:after:content-none prose-headings:tracking-tight prose-code:rounded prose-code:bg-stone-100 prose-code:px-1 prose-code:py-0.5 prose-code:font-mono prose-code:text-[14px] prose-code:before:content-none prose-code:after:content-none">
+            <article className="plan-markdown prose prose-ink max-w-none prose-h1:text-[2rem] prose-h1:font-bold prose-h1:mb-6 prose-h2:text-xl prose-h2:mt-8 prose-h3:text-lg prose-blockquote:font-normal prose-blockquote:not-italic [&_blockquote_p]:before:content-none [&_blockquote_p]:after:content-none prose-headings:tracking-tight prose-code:rounded prose-code:bg-ink-100 prose-code:px-1 prose-code:py-0.5 prose-code:font-mono prose-code:text-[14px] prose-code:before:content-none prose-code:after:content-none">
               <ReactMarkdown
                 remarkPlugins={[remarkGfm]}
                 components={{
@@ -472,11 +472,11 @@ export function PlanEditor({
                             void save(next);
                           }}
                           className={cn(
-                            "mt-1 h-3.5 w-3.5 shrink-0 accent-amber-600",
+                            "mt-1 h-3.5 w-3.5 shrink-0 accent-hexle-600",
                             editable ? "cursor-pointer" : "cursor-default"
                           )}
                         />
-                        <span className={cn(checked && "text-stone-400 line-through")}>{rest2}</span>
+                        <span className={cn(checked && "text-ink-400 line-through")}>{rest2}</span>
                       </li>
                     );
                   },
@@ -486,12 +486,12 @@ export function PlanEditor({
               </ReactMarkdown>
             </article>
           ) : (
-            <p className="text-[16px] text-stone-300">Empty file.</p>
+            <p className="text-[16px] text-ink-300">Empty file.</p>
           )}
         </div>
       </div>
 
-      <div className="pointer-events-none absolute bottom-2 right-3 rounded-md bg-white/90 px-2 py-1 text-[11px] text-stone-400">
+      <div className="pointer-events-none absolute bottom-2 right-3 rounded-md bg-white/90 px-2 py-1 text-[11px] text-ink-400">
         {path.split("/").pop()} · {status}
       </div>
     </div>

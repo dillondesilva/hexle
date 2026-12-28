@@ -73,29 +73,29 @@ export function CodePeek({ request, backTo, onClose }: CodePeekProps) {
         }
       }}
     >
-      <div className="flex h-10 shrink-0 items-center gap-2 border-b border-stone-200 bg-stone-50/80 px-2">
+      <div className="flex h-10 shrink-0 items-center gap-2 border-b border-ink-200 bg-ink-50/80 px-2">
         <button
           type="button"
           onClick={onClose}
-          className="inline-flex shrink-0 items-center gap-1 rounded-md px-2 py-1 text-xs text-stone-500 hover:bg-stone-200/60 hover:text-stone-800"
+          className="inline-flex shrink-0 items-center gap-1 rounded-md px-2 py-1 text-xs text-ink-500 hover:bg-ink-200/60 hover:text-ink-800"
           title="Back (Esc)"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
           <span className="max-w-[12rem] truncate">{backTo}</span>
         </button>
-        <span className="h-4 w-px bg-stone-200" />
-        <FileCode2 className="h-3.5 w-3.5 shrink-0 text-stone-400" />
+        <span className="h-4 w-px bg-ink-200" />
+        <FileCode2 className="h-3.5 w-3.5 shrink-0 text-ink-400" />
         <span className="min-w-0 truncate font-mono text-xs" title={file?.absPath}>
-          <span className="text-stone-400">{folder}</span>
-          <span className="font-medium text-stone-800">{fileName}</span>
+          <span className="text-ink-400">{folder}</span>
+          <span className="font-medium text-ink-800">{fileName}</span>
         </span>
-        {file && <span className="shrink-0 text-[11px] text-stone-400">{formatBytes(file.size)} · read-only</span>}
+        {file && <span className="shrink-0 text-[11px] text-ink-400">{formatBytes(file.size)} · read-only</span>}
         <span className="flex-1" />
         {file && (
           <button
             type="button"
             onClick={copyPath}
-            className="rounded-md p-1.5 text-stone-400 hover:bg-stone-200/60 hover:text-stone-700"
+            className="rounded-md p-1.5 text-ink-400 hover:bg-ink-200/60 hover:text-ink-700"
             title="Copy path"
             aria-label="Copy path"
           >
@@ -105,7 +105,7 @@ export function CodePeek({ request, backTo, onClose }: CodePeekProps) {
         <button
           type="button"
           onClick={onClose}
-          className="rounded-md p-1.5 text-stone-400 hover:bg-stone-200/60 hover:text-stone-700"
+          className="rounded-md p-1.5 text-ink-400 hover:bg-ink-200/60 hover:text-ink-700"
           title="Close (Esc)"
           aria-label="Close file"
         >
@@ -139,5 +139,5 @@ export function CodePeek({ request, backTo, onClose }: CodePeekProps) {
 }
 
 function Message({ children }: { children: React.ReactNode }) {
-  return <div className="flex h-full items-center justify-center gap-2 px-6 text-center text-sm text-stone-500">{children}</div>;
+  return <div className="flex h-full items-center justify-center gap-2 px-6 text-center text-sm text-ink-500">{children}</div>;
 }

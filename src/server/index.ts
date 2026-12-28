@@ -152,7 +152,7 @@ export async function startJotServer(options: JotServerOptions): Promise<Running
     res.json(agentStatus());
   });
 
-  // @jotai: write at the cursor. Streams newline-delimited JSON: {type:"text"|"done"|"error"}
+  // @hexle: write at the cursor. Streams newline-delimited JSON: {type:"text"|"done"|"error"}
   app.post("/api/ai/inline", (req, res) => {
     const body = req.body as { prompt?: unknown; before?: unknown; after?: unknown; title?: unknown };
     if (typeof body.prompt !== "string" || !body.prompt.trim()) {
@@ -552,7 +552,7 @@ export async function startJotServer(options: JotServerOptions): Promise<Running
   app.post("/api/plans/:name/apply", async (req, res) => {
     try {
       const wt = await startPlanWorktree(paths, req.params.name, storage.listJots());
-      res.json({ ...wt, command: `/jot-apply ${req.params.name}` });
+      res.json({ ...wt, command: `/hexle-apply ${req.params.name}` });
     } catch (err) {
       res.status(400).json({ error: err instanceof Error ? err.message : "Couldn't start the plan's worktree." });
     }
@@ -787,7 +787,7 @@ export async function startJotServer(options: JotServerOptions): Promise<Running
     }
     cleanEnv.TERM = "xterm-256color";
     cleanEnv.COLORTERM = "truecolor";
-    // Make the OpenSpec CLI bundled with jot available in the terminal
+    // Make the OpenSpec CLI bundled with Hexle available in the terminal
     const openspecCli = resolveOpenSpecCli();
     if (openspecCli?.binDir) {
       cleanEnv.PATH = `${openspecCli.binDir}${path.delimiter}${cleanEnv.PATH ?? ""}`;
