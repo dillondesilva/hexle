@@ -95,7 +95,7 @@ export function SettingsDialog({ open, config, onOpenChange, onConfigUpdated, ag
     try {
       await jotApi.reinstallSkill();
       onConfigUpdated(await jotApi.getConfig());
-      setFeedback("Reinstalled the /hexle-attach and /hexle-plan skills.");
+      setFeedback("Reinstalled the Hexle agent skills.");
     } catch (err) {
       setFeedback(err instanceof Error ? err.message : "Failed to reinstall skills.");
     } finally {
@@ -250,8 +250,10 @@ export function SettingsDialog({ open, config, onOpenChange, onConfigUpdated, ag
               </Badge>
             </div>
             <p className="text-xs leading-relaxed text-ink-500">
-              <code className="font-mono text-[11px] text-ink-700">/hexle-attach</code> and{" "}
-              <code className="font-mono text-[11px] text-ink-700">/hexle-plan</code> in{" "}
+              <code className="font-mono text-[11px] text-ink-700">/hexle-attach</code>,{" "}
+              <code className="font-mono text-[11px] text-ink-700">/hexle-plan</code>,{" "}
+              <code className="font-mono text-[11px] text-ink-700">/hexle-apply</code> and{" "}
+              <code className="font-mono text-[11px] text-ink-700">/hexle-spike</code> in{" "}
               <code className="font-mono text-[11px] text-ink-700">.claude/skills/</code>, used by Claude Code, OpenCode
               and Cursor.
             </p>
