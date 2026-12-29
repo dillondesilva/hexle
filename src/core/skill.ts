@@ -119,79 +119,6 @@ Work only in this folder. Other agents may be building other plans in their own 
 8. **Finish.** Give the user the pull request link and a three-line summary. Don't merge it, and don't archive the change: the user archives it in Hexle once the pull request is merged.
 `;
 
-export const HEXLE_SPIKE_SKILL_CONTENT = `---
-name: hexle-spike
-description: Spike an idea with a quick, throwaway experiment in its own git worktree, then bring the result back to the user's checkout as uncommitted changes if it worked, or drop it if it didn't.
-argument-hint: "<idea to spike> | list | clean"
----
-
-# Spike an Idea in a Throwaway Worktree
-
-The user wants a quick experiment: try an idea, measure something, see if a change works. Argument: \`$ARGUMENTS\`
-
-Experiments happen in a **separate git worktree on a local \`spike/<name>\` branch**, never in the user's checkout, so a failed idea leaves nothing behind. When the experiment works, its change comes back to the user's checkout as **uncommitted changes** for them to review. Nothing is committed to their branch, pushed, or opened as a pull request.
-
-If \`$ARGUMENTS\` is \`list\` or \`clean\`, skip to **Other commands** at the end.
-
-## Steps
-
-1. **Find where you are.** Use absolute paths throughout, since your shell may not keep \`cd\` between commands.
-   - \`ORIGIN\`: \`git rev-parse --show-toplevel\`. This is the user's checkout. Don't edit anything in it until step 6.
-   - \`REL\`: the current folder relative to \`ORIGIN\` (\`git rev-parse --show-prefix\`; empty at the top).
-   - \`STORE\`: \`$(git rev-parse --path-format=absolute --git-common-dir)/hexle-spike\`. It's inside \`.git\`, so nothing kept there is ever committed.
-   - If this isn't a git repository, or it has no commits yet (\`git rev-parse --verify HEAD\` fails), stop and tell the user that experiments need a git repository with at least one commit.
-
-2. **Name the experiment.** Pick a short kebab-case name from the request (e.g. "does swapping to a heap speed up the scheduler?" becomes \`heap-scheduler\`). If \`spike/<name>\` already exists as a branch, add \`-2\`, \`-3\` and so on. \`DIR\` is \`<parent of ORIGIN>/<basename of ORIGIN>-worktrees/spike-<name>\`.
-
-3. **Make the worktree, starting from what the user has now.**
-   - Snapshot the user's uncommitted changes to tracked files without touching their checkout: \`BASE_STASH=$(git -C "$ORIGIN" stash create)\`. It's empty when the checkout is clean.
-   - \`git -C "$ORIGIN" worktree add -b spike/<name> "$DIR" HEAD\`
-   - If \`BASE_STASH\` isn't empty: \`git -C "$DIR" stash apply "$BASE_STASH"\`, then \`git -C "$DIR" add -A\` and \`git -C "$DIR" commit --no-verify -m "spike: baseline (uncommitted changes from the checkout)"\`.
-   - Record \`BASE=$(git -C "$DIR" rev-parse HEAD)\`. Everything after this commit is the experiment.
-   - Keep probes out of the change: add the line \`.hexle-spike/\` to \`$(git rev-parse --path-format=absolute --git-common-dir)/info/exclude\` if it isn't there yet. Put throwaway scripts, benchmarks, logs and scratch output in \`$DIR/.hexle-spike/\`.
-   - Untracked files in the user's checkout (\`.env\`, local data, build output, \`node_modules\`) aren't in the worktree. Install dependencies there if the experiment needs them. Copy a local config file only if you need it, and never commit it.
-
-4. **Load context if it's named.** If the request mentions a jot (a slug, \`[[slug]]\` or a title), read it from \`$ORIGIN/$REL/jots/<slug>.md\` with its diagrams and images, as \`/hexle-attach\` does. Private jots aren't in git, so they're only in \`ORIGIN\`. Read them there and don't copy them.
-
-5. **Run the experiment in \`$DIR/$REL\`.** Work only inside \`DIR\`.
-   - Before changing anything, state in one line what you're trying and what result would count as "it works".
-   - Keep it small and quick. This is a spike, not finished work: no refactors along the way, and no polishing.
-   - Show evidence: run the relevant test, benchmark, script or app and keep the output. A guess doesn't count as a result.
-   - Separate **the change** (edits to the project's own code that the user might keep) from **probes** (anything under \`.hexle-spike/\`, and debug prints, which you remove before step 6).
-   - Commit to \`spike/<name>\` as often as you like with \`--no-verify\`. The branch is local and is never pushed.
-
-6. **Decide, and bring it back.**
-   - Commit what's left: \`git -C "$DIR" add -A\`, then \`git -C "$DIR" commit --no-verify -m "spike: <name>"\` (skip the commit if there's nothing to commit).
-   - Save the change: \`mkdir -p "$STORE"\`, then \`git -C "$DIR" diff --binary "$BASE" HEAD > "$STORE/<name>.patch"\`.
-   - **It worked, and the patch isn't empty:** apply it to the user's checkout automatically.
-     - \`git -C "$ORIGIN" apply --check "$STORE/<name>.patch"\`. If that fails (the user changed the same lines meanwhile), don't force it. Say which files clash, and leave the patch for them.
-     - Otherwise run \`git -C "$ORIGIN" apply "$STORE/<name>.patch"\`. The changes land unstaged, and new files land untracked. Don't stage or commit them.
-     - If the user said not to apply (for example "just find out" or "don't apply"), skip this and say the patch is ready.
-   - **It didn't work, it was inconclusive, or it only measured something:** apply nothing. What you learned is the result.
-
-7. **Write it down.** Save a short report to \`$STORE/<name>.md\`:
-   - what was tried and the success criterion
-   - the outcome: **worked**, **didn't work** or **inconclusive**, and whether it was applied
-   - the evidence: the commands you ran and the key numbers or output
-   - the files changed (\`git -C "$DIR" diff --stat "$BASE" HEAD\`)
-
-   Don't write into the user's jots. If the experiment was about a jot, tell the user what you found and let them decide what goes in it.
-
-8. **Clean up.** \`git -C "$ORIGIN" worktree remove --force "$DIR"\`, then \`git -C "$ORIGIN" branch -D spike/<name>\`. The patch and the report in \`STORE\` are what's kept.
-   - Leave the worktree only if the user asked to keep iterating on this experiment. Then say where it is, and clean it up when they're done.
-
-9. **Tell the user**, in a few lines:
-   - the outcome and the evidence behind it
-   - whether it was applied, and the files it touched
-   - to undo an applied change, run \`git apply -R <STORE>/<name>.patch\` from the top of the checkout (give the real path)
-   - if it was worth keeping, that they can review the changes and commit them, or write it up in a jot and click **Plan this**
-
-## Other commands
-
-- **\`list\`**: list the reports in \`STORE\`, newest first, with each one's name, date, outcome and whether it was applied. Also list any \`spike/*\` worktrees still open (\`git worktree list --porcelain\`).
-- **\`clean\`**: find every worktree on a \`spike/\` branch. Show the user the list, including any with uncommitted work, and ask before removing anything. Then remove each one (\`git worktree remove --force\`) and delete its branch (\`git branch -D\`). Never touch any other worktree or branch, such as \`hexle/*\` plan worktrees. Keep the reports and patches.
-`;
-
 /** Path of a sibling skill next to the hexle-attach skill (`.claude/skills/<name>/SKILL.md`). */
 export function siblingSkillPath(jotAttachSkillPath: string, name: string): string {
   return path.join(path.dirname(path.dirname(jotAttachSkillPath)), name, "SKILL.md");
@@ -230,12 +157,10 @@ export function refreshJotSkillsIfStale(skillPath: string): void {
   const planSkillPath = siblingSkillPath(skillPath, "hexle-plan");
   const current = (p: string, content: string) => fs.existsSync(p) && fs.readFileSync(p, "utf8") === content;
   const applySkillPath = siblingSkillPath(skillPath, "hexle-apply");
-  const spikeSkillPath = siblingSkillPath(skillPath, "hexle-spike");
   if (
     current(skillPath, JOT_ATTACH_SKILL_CONTENT) &&
     current(planSkillPath, JOT_PLAN_SKILL_CONTENT) &&
     current(applySkillPath, JOT_APPLY_SKILL_CONTENT) &&
-    current(spikeSkillPath, HEXLE_SPIKE_SKILL_CONTENT) &&
     !hasLegacy
   )
     return;
@@ -246,7 +171,7 @@ export function refreshJotSkillsIfStale(skillPath: string): void {
   }
 }
 
-/** Writes all Hexle skills (/hexle-attach, /hexle-plan, /hexle-apply and /hexle-spike). Returns true if hexle-attach was newly created. */
+/** Writes all Hexle skills (/hexle-attach, /hexle-plan and /hexle-apply). Returns true if hexle-attach was newly created. */
 export function writeJotAttachSkill(skillPath: string): boolean {
   const existed = fs.existsSync(skillPath);
   fs.mkdirSync(path.dirname(skillPath), { recursive: true });
@@ -259,10 +184,6 @@ export function writeJotAttachSkill(skillPath: string): boolean {
   const applySkillPath = siblingSkillPath(skillPath, "hexle-apply");
   fs.mkdirSync(path.dirname(applySkillPath), { recursive: true });
   fs.writeFileSync(applySkillPath, JOT_APPLY_SKILL_CONTENT, "utf8");
-
-  const spikeSkillPath = siblingSkillPath(skillPath, "hexle-spike");
-  fs.mkdirSync(path.dirname(spikeSkillPath), { recursive: true });
-  fs.writeFileSync(spikeSkillPath, HEXLE_SPIKE_SKILL_CONTENT, "utf8");
 
   removeLegacySkills(skillPath);
   return !existed;
