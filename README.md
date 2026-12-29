@@ -21,7 +21,7 @@ So Hexle puts a markdown editor in front of you:
 - **Plan it.** **Plan this →** turns the jot into an [OpenSpec](https://github.com/Fission-AI/OpenSpec) plan.
 - **Build it.** **Apply** has your agent (Claude Code, OpenCode or Cursor) build the plan in its own git worktree and open a pull request.
 
-The terminal and agents are still there, in a sidebar. Use them for research and quick experiments in your codebase, and keep the work you mean to ship in jots.
+The terminal and agents are still there, in a sidebar. Use them for research, and `/hexle-spike` for quick experiments in a throwaway worktree. Keep the work you mean to ship in jots.
 
 ## The studio
 
@@ -138,13 +138,14 @@ The right sidebar holds your agent terminals. They're the place for research and
 - A tab is named after what's running in it (`claude`, `opencode`, `agent`…), with an amber dot while a program runs and green at the prompt.
 - **Attach**, **Plan this →** and **Archive** run in the tab you're looking at (**Apply** opens its own tab in the plan's worktree). If it's at a shell prompt, Hexle starts the agent with the command; if an agent is already running there, jot types the command into it.
 - Closing a tab ends its shell. Hiding the sidebar doesn't: everything keeps running.
+- **Spike an idea in its own worktree.** Ask the agent in any tab to `/hexle-spike <idea>` ("does a heap make the scheduler faster?"). It makes a throwaway worktree on a local `spike/<name>` branch, starting from your checkout as it is now (uncommitted changes included), and runs the experiment there, so your checkout isn't touched while it works. If the idea works, the change comes back to your checkout as **uncommitted changes** for you to review. If it doesn't, nothing does. Either way the worktree and branch are removed, and a patch and a short report of what was tried and what happened are kept in `.git/hexle-spike/`, out of the repository. Scratch scripts and benchmarks stay in the spike. `git apply -R .git/hexle-spike/<name>.patch` undoes an applied spike, `/hexle-spike list` shows past spikes, and `/hexle-spike clean` removes leftover spike worktrees. Nothing is committed to your branch, pushed or opened as a pull request.
 - **Shells survive a dropped connection.** If the terminal's connection drops (say your laptop slept), the shell and any agent in it keep running, and the tab reconnects by itself and catches up on the output it missed. Anything you type meanwhile is sent once it's back.
 
 ### AI agent: Claude Code, OpenCode (incl. OpenRouter) or Cursor
 
 Hexle works with [Claude Code](https://claude.com/claude-code), [OpenCode](https://opencode.ai) or [Cursor's CLI agent](https://cursor.com/cli) (`agent`). Pick one in **Settings → AI agent**, or with `hexle config agent auto|claude|opencode|cursor`. **Auto** (the default) uses the first one installed, in that order. The agent is used by the terminal's **✦** button and the **Attach**, **Plan this →** and **Apply** buttons, which start `claude`, `opencode` or `agent` in the terminal.
 
-**OpenCode / OpenRouter:** `npm i -g opencode-ai`, then `opencode auth login` to connect a model provider. To run models through [OpenRouter](https://openrouter.ai), choose OpenRouter in `opencode auth login` (or set `OPENROUTER_API_KEY`) and set the model in **Settings → OpenCode model**, or with `hexle config opencode-model openrouter/anthropic/claude-sonnet-4.5`. OpenCode reads the same `.claude/skills/`, so `/hexle-attach`, `/hexle-plan` and `/hexle-apply` work there too.
+**OpenCode / OpenRouter:** `npm i -g opencode-ai`, then `opencode auth login` to connect a model provider. To run models through [OpenRouter](https://openrouter.ai), choose OpenRouter in `opencode auth login` (or set `OPENROUTER_API_KEY`) and set the model in **Settings → OpenCode model**, or with `hexle config opencode-model openrouter/anthropic/claude-sonnet-4.5`. OpenCode reads the same `.claude/skills/`, so `/hexle-attach`, `/hexle-plan`, `/hexle-apply` and `/hexle-spike` work there too.
 
 **Cursor:** install the CLI with `curl https://cursor.com/install -fsS | bash` and sign in with `agent login` (older installs named it `cursor-agent`; Hexle finds either). Pick a model in **Settings → Cursor model** or with `hexle config cursor-model sonnet-4.5`; leave it empty for Cursor's default.
 
@@ -163,7 +164,7 @@ Each agent keeps its own model setting, so switching agents never hands one agen
 | `jots/assets/` | Images you paste, drop or upload |
 | `jots/config.json` | Project settings: `port`, `planner`, `agent` and the agent models |
 | `jots/.gitignore` | Keeps private jots (the default) out of git. jot rewrites its managed block when you make a jot public |
-| `.claude/skills/hexle-attach/`, `hexle-plan/`, `hexle-apply/` | The agent skills: attach a jot as context, turn it into an OpenSpec change, build a change and open a pull request |
+| `.claude/skills/hexle-attach/`, `hexle-plan/`, `hexle-apply/`, `hexle-spike/` | The agent skills: attach a jot as context, turn it into an OpenSpec change, build a change and open a pull request, spike an idea in a throwaway worktree |
 | `openspec/` | Set up with `openspec init` if you accept the prompt (or pass `--openspec`; skip it with `--no-openspec`) |
 
 ## Desktop app
@@ -236,7 +237,7 @@ In code they're Tailwind scales in [`tailwind.config.ts`](tailwind.config.ts) (`
 - **Native build tools** (only needed if `node-pty` compiles from source on your platform):
   - **macOS:** Xcode Command Line Tools (`xcode-select --install`)
   - **Linux (Debian/Ubuntu):** `sudo apt install build-essential python3`
-- **An AI agent** *(optional)*: the **Claude Code CLI (`claude`)**, signed in, **OpenCode** (`npm i -g opencode-ai`, then `opencode auth login`; works with OpenRouter), or **Cursor's CLI agent** (`agent`, signed in with `agent login`). Used by the agent terminals, `/hexle-attach`, `/hexle-plan` and `/hexle-apply`
+- **An AI agent** *(optional)*: the **Claude Code CLI (`claude`)**, signed in, **OpenCode** (`npm i -g opencode-ai`, then `opencode auth login`; works with OpenRouter), or **Cursor's CLI agent** (`agent`, signed in with `agent login`). Used by the agent terminals, `/hexle-attach`, `/hexle-plan`, `/hexle-apply` and `/hexle-spike`
 
 [OpenSpec](https://github.com/Fission-AI/OpenSpec) (`@fission-ai/openspec`) is installed alongside Hexle as a dependency. Hexle uses an `openspec` already on your `PATH` if there is one, otherwise the bundled copy, and adds it to the terminal's `PATH`.
 
