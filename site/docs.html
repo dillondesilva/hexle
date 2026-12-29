@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Docs — Hexle</title>
+<meta name="description" content="Install Hexle, set it up with Claude Code, OpenCode or Cursor, and learn its agent skills and keyboard shortcuts.">
+<meta name="theme-color" content="#9546f9">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+
+<header>
+  <div class="wide">
+    <a class="brand" href="./"><img src="assets/hexle-mark.svg" alt="">Hexle</a>
+    <nav>
+      <a href="./#how">How it works</a>
+      <a href="./#faq">FAQ</a>
+      <a class="current" href="docs.html">Docs</a>
+      <a class="keep gh" href="https://github.com/dillondesilva/hexle" aria-label="Hexle on GitHub">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+        <span>GitHub</span>
+        <span class="gh-stars" id="gh-stars" hidden><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 .25a.75.75 0 01.67.42l1.88 3.81 4.2.61a.75.75 0 01.42 1.28l-3.04 2.96.72 4.19a.75.75 0 01-1.09.79L8 12.33l-3.76 1.98a.75.75 0 01-1.09-.79l.72-4.19L.83 6.37a.75.75 0 01.42-1.28l4.2-.61L7.33.67A.75.75 0 018 .25z"/></svg><span id="gh-stars-count"></span></span>
+      </a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <section class="docs" style="padding-top: 56px">
+    <div class="wrap">
+      <div class="label">Docs</div>
+      <h2>Get started</h2>
+
+      <h3>Desktop app</h3>
+      <p>Download Hexle for macOS, Windows or Linux from the <a href="https://github.com/dillondesilva/hexle/releases">releases page</a>. Open it, then choose <b>New project</b> or <b>Open project</b>. Each project opens in its own window, and OpenSpec comes bundled.</p>
+      <p>The builds aren't code-signed yet. On macOS, run this once after moving Hexle to Applications:</p>
+      <pre><code>xattr -dr com.apple.quarantine /Applications/Hexle.app</code></pre>
+      <p>On Windows, choose <b>More info → Run anyway</b> in SmartScreen.</p>
+
+      <h3>Command line</h3>
+      <p>You need Node.js 20 or later. Install the <code>hexle</code> command from source:</p>
+<pre><code>git clone https://github.com/dillondesilva/hexle.git
+cd hexle
+npm install
+npm run build
+npm install -g .</code></pre>
+      <p>Then, in any project:</p>
+<pre><code>hexle init        <span class="c"># set up jots/, the agent skills and OpenSpec</span>
+hexle new         <span class="c"># open the studio on a new jot</span>
+hexle open        <span class="c"># open the studio</span>
+hexle list        <span class="c"># list jots and their plans</span>
+hexle publish &lt;slug&gt;   <span class="c"># make a jot public</span></code></pre>
+
+      <h3>Agents</h3>
+      <p>Hexle works with <a href="https://claude.com/claude-code">Claude Code</a>, <a href="https://opencode.ai">OpenCode</a> or <a href="https://cursor.com/cli">Cursor's CLI agent</a>. Pick one in <b>Settings → AI agent</b>. Hexle installs four skills into your project that each of them can run:</p>
+      <table>
+        <tr><td><code>/hexle-attach</code></td><td>Give the agent a jot, its diagrams and the jots it links to</td></tr>
+        <tr><td><code>/hexle-plan</code></td><td>Turn a jot into an OpenSpec plan (<b>Plan this</b>)</td></tr>
+        <tr><td><code>/hexle-apply</code></td><td>Build a plan in its own worktree and open a pull request (<b>Apply</b>)</td></tr>
+        <tr><td><code>/hexle-spike</code></td><td>Try an idea in a throwaway worktree. If it works, the change comes back to your checkout as uncommitted changes. <code>/hexle-spike list</code> shows past spikes</td></tr>
+      </table>
+
+      <h3>Spiking an idea</h3>
+      <p>Ask your agent in any terminal tab to run <code>/hexle-spike &lt;idea&gt;</code>. It makes a worktree on a local <code>spike/&lt;name&gt;</code> branch, starting from your checkout as it is now (uncommitted changes included), and runs the experiment there. A change that works is applied to your checkout as uncommitted changes. One that doesn't work is dropped. Either way the worktree and branch are removed, and a patch and a short report are kept in <code>.git/hexle-spike/</code>. To undo an applied spike:</p>
+      <pre><code>git apply -R .git/hexle-spike/&lt;name&gt;.patch</code></pre>
+      <p>Nothing is committed to your branch, pushed or opened as a pull request. <code>/hexle-spike clean</code> removes spike worktrees left over from an interrupted session.</p>
+
+      <h3>Writing a good jot</h3>
+      <ul class="practices">
+        <li><b>Write code only for the hard part.</b> Use pseudocode or a short, isolated snippet for the piece that matters, such as a specific algorithm, and say exactly what it should do. Leave the routine code to the agent.</li>
+        <li><b>Draw the system.</b> Sketch the components and how data moves between them, and label the arrows. A good diagram saves paragraphs.</li>
+      </ul>
+
+      <h3>Keyboard shortcuts</h3>
+      <p><code>Mod</code> is ⌘ on macOS and Ctrl elsewhere.</p>
+      <table>
+        <tr><td><code>Ctrl+`</code></td><td>Jump between the jot and the agent terminal</td></tr>
+        <tr><td><code>Ctrl+Shift+`</code></td><td>New terminal tab</td></tr>
+        <tr><td><code>Mod+P</code></td><td>Find a file in the project and peek at it</td></tr>
+        <tr><td><code>Mod+E</code></td><td>Switch between editing and reading view</td></tr>
+        <tr><td><code>Mod+S</code></td><td>Create a new jot (existing jots autosave)</td></tr>
+        <tr><td><code>[[</code></td><td>Link another jot</td></tr>
+      </table>
+
+      <p style="margin-top: 2rem">The <a href="https://github.com/dillondesilva/hexle#readme">full documentation</a> covers private and public jots, snapshots and history, plan tracking, and every setting.</p>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wide">
+    <span>Hexle · <a href="https://github.com/dillondesilva/hexle/blob/main/LICENSE">MIT licence</a></span>
+    <span><a href="docs.html">Docs</a> · <a href="https://github.com/dillondesilva/hexle">GitHub</a> · <a href="https://github.com/dillondesilva/hexle/releases">Releases</a></span>
+  </div>
+</footer>
+
+<script>
+  // Show the repo's star count in the nav; stays hidden if GitHub can't be reached
+  (async () => {
+    const KEY = "hexle-gh-stars", TTL = 6 * 60 * 60 * 1000;
+    const show = (n) => {
+      if (typeof n !== "number") return;
+      document.getElementById("gh-stars-count").textContent =
+        n >= 1000 ? (n / 1000).toFixed(n >= 10000 ? 0 : 1).replace(/\.0$/, "") + "k" : String(n);
+      const el = document.getElementById("gh-stars");
+      el.hidden = false;
+      el.parentElement.setAttribute("aria-label", `Hexle on GitHub, ${n} stars`);
+    };
+    try {
+      const cached = JSON.parse(localStorage.getItem(KEY) || "null");
+      if (cached) show(cached.n);
+      if (cached && Date.now() - cached.t < TTL) return;
+      const r = await fetch("https://api.github.com/repos/dillondesilva/hexle");
+      if (!r.ok) return;
+      const n = (await r.json()).stargazers_count;
+      show(n);
+      localStorage.setItem(KEY, JSON.stringify({ n, t: Date.now() }));
+    } catch {}
+  })();
+</script>
+</body>
+</html>

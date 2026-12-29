@@ -31,7 +31,7 @@ jobs:
       - name: Collect the site
         run: |
           mkdir _site
-          cp -r site/index.html site/assets site/demos _site/
+          cp -r site/index.html site/docs.html site/assets site/demos _site/
           touch _site/.nojekyll
 
       - uses: actions/configure-pages@v5

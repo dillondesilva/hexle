@@ -312,7 +312,7 @@ npm run build     # Build dist/ui and dist/server
 
 ### Website
 
-[`site/`](site/) is Hexle's website: one static page (`site/index.html`) with no build step, so any static host can serve the folder as it is. The [Website workflow](.github/workflows/pages.yml) publishes it to GitHub Pages whenever `site/` changes on `main` (it needs **Settings → Pages → Source** set to **GitHub Actions**). It publishes the page and its media, not `site/scripts/`. The demo videos live in `site/demos/` and the screenshots in `site/assets/screenshots/`. Both are recorded from a real studio running a sample project, and you can make them again after a UI change:
+[`site/`](site/) is Hexle's website: two static pages (`site/index.html` and `site/docs.html`, sharing `site/assets/site.css`) with no build step, so any static host can serve the folder as it is. The [Website workflow](.github/workflows/pages.yml) publishes it to GitHub Pages whenever `site/` changes on `main` (it needs **Settings → Pages → Source** set to **GitHub Actions**). It publishes the pages and their media, not `site/scripts/`. The demo videos live in `site/demos/` and the screenshots in `site/assets/screenshots/`. Both are recorded from a real studio running a sample project, and you can make them again after a UI change:
 
 ```bash
 npm run build
