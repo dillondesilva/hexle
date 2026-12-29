@@ -54,12 +54,18 @@ hexle list        <span class="c"># list jots and their plans</span>
 hexle publish &lt;slug&gt;   <span class="c"># make a jot public</span></code></pre>
 
       <h3>Agents</h3>
-      <p>Hexle works with <a href="https://claude.com/claude-code">Claude Code</a>, <a href="https://opencode.ai">OpenCode</a> or <a href="https://cursor.com/cli">Cursor's CLI agent</a>. Pick one in <b>Settings → AI agent</b>. Hexle installs three skills into your project that each of them can run:</p>
+      <p>Hexle works with <a href="https://claude.com/claude-code">Claude Code</a>, <a href="https://opencode.ai">OpenCode</a> or <a href="https://cursor.com/cli">Cursor's CLI agent</a>. Pick one in <b>Settings → AI agent</b>. Hexle installs four skills into your project that each of them can run:</p>
       <table>
         <tr><td><code>/hexle-attach</code></td><td>Give the agent a jot, its diagrams and the jots it links to</td></tr>
         <tr><td><code>/hexle-plan</code></td><td>Turn a jot into an OpenSpec plan (<b>Plan this</b>)</td></tr>
         <tr><td><code>/hexle-apply</code></td><td>Build a plan in its own worktree and open a pull request (<b>Apply</b>)</td></tr>
+        <tr><td><code>/hexle-spike</code></td><td>Try an idea in a throwaway worktree. If it works, the change comes back to your checkout as uncommitted changes. <code>/hexle-spike list</code> shows past spikes</td></tr>
       </table>
+
+      <h3>Spiking an idea</h3>
+      <p>Ask your agent in any terminal tab to run <code>/hexle-spike &lt;idea&gt;</code>. It makes a worktree on a local <code>spike/&lt;name&gt;</code> branch, starting from your checkout as it is now (uncommitted changes included), and runs the experiment there. A change that works is applied to your checkout as uncommitted changes. One that doesn't work is dropped. Either way the worktree and branch are removed, and a patch and a short report are kept in <code>.git/hexle-spike/</code>. To undo an applied spike:</p>
+      <pre><code>git apply -R .git/hexle-spike/&lt;name&gt;.patch</code></pre>
+      <p>Nothing is committed to your branch, pushed or opened as a pull request. <code>/hexle-spike clean</code> removes spike worktrees left over from an interrupted session.</p>
 
       <h3>Writing a good jot</h3>
       <ul class="practices">

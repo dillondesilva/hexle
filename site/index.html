@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Hexle — a notepad for your codebase</title>
-<meta name="description" content="Hexle is a free, open-source notepad for your codebase. A chat box is a poor place to explain an idea to an agent. Write it out properly, with diagrams and maths, next to your code. Your agent reads what you wrote, and when a note is ready, turns it into a plan and a pull request.">
+<meta name="description" content="Hexle is a free, open-source notepad for your codebase. Write out ideas in a focused studio, with diagrams and maths, next to your code. Your agent reads what you wrote, and when a note is ready, turns it into a plan and a pull request.">
 <meta name="theme-color" content="#9546f9">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="assets/site.css">
@@ -30,7 +30,7 @@
 <main>
   <div class="hero wrap">
     <h1>Work with agents in a notepad, <span class="second">not a chat box.</span></h1>
-    <p>Hexle is a notepad for your codebase. Write ideas out properly, with diagrams and maths, right next to your code. Your agent reads what you wrote, and when a note is ready, turns it into a plan and a pull request.</p>
+    <p>Hexle is a notepad for your codebase: a focused studio for writing out ideas, with diagrams and maths, right next to your code. Your agent reads what you wrote, and when a note is ready, turns it into a plan and a pull request.</p>
     <div class="buttons">
       <a class="button primary" id="download" href="https://github.com/dillondesilva/hexle/releases/latest">Download Hexle</a>
       <a class="button" href="#why">Why a notepad?</a>
@@ -141,6 +141,18 @@
           <p>Press <code>Ctrl+`</code> to jump to the agent terminals. Click a file path in a terminal to peek at the file, or press <code>Mod+P</code> to find one. <code>Esc</code> takes you back to the jot.</p>
         </div>
         <div class="frame"><video src="demos/terminal.mp4" poster="demos/terminal.jpg" width="1920" height="1200" muted loop playsinline preload="none" controls></video></div>
+      </div>
+
+      <div class="demo">
+        <div class="text">
+          <h3>Try an idea without touching your checkout</h3>
+          <p>For a quick experiment, <code>/hexle-spike</code> has your agent try it in a throwaway worktree. If it works, the change comes back as uncommitted changes. If not, nothing does.</p>
+        </div>
+<pre><code>/hexle-spike would a binary heap make the scheduler faster?
+
+<span class="c"># runs in ../&lt;repo&gt;-worktrees/spike-&lt;name&gt; on a local spike/ branch</span>
+<span class="c"># if it works: applied to your checkout, uncommitted</span>
+<span class="c"># either way: a patch and a short report kept in .git/hexle-spike/</span></code></pre>
       </div>
     </div>
   </section>
