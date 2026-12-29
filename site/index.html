@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Hexle — a notebook for your codebase</title>
-<meta name="description" content="Hexle is a free, open-source notebook for your codebase. Write notes, sketches and maths next to your code, private until you choose. Spike an idea in a throwaway worktree, and when a note is ready, your agent turns it into a plan and a pull request.">
+<meta name="description" content="Hexle is a free, open-source notebook for your codebase. A chat box is a poor place to explain an idea to an agent. Write it out properly, with diagrams and maths, next to your code. Your agent reads what you wrote, and when a note is ready, turns it into a plan and a pull request.">
 <meta name="theme-color" content="#9546f9">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="assets/site.css">
@@ -29,11 +29,11 @@
 
 <main>
   <div class="hero wrap">
-    <h1>A notebook for your codebase. <span class="second">Ship the parts you mean to.</span></h1>
-    <p>Think in notes, sketches and maths right next to your code, private until you choose. Spike an idea in a throwaway sandbox. When a note is ready, your agent turns it into a plan and a pull request.</p>
+    <h1>Work with agents in a notebook, <span class="second">not a chat box.</span></h1>
+    <p>Hexle is a notebook for your codebase. Write ideas out properly, with diagrams and maths, right next to your code. Your agent reads what you wrote, and when a note is ready, turns it into a plan and a pull request.</p>
     <div class="buttons">
       <a class="button primary" id="download" href="https://github.com/dillondesilva/hexle/releases/latest">Download Hexle</a>
-      <a class="button" href="#demos">See it in use</a>
+      <a class="button" href="#why">Why a notebook?</a>
     </div>
     <p class="small">Free and open source under the MIT licence. No account needed. For macOS, Windows and Linux.</p>
   </div>
@@ -42,29 +42,52 @@
     <div class="frame"><img src="assets/screenshots/studio.webp" width="1600" height="1000" alt="The Hexle studio: notes, diagrams and plans on the left, a note in the centre, agent terminals on the right"></div>
   </div>
 
+  <section id="why">
+    <div class="wrap">
+      <div class="label">Why Hexle</div>
+      <h2>The writing is the product</h2>
+      <p>We're working with agents now, and that isn't going to reverse. What's missing are tools built for working this way.</p>
+      <p>Prompting an agent in a chat window is fast, and for small changes it's enough. But a chat box is a poor place to explain an idea with technical precision: a sketch of the architecture, the maths behind a decision, what we suspect and what we'll try. IDEs don't fit either. They put code at the centre of the screen, and when an agent writes most of the code, it doesn't need to be the first thing you look at.</p>
+      <p>AI can't do your thinking for you if you decide not to let it. That makes the design of our tools matter. They should help us do careful, high-quality work at the speed agents make possible, rather than reward us for firing off prompts. So Hexle puts your writing at the centre of the screen, and your agent in a sidebar.</p>
+    </div>
+  </section>
+
+  <section id="compare" class="tinted">
+    <div class="wrap">
+      <div class="label">A chat box vs. a jot</div>
+      <h2>Why writing beats prompting</h2>
+      <table class="compare">
+        <tr><th></th><th>Chat box</th><th>Jot in Hexle</th></tr>
+        <tr><td>What you write</td><td>A few lines, fired off</td><td>Paragraphs, diagrams, equations and images, written with care</td></tr>
+        <tr><td>Where it lives</td><td>Scrolls away in a session</td><td>A markdown file in your repo, next to the code</td></tr>
+        <tr><td>Who reviews it</td><td>Nobody, until there's a diff</td><td>You, your team and your agent, before any code is written</td></tr>
+        <tr><td>Context for the agent</td><td>Whatever you remember to paste</td><td>The jot, its diagrams and the jots it links to</td></tr>
+        <tr><td>What comes out</td><td>Code straight away</td><td>A plan you can read, then a pull request on its own branch</td></tr>
+        <tr><td>Whose thinking</td><td>Easy to hand to the model</td><td>Yours: Hexle never writes prose into your jots</td></tr>
+      </table>
+    </div>
+  </section>
+
   <section id="how">
     <div class="wide">
       <div class="label">How it works</div>
       <h2>Most notes stay notes. Some become code.</h2>
-      <p class="lede">Each step is a choice, not a stage you have to go through. Write as much as you like, and act only on what's ready.</p>
+      <p class="lede">Write as much as you like. Act only on what's ready.</p>
       <div class="ladder">
         <div class="rung">
           <div class="num">1</div>
-          <h3>Write</h3>
-          <p>Notes (we call them jots) with diagrams, equations and images, kept in your project as plain markdown. They're private until you make one public.</p>
-          <span class="when">For thinking an idea through, keeping track of how something works, or sketching the system.</span>
+          <h3>Write a jot</h3>
+          <p>A few paragraphs with diagrams, equations and images, kept in your project as plain markdown. Jots are private until you make one public.</p>
         </div>
         <div class="rung">
           <div class="num">2</div>
-          <h3>Spike</h3>
-          <p>Wondering whether something works? Your agent tries it in a throwaway worktree. If it works, the change lands in your checkout, uncommitted. If it doesn't, nothing does.</p>
-          <span class="when">For "would this be faster?" and "does this library even work?"</span>
+          <h3>Review it together</h3>
+          <p>A jot takes a couple of minutes to read, so people and agents can pick holes in the idea and agree on a direction before anyone writes code.</p>
         </div>
         <div class="rung">
           <div class="num">3</div>
-          <h3>Ship</h3>
-          <p><b>Plan this</b> turns a jot into a plan. <b>Apply</b> has your agent build it on its own branch and open a pull request.</p>
-          <span class="when">For the ideas you, your team and your agent have read and agreed on.</span>
+          <h3>Plan it and build it</h3>
+          <p><b>Plan this</b> turns the jot into a plan. <b>Apply</b> has your agent build it on its own branch and open a pull request.</p>
         </div>
       </div>
     </div>
@@ -106,19 +129,6 @@
 
       <div class="demo">
         <div class="text">
-          <h3>Spike an idea</h3>
-          <p>Ask your agent to spike it. It runs the experiment in its own worktree, starting from your checkout as it is now, so your files stay untouched while it works. It reports what it found. A change that works comes back to your checkout as uncommitted changes, and scratch scripts and benchmarks are left behind.</p>
-        </div>
-<pre><code>/hexle-spike would a binary heap make the scheduler faster?
-
-<span class="c"># Tried: replace the sorted list in scheduler.py with heapq.</span>
-<span class="c"># Worked: bench_scheduler 412 ms → 96 ms, tests pass.</span>
-<span class="c"># Applied to your checkout, uncommitted: scheduler.py</span>
-<span class="c"># Undo: git apply -R .git/hexle-spike/heap-scheduler.patch</span></code></pre>
-      </div>
-
-      <div class="demo">
-        <div class="text">
           <h3>Plan it, then build it</h3>
           <p><b>Plan this</b> starts your agent with the jot as context. The plan's tasks and progress show in the sidebar. <b>Apply</b> builds it on its own branch, in its own worktree and terminal tab, so several agents can work at once.</p>
         </div>
@@ -148,20 +158,14 @@
     </div>
   </section>
 
-  <section id="why">
-    <div class="wrap">
-      <div class="label">Why Hexle</div>
-      <h2>The writing is the product</h2>
-      <p>We're working with agents now, and that isn't going to reverse. What's missing are tools built for working this way.</p>
-      <p>Prompting an agent in a chat window is fast, and for small changes it's enough. But a chat box is a poor place to explain an idea with technical precision: a sketch of the architecture, the maths behind a decision, what we suspect and what we'll try. IDEs don't fit either. They put code at the centre of the screen, and when an agent writes most of the code, it doesn't need to be the first thing you look at.</p>
-      <p>AI can't do your thinking for you if you decide not to let it. That makes the design of our tools matter. They should help us do careful, high-quality work at the speed agents make possible, rather than reward us for firing off prompts. So Hexle puts your notes at the centre of the screen.</p>
-    </div>
-  </section>
-
   <section id="faq" class="faq tinted">
     <div class="wrap">
       <div class="label">FAQ</div>
       <h2>Questions</h2>
+      <details>
+        <summary>Isn&rsquo;t chatting with an agent faster?</summary>
+        <p>For a small change, yes, and Hexle keeps your agent in a terminal beside the jot for exactly that. For anything that needs thought, writing it down first is faster overall: the idea gets reviewed before code exists, the agent gets precise context, and the jot is still there next month.</p>
+      </details>
       <details>
         <summary>Do I have to turn every note into code?</summary>
         <p>No. Jots are notes first. Most of them stay notes: how a subsystem works, an idea you're not sure about, the maths behind a decision. You click <b>Plan this</b> only on the ones you want built.</p>
@@ -171,16 +175,8 @@
         <p>In your project, as markdown files in <code>jots/</code>. They're private by default: Hexle keeps them out of git with a managed <code>jots/.gitignore</code>. Make a jot public and the next snapshot commits it.</p>
       </details>
       <details>
-        <summary>How is this different from chatting with an agent?</summary>
-        <p>A chat is good for quick changes, but it scrolls away. A jot stays put: it has diagrams and equations, links to other jots, and your team can review it before any code is written. Your agent still does the work, with the jot as its context.</p>
-      </details>
-      <details>
         <summary>How is it different from Obsidian or Notion?</summary>
-        <p>Hexle lives in your repository and knows about your code. You can peek at files from a jot, run your agent beside it, spike ideas in a worktree, and follow each plan and spec back to the jot it came from.</p>
-      </details>
-      <details>
-        <summary>What happens to an experiment that doesn't work?</summary>
-        <p>Nothing reaches your checkout. The spike's worktree and branch are removed. A short report of what was tried and what happened is kept in <code>.git/hexle-spike/</code>, outside the repository, so you can read it later.</p>
+        <p>Hexle lives in your repository and knows about your code. You can peek at files from a jot, run your agent beside it, and follow each plan and spec back to the jot it came from.</p>
       </details>
       <details>
         <summary>Which agents does it work with, and what does it cost?</summary>
@@ -191,7 +187,7 @@
 
   <section id="start" class="start">
     <div class="wrap">
-      <h2>Start a notebook for your codebase</h2>
+      <h2>Do your thinking where your code lives</h2>
       <p>Download the desktop app, open a project, and write your first jot.</p>
       <div class="buttons">
         <a class="button primary" href="https://github.com/dillondesilva/hexle/releases/latest">Download Hexle</a>

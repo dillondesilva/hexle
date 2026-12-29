@@ -98,3 +98,8 @@ footer a { color: var(--grey); }
 .start { text-align: center; }
 .start p { color: var(--navy); }
 nav a.current { color: var(--ink); }
+.compare th { text-align: left; font: 600 .95rem "Space Grotesk", sans-serif; padding: .5rem .25rem; border-bottom: 2px solid var(--line); }
+.compare th:last-child { color: var(--purple-dark); }
+.compare td:first-child { color: var(--grey); }
+.compare td:last-child { color: var(--ink); font-weight: 600; }
+@media (max-width: 640px) { .compare td:first-child { white-space: normal; } }
