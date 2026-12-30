@@ -4,6 +4,8 @@
 
 **Not an IDE. Not an agent window. Jot notes about your project, and build it from them.**
 
+<p align="center"><img src="site/assets/centre-of-the-screen.svg" width="820" alt="An IDE puts code at the centre of the screen, an agent window puts a chat there, and Hexle puts your writing there with the agent in a sidebar"></p>
+
 Hexle is a notepad for your codebase. You write out ideas in a focused studio, with diagrams and maths, right next to your code. Most notes stay notes, like how something works, an idea you're unsure of or the maths behind a decision. When one is ready, your agent turns it into a plan, then a pull request.
 
 > If you're thinking without writing, you only think you're thinking.
@@ -16,8 +18,6 @@ Hexle is a notepad for your codebase. You write out ideas in a focused studio, w
 We're working with agents now, and that isn't going to reverse. What's missing are tools built for working this way.
 
 Prompting an agent in a chat window is fast, and for small changes it's enough. But a chat box is a poor place to explain an idea with technical precision: a sketch of the architecture, the maths behind a decision, what we suspect and what we'll try. IDEs don't fit either, even with a markdown plugin. They put code at the centre of the screen, and when an agent writes most of the code, it doesn't need to be the first thing you look at.
-
-![An IDE puts code at the centre of the screen, an agent window puts a chat there, and Hexle puts your writing there with the agent in a sidebar](site/assets/centre-of-the-screen.svg)
 
 AI can't do your thinking for you if you decide not to let it. That makes the design of our tools matter. They should help us do careful, high-quality work at the speed agents make possible, rather than reward us for firing off prompts.
 
