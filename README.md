@@ -2,7 +2,12 @@
 
 # Hexle
 
-Hexle is a markdown-first editor for engineering work. You write a short technical story about what you want to build, Hexle keeps it alongside your code, and your agent turns it into a plan and then a pull request.
+**Jot notes about your project. Build it from them.**
+
+Hexle is a notepad for your codebase. You write out ideas in a focused studio, with diagrams and maths, right next to your code. Most notes stay notes, like how something works, an idea you're unsure of or the maths behind a decision. When one is ready, your agent turns it into a plan, then a pull request.
+
+> If you're thinking without writing, you only think you're thinking.
+> — Leslie Lamport
 
 ![Hexle: jots and diagrams on the left, the jot in the centre, agent terminals on the right](docs/screenshots/20-terminal-tabs.png)
 
@@ -14,14 +19,22 @@ Prompting an agent in a chat window is fast, and for small changes it's enough. 
 
 AI can't do your thinking for you if you decide not to let it. That makes the design of our tools matter. They should help us do careful, high-quality work at the speed agents make possible, rather than reward us for firing off prompts.
 
-So Hexle puts a markdown editor in front of you:
+So Hexle puts your writing at the centre of the screen and your agent in a sidebar. Write as much as you like, and act only on what's ready:
 
 - **Write a jot.** A few paragraphs of prose, with Excalidraw diagrams, KaTeX equations and images. Jots are plain markdown files in `jots/`. They start private, and the ones you make public are committed to your repo with your code.
 - **Review it.** A jot takes a couple of minutes to read, so teammates and your agent can pick holes in it and agree on a direction before anyone writes code.
 - **Plan it.** **Plan this →** turns the jot into an [OpenSpec](https://github.com/Fission-AI/OpenSpec) plan.
 - **Build it.** **Apply** has your agent (Claude Code, OpenCode or Cursor) build the plan in its own git worktree and open a pull request.
 
-The terminal and agents are still there, in a sidebar. Use them for research, and `/hexle-spike` for quick experiments in a throwaway worktree. Keep the work you mean to ship in jots.
+Not every jot gets this far, and it doesn't need to. The agent terminals sit beside the editor for research and small changes, and `/hexle-spike` tries an idea in a throwaway worktree. The work you mean to ship starts as a jot.
+
+| | Chat box | Jot in Hexle |
+|---|---|---|
+| What you write | Short messages | Paragraphs, diagrams, equations and images |
+| Where it lives | In a chat session | A markdown file in your repo, next to the code |
+| Who reviews it | Usually just you, once there's a diff | You, your team and your agent, before any code is written |
+| Context for the agent | What you paste into the conversation | The jot, its diagrams and the jots it links to |
+| What comes out | Code, usually straight away | A plan you can read, then a pull request on its own branch |
 
 ## The studio
 

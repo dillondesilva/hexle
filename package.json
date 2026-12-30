@@ -1,7 +1,7 @@
 {
   "name": "hexle-cli",
   "version": "0.6.1",
-  "description": "Hexle: short technical jots with Excalidraw diagrams, equations, images, and a side-by-side Claude Code terminal",
+  "description": "A notepad for your codebase. Jot notes with diagrams and maths next to your code, then have your agent build from them.",
   "license": "MIT",
   "type": "module",
   "productName": "Hexle",
