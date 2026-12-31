@@ -18,6 +18,8 @@ export interface SnipEditorConfig {
   overlays: Record<string, SnipOverlay>;
   running: boolean;
   onRun: (fence: SnipFenceRef) => void;
+  onPause: () => void;
+  onClear: (fence: SnipFenceRef) => void;
 }
 
 /** True when the configured agent CLI is actually on PATH. */

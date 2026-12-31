@@ -13,7 +13,7 @@ import {
   writeSystemConfig,
 } from "../core/config.js";
 import { JotStorage, resolveSafeChild } from "../core/storage.js";
-import { createSnipRun, readSnipRun } from "../core/snips.js";
+import { cancelSnipRun, createSnipRun, readSnipRun } from "../core/snips.js";
 import { refreshJotSkillsIfStale, writeJotAttachSkill } from "../core/skill.js";
 import type { StartSnipPayload } from "../shared/snips.js";
 import {
@@ -319,6 +319,15 @@ export async function startJotServer(options: JotServerOptions): Promise<Running
 
   app.get("/api/snips/:id", (req, res) => {
     const run = readSnipRun(paths, req.params.id);
+    if (!run) {
+      res.status(404).json({ error: "Snip run not found." });
+      return;
+    }
+    res.json({ run });
+  });
+
+  app.post("/api/snips/:id/cancel", (req, res) => {
+    const run = cancelSnipRun(paths, req.params.id);
     if (!run) {
       res.status(404).json({ error: "Snip run not found." });
       return;

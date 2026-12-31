@@ -236,6 +236,8 @@ export const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorPro
             overlays: snip.overlays,
             running: snip.running,
             onRun: (fence) => latest.current.snip.onRun(fence),
+            onPause: () => latest.current.snip.onPause(),
+            onClear: (fence) => latest.current.snip.onClear(fence),
           }),
           EditorView.contentAttributes.of({ spellcheck: "true", "aria-label": "Jot body" }),
           EditorView.domEventHandlers({
@@ -306,6 +308,8 @@ export const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorPro
         overlays: snip.overlays,
         running: snip.running,
         onRun: (fence) => latest.current.snip.onRun(fence),
+        onPause: () => latest.current.snip.onPause(),
+        onClear: (fence) => latest.current.snip.onClear(fence),
       }),
     });
   }, [snip]);

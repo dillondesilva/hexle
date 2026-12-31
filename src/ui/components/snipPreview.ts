@@ -17,7 +17,8 @@ class SnipRunWidget extends WidgetType {
     readonly fence: SnipFenceRef,
     readonly running: boolean,
     readonly active: boolean,
-    readonly onRun: (fence: SnipFenceRef) => void
+    readonly onRun: (fence: SnipFenceRef) => void,
+    readonly onPause: () => void
   ) {
     super();
   }
@@ -37,15 +38,20 @@ class SnipRunWidget extends WidgetType {
     wrap.className = "cm-snip-runbar";
     const button = document.createElement("button");
     button.type = "button";
-    button.className = "cm-snip-run";
-    button.textContent = this.active ? "Running…" : "Run";
-    button.disabled = this.running;
-    button.title = this.running ? "A snip is already running on this jot" : "Run this block with your agent";
+    button.className = this.active ? "cm-snip-run cm-snip-pause" : "cm-snip-run";
+    button.textContent = this.active ? "Pause" : "Run";
+    button.disabled = this.running && !this.active;
+    button.title = this.active
+      ? "Pause this snip"
+      : this.running
+        ? "A snip is already running on this jot"
+        : "Run this block with your agent";
     button.onmousedown = (e) => e.preventDefault();
     button.onclick = (e) => {
       e.preventDefault();
       e.stopPropagation();
-      if (!this.running) this.onRun(this.fence);
+      if (this.active) this.onPause();
+      else if (!this.running) this.onRun(this.fence);
     };
     wrap.appendChild(button);
     return wrap;
@@ -57,7 +63,11 @@ class SnipRunWidget extends WidgetType {
 }
 
 class SnipResultWidget extends WidgetType {
-  constructor(readonly overlay: SnipOverlay) {
+  constructor(
+    readonly overlay: SnipOverlay,
+    readonly fence: SnipFenceRef,
+    readonly onClear: (fence: SnipFenceRef) => void
+  ) {
     super();
   }
 
@@ -68,7 +78,7 @@ class SnipResultWidget extends WidgetType {
   toDOM() {
     const wrap = document.createElement("div");
     wrap.className = "cm-snip-result";
-    wrap.appendChild(renderOverlayDom(this.overlay));
+    wrap.appendChild(renderOverlayDom(this.overlay, this.fence, this.onClear));
     return wrap;
   }
 
@@ -77,31 +87,56 @@ class SnipResultWidget extends WidgetType {
   }
 }
 
-function renderOverlayDom(overlay: SnipOverlay): HTMLElement {
+function renderOverlayDom(
+  overlay: SnipOverlay,
+  fence: SnipFenceRef,
+  onClear: (fence: SnipFenceRef) => void
+): HTMLElement {
   const box = document.createElement("div");
   if (overlay.running) {
     box.className = "cm-snip-status";
     box.textContent = "Running this snip…";
     return box;
   }
+  const head = document.createElement("div");
+  head.className = "cm-snip-result-head";
+  const title = document.createElement("p");
+  title.className = overlay.message || overlay.result?.status === "error" ? "cm-snip-result-title cm-snip-status-error" : "cm-snip-result-title";
+  title.textContent = overlay.message
+    ? "Couldn't run this snip"
+    : overlay.result?.status === "ok" && overlay.result.errors.length === 0
+      ? "Ran successfully"
+      : "Snip result";
+  const clear = document.createElement("button");
+  clear.type = "button";
+  clear.className = "cm-snip-clear";
+  clear.textContent = "Clear";
+  clear.title = "Clear this result";
+  clear.onmousedown = (e) => e.preventDefault();
+  clear.onclick = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    onClear(fence);
+  };
+  head.append(title, clear);
+  box.appendChild(head);
   if (overlay.message) {
-    box.className = "cm-snip-status cm-snip-status-error";
-    box.textContent = overlay.message;
+    const message = document.createElement("p");
+    message.className = "cm-snip-status cm-snip-status-error";
+    message.textContent = overlay.message;
+    box.appendChild(message);
     return box;
   }
   const result = overlay.result;
-  if (!result) {
-    box.className = "cm-snip-status";
-    return box;
-  }
-  if (result.status === "ok" && result.errors.length === 0) {
-    const ok = document.createElement("p");
-    ok.className = "cm-snip-ok";
-    ok.textContent = result.summary || "Ran successfully.";
-    box.appendChild(ok);
-  } else if (result.summary) {
+  if (!result) return box;
+  if (result.summary && !(result.status === "ok" && result.errors.length === 0 && result.summary === "Ran successfully.")) {
     const summary = document.createElement("p");
-    summary.className = result.errors.length > 0 ? "cm-snip-summary" : "cm-snip-status cm-snip-status-error";
+    summary.className = result.errors.length > 0 ? "cm-snip-summary" : "cm-snip-status";
+    summary.textContent = result.summary;
+    box.appendChild(summary);
+  } else if (result.status === "ok" && result.errors.length === 0 && result.summary) {
+    const summary = document.createElement("p");
+    summary.className = "cm-snip-ok";
     summary.textContent = result.summary;
     box.appendChild(summary);
   }
@@ -136,14 +171,14 @@ function buildSnipDecorations(state: EditorState, config: SnipEditorConfig): Dec
     const ref: SnipFenceRef = { language: fence.language, fenceBody: fence.body, openLine: fence.openLine };
     decorations.push(
       Decoration.widget({
-        widget: new SnipRunWidget(ref, config.running, Boolean(overlay?.running), config.onRun),
+        widget: new SnipRunWidget(ref, config.running, Boolean(overlay?.running), config.onRun, config.onPause),
         side: 1,
       }).range(open.to)
     );
     if (overlay) {
       decorations.push(
         Decoration.widget({
-          widget: new SnipResultWidget(overlay),
+          widget: new SnipResultWidget(overlay, ref, config.onClear),
           block: true,
           side: 1,
         }).range(close.to)

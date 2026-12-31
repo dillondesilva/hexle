@@ -1,35 +1,52 @@
 import { isValidElement, type ReactNode } from "react";
 import { isRunnableLanguage, parseFences, snipKey } from "@shared/snips";
 import { HighlightedCode } from "@/components/CodeView";
-import type { SnipEditorConfig, SnipOverlay } from "@/components/snipUi";
+import type { SnipEditorConfig, SnipFenceRef, SnipOverlay } from "@/components/snipUi";
 
-function ResultPanel({ overlay }: { overlay: SnipOverlay }) {
+function ResultPanel({
+  overlay,
+  fence,
+  onClear,
+}: {
+  overlay: SnipOverlay;
+  fence: SnipFenceRef;
+  onClear: (fence: SnipFenceRef) => void;
+}) {
   if (overlay.running) {
     return <p className="mt-2 text-xs text-ink-500">Running this snip…</p>;
   }
-  if (overlay.message) {
-    return <p className="mt-2 text-xs text-red-600">{overlay.message}</p>;
-  }
-  const result = overlay.result;
-  if (!result) return null;
+  const failed = Boolean(overlay.message) || overlay.result?.status === "error" || (overlay.result?.errors.length ?? 0) > 0;
+  const title = overlay.message
+    ? "Couldn't run this snip"
+    : overlay.result?.status === "ok" && (overlay.result.errors.length ?? 0) === 0
+      ? "Ran successfully"
+      : "Snip result";
   return (
-    <div className="mt-2 space-y-1 text-xs">
-      {result.status === "ok" && result.errors.length === 0 ? (
-        <p className="text-ink-600">{result.summary || "Ran successfully."}</p>
-      ) : result.summary ? (
-        <p className={result.errors.length > 0 ? "text-ink-600" : "text-red-600"}>{result.summary}</p>
-      ) : null}
-      {result.errors.map((err, i) => (
+    <div className="mt-2 rounded-lg border border-ink-200 bg-ink-50 px-3 py-2 text-xs">
+      <div className="mb-1 flex items-center justify-between gap-2">
+        <p className={failed ? "font-medium text-red-700" : "font-medium text-ink-700"}>{title}</p>
+        <button
+          type="button"
+          className="rounded-md px-2 py-0.5 text-xs font-medium text-hexle-700 hover:bg-hexle-50"
+          title="Clear this result"
+          onClick={() => onClear(fence)}
+        >
+          Clear
+        </button>
+      </div>
+      {overlay.message ? <p className="text-red-600">{overlay.message}</p> : null}
+      {overlay.result?.summary ? <p className="text-ink-600">{overlay.result.summary}</p> : null}
+      {overlay.result?.errors.map((err, i) => (
         <p key={`${err.line ?? "x"}-${i}`} className="font-mono text-[12px] text-red-700">
           {err.line ? `Line ${err.line}: ${err.message}` : err.message}
         </p>
       ))}
-      {result.suggestions.map((item) => (
+      {overlay.result?.suggestions.map((item) => (
         <p key={item} className="text-ink-500">
           Suggestion: {item}
         </p>
       ))}
-      {result.consequences.map((item) => (
+      {overlay.result?.consequences.map((item) => (
         <p key={item} className="text-ink-500">
           Consequence: {item}
         </p>
@@ -66,26 +83,38 @@ export function JotMarkdownPre({
   const highlight = new Set(
     (overlay?.result?.errors ?? []).map((err) => err.line).filter((line): line is number => typeof line === "number")
   );
+  const ref = fence ? { language: fence.language, fenceBody: fence.body, openLine: fence.openLine } : null;
 
   return (
     <div className="not-prose my-5">
       <div className="overflow-x-auto rounded-lg border border-ink-200 bg-ink-50 px-4 py-3">
-        {runnable && fence && (
+        {runnable && fence && ref && (
           <div className="mb-2 flex justify-end">
-            <button
-              type="button"
-              className="rounded-md px-2 py-0.5 text-xs font-medium text-hexle-700 hover:bg-hexle-50 disabled:opacity-40"
-              disabled={snip.running}
-              title={snip.running ? "A snip is already running on this jot" : "Run this block with your agent"}
-              onClick={() => snip.onRun({ language: fence.language, fenceBody: fence.body, openLine: fence.openLine })}
-            >
-              {overlay?.running ? "Running…" : "Run"}
-            </button>
+            {overlay?.running ? (
+              <button
+                type="button"
+                className="rounded-md px-2 py-0.5 text-xs font-medium text-hexle-700 hover:bg-hexle-50"
+                title="Pause this snip"
+                onClick={() => snip.onPause()}
+              >
+                Pause
+              </button>
+            ) : (
+              <button
+                type="button"
+                className="rounded-md px-2 py-0.5 text-xs font-medium text-hexle-700 hover:bg-hexle-50 disabled:opacity-40"
+                disabled={snip.running}
+                title={snip.running ? "A snip is already running on this jot" : "Run this block with your agent"}
+                onClick={() => snip.onRun(ref)}
+              >
+                Run
+              </button>
+            )}
           </div>
         )}
         <HighlightedCode code={code} language={language} highlightLines={highlight} />
       </div>
-      {overlay && <ResultPanel overlay={overlay} />}
+      {overlay && ref && <ResultPanel overlay={overlay} fence={ref} onClear={snip.onClear} />}
     </div>
   );
 }

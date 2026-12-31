@@ -19,4 +19,12 @@ Inside the Hexle editor, we want to implement a feature called "Snips" that enab
 
 ![snips-feature](./diagrams/snips-feature.svg)
 
+## Try a snip
+
+Press **Run** on this block. While it is running, **Pause** stops it. After a result lands, **Clear** dismisses it.
+
+```python
+print("hello from a snip")
+```
+
 ## TODO: Populate jot with screenshots of UI once implemented

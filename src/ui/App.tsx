@@ -94,6 +94,8 @@ export function App() {
   const [snipBySlug, setSnipBySlug] = useState<
     Record<string, { overlays: Record<string, SnipOverlay>; runningKey: string | null; runId: string | null }>
   >({});
+  /** Set when Pause lands before POST /api/snips returns a run id. */
+  const snipPauseRequested = useRef(false);
 
   const activeSlug = view.kind === "jot" ? view.slug : null;
   const plannerReady = Boolean(planner && planner.planner !== "none" && planner.initialized);
@@ -461,6 +463,7 @@ export function App() {
       }
       const slug = await ensureSavedSlug();
       if (!slug) return;
+      snipPauseRequested.current = false;
       patchSnip(slug, (current) => ({
         overlays: { ...current.overlays, [key]: { running: true, result: null } },
         runningKey: key,
@@ -473,10 +476,20 @@ export function App() {
           fenceBody: fence.fenceBody,
           openLine: fence.openLine,
         });
+        if (snipPauseRequested.current) {
+          try {
+            await jotApi.cancelSnip(run.id);
+          } catch {
+            // the run may already have finished
+          }
+          terminalRef.current?.pauseSnip();
+          return;
+        }
         patchSnip(slug, (current) => ({ ...current, runId: run.id, runningKey: key }));
         withTerminals((terminals) => terminals.runSnipCommand(`/hexle-snip ${run.id}`));
         window.setTimeout(() => editorRef.current?.focus(), 120);
       } catch (err) {
+        if (snipPauseRequested.current) return;
         patchSnip(slug, (current) => ({
           overlays: {
             ...current.overlays,
@@ -494,6 +507,39 @@ export function App() {
     [agents, ensureSavedSlug, patchSnip, snipSlug, withTerminals]
   );
 
+  const handlePauseSnip = useCallback(async () => {
+    const slug = snipSlug;
+    const current = snipBySlug[slug];
+    if (!slug || !current?.runningKey) return;
+    const key = current.runningKey;
+    const runId = current.runId;
+    snipPauseRequested.current = true;
+    patchSnip(slug, (state) => {
+      const overlays = { ...state.overlays };
+      delete overlays[key];
+      return { overlays, runningKey: null, runId: null };
+    });
+    terminalRef.current?.pauseSnip();
+    if (!runId) return;
+    try {
+      await jotApi.cancelSnip(runId);
+    } catch {
+      // a finished run can stay as it is; the overlay is already gone
+    }
+  }, [patchSnip, snipBySlug, snipSlug]);
+
+  const handleClearSnip = useCallback(
+    (fence: SnipFenceRef) => {
+      const key = snipKey(fence.openLine, fence.fenceBody);
+      patchSnip(snipSlug, (current) => {
+        const overlays = { ...current.overlays };
+        delete overlays[key];
+        return { ...current, overlays };
+      });
+    },
+    [patchSnip, snipSlug]
+  );
+
   useEffect(() => {
     const slug = activeSlug;
     if (!slug) return;
@@ -505,6 +551,14 @@ export function App() {
       try {
         const run = await jotApi.getSnip(runId);
         if (cancelled || run.status === "pending") return;
+        if (run.error === "Paused.") {
+          patchSnip(slug, (current) => {
+            const overlays = { ...current.overlays };
+            delete overlays[runningKey];
+            return { overlays, runningKey: null, runId: null };
+          });
+          return;
+        }
         patchSnip(slug, (current) => ({
           overlays: {
             ...current.overlays,
@@ -551,8 +605,10 @@ export function App() {
       overlays: snipState.overlays,
       running: Boolean(snipState.runningKey),
       onRun: (fence: SnipFenceRef) => void handleRunSnip(fence),
+      onPause: () => void handlePauseSnip(),
+      onClear: (fence: SnipFenceRef) => handleClearSnip(fence),
     }),
-    [handleRunSnip, snipState.overlays, snipState.runningKey]
+    [handleClearSnip, handlePauseSnip, handleRunSnip, snipState.overlays, snipState.runningKey]
   );
 
   /* ---------------- planner actions ---------------- */

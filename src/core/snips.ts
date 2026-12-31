@@ -125,6 +125,18 @@ export function createSnipRun(paths: ProjectPaths, payload: StartSnipPayload): S
   return { id, status: "pending", request, result: null };
 }
 
+/** Stop a pending run so this jot can start another. A late `result.json` is ignored. */
+export function cancelSnipRun(paths: ProjectPaths, id: string): SnipRun | null {
+  const run = readSnipRun(paths, id);
+  if (!run) return null;
+  if (run.status !== "pending") return run;
+  writeFileAtomic(
+    path.join(runDir(paths, id), "cancelled.json"),
+    `${JSON.stringify({ cancelledAt: new Date().toISOString() }, null, 2)}\n`
+  );
+  return { id, status: "failed", request: run.request, result: null, error: "Paused." };
+}
+
 /** Reads a snip run: pending until `result.json` exists, or failed after the timeout. */
 export function readSnipRun(paths: ProjectPaths, id: string): SnipRun | null {
   let dir: string;
@@ -135,6 +147,10 @@ export function readSnipRun(paths: ProjectPaths, id: string): SnipRun | null {
   }
   const request = readRequest(dir);
   if (!request) return null;
+
+  if (fs.existsSync(path.join(dir, "cancelled.json"))) {
+    return { id, status: "failed", request, result: null, error: "Paused." };
+  }
 
   const resultPath = path.join(dir, "result.json");
   if (fs.existsSync(resultPath)) {

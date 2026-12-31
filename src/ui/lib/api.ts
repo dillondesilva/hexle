@@ -106,6 +106,14 @@ export const jotApi = {
     return res.run;
   },
 
+  async cancelSnip(id: string): Promise<SnipRun> {
+    const res = await requestJson<{ run: SnipRun }>(`/api/snips/${encodeURIComponent(id)}/cancel`, {
+      method: "POST",
+      body: "{}",
+    });
+    return res.run;
+  },
+
   reinstallSkill(): Promise<{ ok: boolean; skillPath: string }> {
     return requestJson<{ ok: boolean; skillPath: string }>("/api/skill/reinstall", {
       method: "POST",
