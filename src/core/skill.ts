@@ -3,13 +3,13 @@ import path from "node:path";
 
 export const JOT_ATTACH_SKILL_CONTENT = `---
 name: hexle-attach
-description: Attach one or more short-form jots from the project's jots/ folder (including linked Excalidraw diagrams and images) as context for Claude Code.
+description: Attach one or more jots from the project's jots/ folder (including linked Excalidraw diagrams and images) as context for Claude Code.
 argument-hint: "[slug | latest | list | all]"
 ---
 
 # Attach Jot Context
 
-You are attaching short-form technical notes ("jots") from the project's \`jots/\` directory as working context for the user's request.
+You are attaching technical notes ("jots") from the project's \`jots/\` directory as working context for the user's request.
 
 ## Arguments
 
@@ -57,7 +57,7 @@ argument-hint: "<slug | latest>"
 
 # Plan a Jot with OpenSpec
 
-The user wants to turn a short-form jot into an OpenSpec change. Argument: \`$ARGUMENTS\`
+The user wants to turn a jot into an OpenSpec change. Argument: \`$ARGUMENTS\`
 
 ## Steps
 

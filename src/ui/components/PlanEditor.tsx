@@ -201,7 +201,11 @@ export function PlanEditor({
     }
   };
 
-  const liveTasks = useMemo(() => (isTasks ? countTasks(content) : null), [isTasks, content]);
+  // A plan being built is ticked in its worktree, not in this checkout's tasks.md, so trust the server's count then
+  const liveTasks = useMemo(
+    () => (isTasks && !plan?.worktree ? countTasks(content) : null),
+    [isTasks, content, plan?.worktree]
+  );
   const done = liveTasks?.done ?? plan?.tasksDone ?? 0;
   const total = liveTasks?.total ?? plan?.tasksTotal ?? 0;
 

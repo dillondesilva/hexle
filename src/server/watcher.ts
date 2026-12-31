@@ -11,6 +11,8 @@ interface WatcherOptions {
 
 export interface WorkspaceWatcher {
   subscribe: (listener: (events: WorkspaceEvent[]) => void) => () => void;
+  /** Watches each plan's change folder inside its worktree (change name → folder); stops watching ones no longer listed. */
+  watchPlanWorktrees: (dirs: Map<string, string>) => void;
   close: () => void;
 }
 
@@ -34,6 +36,8 @@ export function createWorkspaceWatcher(options: WatcherOptions): WorkspaceWatche
   const pending = new Map<string, WorkspaceEvent>();
   let timer: NodeJS.Timeout | null = null;
   let openspecWatcher: fs.FSWatcher | null = null;
+  // The agent ticks tasks in the worktree's copy of a plan, outside openspec/, so watch those too
+  const worktreeWatchers = new Map<string, { dir: string; watcher: fs.FSWatcher }>();
 
   const flush = () => {
     timer = null;
@@ -101,8 +105,33 @@ export function createWorkspaceWatcher(options: WatcherOptions): WorkspaceWatche
       listeners.add(listener);
       return () => listeners.delete(listener);
     },
+    watchPlanWorktrees(dirs) {
+      for (const [name, entry] of worktreeWatchers) {
+        if (dirs.get(name) === entry.dir) continue;
+        try {
+          entry.watcher.close();
+        } catch {
+          // ignore
+        }
+        worktreeWatchers.delete(name);
+      }
+      for (const [name, dir] of dirs) {
+        if (worktreeWatchers.has(name) || !fs.existsSync(dir)) continue;
+        try {
+          const watcher = fs.watch(dir, { recursive: true }, (_type, filename) => {
+            if (filename) queue({ scope: "plans", path: `changes/${name}/${String(filename).split(path.sep).join("/")}` });
+          });
+          watcher.on("error", () => undefined);
+          worktreeWatchers.set(name, { dir, watcher });
+        } catch {
+          // not watchable; progress still refreshes when plans are reloaded
+        }
+      }
+    },
     close() {
       if (timer) clearTimeout(timer);
+      for (const { watcher } of worktreeWatchers.values()) watchers.push(watcher);
+      worktreeWatchers.clear();
       for (const w of watchers) {
         try {
           w.close();
