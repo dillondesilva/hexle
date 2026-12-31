@@ -14,6 +14,8 @@ export interface TerminalTabsHandle {
    * switching to that tab instead if one is already open there.
    */
   runInFolder: (cwd: string, label: string, command: string) => void;
+  /** Start `/hexle-snip` in a tab labelled Snip, opening one if needed. */
+  runSnipCommand: (command: string) => void;
   /** Focus the active terminal, opening one if there's none. */
   focus: () => void;
   /** Switch to the previous (-1) or next (1) tab, wrapping around. */
@@ -130,6 +132,15 @@ export const TerminalTabs = forwardRef<TerminalTabsHandle, TerminalTabsProps>(fu
           return;
         }
         addTab((pane) => pane.sendClaudeCommand(command), { cwd, label });
+      },
+      runSnipCommand(command: string) {
+        const existing = tabsRef.current.find((t) => t.label === "Snip");
+        if (existing) {
+          setActiveId(existing.id);
+          withPane(existing.id, (pane) => pane.sendClaudeCommand(command));
+          return;
+        }
+        addTab((pane) => pane.sendClaudeCommand(command), { label: "Snip" });
       },
       focus() {
         const current = tabsRef.current.find((t) => t.id === activeRef.current);

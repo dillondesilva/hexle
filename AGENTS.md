@@ -13,7 +13,7 @@ The writing is the product. Hexle does not write prose into the user's jot. The 
 | Path | What lives there |
 |------|------------------|
 | `src/cli/` | The `hexle` command (commander): `init`, `new`, `open`, `list`, `config`, `publish`, `unpublish` |
-| `src/core/` | Node-only logic shared by the CLI, server and desktop app: project discovery, config, storage of jots, OpenSpec, git snapshots, worktrees, skill templates, safe file writes |
+| `src/core/` | Node-only logic shared by the CLI, server and desktop app: project discovery, config, storage of jots, OpenSpec, git snapshots, worktrees, skill templates, snip runs, safe file writes |
 | `src/server/` | Express API and WebSocket server: REST routes (`index.ts`), PTY terminals (`pty.ts`), agent detection (`agents.ts`), file watcher (`watcher.ts`) |
 | `src/desktop/` | Electron main process: start screen, recent projects, one window (and server) per project |
 | `src/shared/` | Types and pure helpers used by both server and UI. No Node or DOM APIs |
@@ -55,7 +55,7 @@ There's no unit test suite. Verify changes with `npm run typecheck`, `npm run bu
 
 ## Skills
 
-The `/hexle-attach`, `/hexle-plan`, `/hexle-apply` and `/hexle-spike` skills that Hexle installs into projects are template strings in `src/core/skill.ts`. That file is the source of truth. `refreshJotSkillsIfStale` rewrites a project's copies when they don't match, and replaces the `jot-*` skills older versions installed. To change a skill, edit `skill.ts` (backticks and `${` are escaped inside the template). Don't hand-edit `.claude/skills/` in this repo: it's an installed copy and may lag behind.
+The `/hexle-attach`, `/hexle-plan`, `/hexle-apply`, `/hexle-spike` and `/hexle-snip` skills that Hexle installs into projects are template strings in `src/core/skill.ts`. That file is the source of truth. `refreshJotSkillsIfStale` rewrites a project's copies when they don't match, and replaces the `jot-*` skills older versions installed. To change a skill, edit `skill.ts` (backticks and `${` are escaped inside the template). Don't hand-edit `.claude/skills/` in this repo: it's an installed copy and may lag behind.
 
 Skills must work in Claude Code, OpenCode and Cursor's agent. Write them as plain instructions, not Claude-only slash-command syntax.
 

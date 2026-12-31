@@ -252,8 +252,9 @@ export function SettingsDialog({ open, config, onOpenChange, onConfigUpdated, ag
             <p className="text-xs leading-relaxed text-ink-500">
               <code className="font-mono text-[11px] text-ink-700">/hexle-attach</code>,{" "}
               <code className="font-mono text-[11px] text-ink-700">/hexle-plan</code>,{" "}
-              <code className="font-mono text-[11px] text-ink-700">/hexle-apply</code> and{" "}
-              <code className="font-mono text-[11px] text-ink-700">/hexle-spike</code> in{" "}
+              <code className="font-mono text-[11px] text-ink-700">/hexle-apply</code>,{" "}
+              <code className="font-mono text-[11px] text-ink-700">/hexle-spike</code> and{" "}
+              <code className="font-mono text-[11px] text-ink-700">/hexle-snip</code> in{" "}
               <code className="font-mono text-[11px] text-ink-700">.claude/skills/</code>, used by Claude Code, OpenCode
               and Cursor.
             </p>

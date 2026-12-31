@@ -13,7 +13,9 @@ import {
   writeSystemConfig,
 } from "../core/config.js";
 import { JotStorage, resolveSafeChild } from "../core/storage.js";
+import { createSnipRun, readSnipRun } from "../core/snips.js";
 import { refreshJotSkillsIfStale, writeJotAttachSkill } from "../core/skill.js";
+import type { StartSnipPayload } from "../shared/snips.js";
 import {
   createPlan,
   getPlannerStatus,
@@ -287,6 +289,41 @@ export async function startJotServer(options: JotServerOptions): Promise<Running
     } catch (err) {
       res.status(400).json({ error: err instanceof Error ? err.message : "Failed to delete jot." });
     }
+  });
+
+  /* ---------- snips: runnable fences, executed by the agent ---------- */
+
+  app.post("/api/snips", (req, res) => {
+    try {
+      const body = req.body as Partial<StartSnipPayload>;
+      if (
+        typeof body.slug !== "string" ||
+        typeof body.language !== "string" ||
+        typeof body.fenceBody !== "string" ||
+        typeof body.openLine !== "number"
+      ) {
+        res.status(400).json({ error: "slug, language, fenceBody and openLine are required." });
+        return;
+      }
+      const run = createSnipRun(paths, {
+        slug: body.slug,
+        language: body.language,
+        fenceBody: body.fenceBody,
+        openLine: body.openLine,
+      });
+      res.json({ run });
+    } catch (err) {
+      res.status(400).json({ error: err instanceof Error ? err.message : "Couldn't start the snip run." });
+    }
+  });
+
+  app.get("/api/snips/:id", (req, res) => {
+    const run = readSnipRun(paths, req.params.id);
+    if (!run) {
+      res.status(404).json({ error: "Snip run not found." });
+      return;
+    }
+    res.json({ run });
   });
 
   app.get("/api/diagrams", (_req, res) => {

@@ -192,6 +192,55 @@ If \`$ARGUMENTS\` is \`list\` or \`clean\`, skip to **Other commands** at the en
 - **\`clean\`**: find every worktree on a \`spike/\` branch. Show the user the list, including any with uncommitted work, and ask before removing anything. Then remove each one (\`git worktree remove --force\`) and delete its branch (\`git branch -D\`). Never touch any other worktree or branch, such as \`hexle/*\` plan worktrees. Keep the reports and patches.
 `;
 
+export const HEXLE_SNIP_SKILL_CONTENT = `---
+name: hexle-snip
+description: Run a fenced code block from a jot in this project, using the jot and project notes, and write a structured result Hexle can show on the snip.
+argument-hint: "<run-id>"
+---
+
+# Run a Snip from a Jot
+
+Hexle asked you to run one fenced code block (a snip) from a jot. Argument: \`$ARGUMENTS\`
+
+The result belongs on the snip in the jot view. The terminal is not where the user reads the outcome.
+
+## Steps
+
+1. **Load the run.** \`$ARGUMENTS\` is the run id. Read \`.hexle/snips/$ARGUMENTS/request.json\`.
+   - The file holds \`slug\`, \`jotPath\`, \`jotBody\`, \`language\`, \`fenceBody\` and \`openLine\` (1-based line of the opening fence in the jot body).
+   - If the file is missing, write \`.hexle/snips/$ARGUMENTS/result.json\` with \`"status": "error"\`, an empty \`errors\` list, and a \`summary\` that the run could not start. Then stop.
+
+2. **Read context first, before running anything.**
+   - Read the jot around the snip: the prose and neighbouring fences near \`openLine\` in \`jotBody\`. Read the rest of the jot when you need it to know what the block is for or how it should be run.
+   - Read \`AGENTS.md\`, \`CLAUDE.md\`, and other project files that describe how this project runs code. Use those notes. Do not guess a generic \`python\`, \`node\` or \`uv\` command when the project already says how to run code.
+
+3. **Run the snip in the project folder.**
+   - Execute \`fenceBody\` in the environment this project uses.
+   - Do not edit the jot. The writing stays the user's.
+   - Do not commit.
+   - Do not change project files unless a command cannot run otherwise. If you had to, list those edits under \`consequences\`.
+   - Setup work (finding a runtime, installing packages) stays with you. Do not put setup logs in the result.
+
+4. **Write the result.** Always write \`.hexle/snips/<run-id>/result.json\`, even when the run fails to start:
+
+\`\`\`json
+{
+  "status": "ok" | "error",
+  "summary": "short outcome",
+  "errors": [{ "line": 5, "message": "AttributeError: ..." }],
+  "suggestions": ["use b.T or b.transpose(...)"],
+  "consequences": ["this would mutate the caller's tensor"]
+}
+\`\`\`
+
+   - \`line\` is 1-based within the fence body. Omit \`line\` when the failure is not on a specific fence line.
+   - \`errors\` holds only diagnostics that belong to this snip: the real runtime or compiler text. Leave out setup logs, your own chatter, errors from other fences, and unrelated project failures.
+   - If the environment prevents the run, set \`status\` to \`error\`, leave \`errors\` empty, and say in \`summary\` that the run could not start. Do not mark a line of the snip as a code error.
+   - \`suggestions\` and \`consequences\` are short, high-yield notes. Empty arrays are fine.
+
+5. **Stop.** A one-line note that the result was written is enough. Do not paste a long terminal essay.
+`;
+
 /** Path of a sibling skill next to the hexle-attach skill (`.claude/skills/<name>/SKILL.md`). */
 export function siblingSkillPath(jotAttachSkillPath: string, name: string): string {
   return path.join(path.dirname(path.dirname(jotAttachSkillPath)), name, "SKILL.md");
@@ -231,11 +280,13 @@ export function refreshJotSkillsIfStale(skillPath: string): void {
   const current = (p: string, content: string) => fs.existsSync(p) && fs.readFileSync(p, "utf8") === content;
   const applySkillPath = siblingSkillPath(skillPath, "hexle-apply");
   const spikeSkillPath = siblingSkillPath(skillPath, "hexle-spike");
+  const snipSkillPath = siblingSkillPath(skillPath, "hexle-snip");
   if (
     current(skillPath, JOT_ATTACH_SKILL_CONTENT) &&
     current(planSkillPath, JOT_PLAN_SKILL_CONTENT) &&
     current(applySkillPath, JOT_APPLY_SKILL_CONTENT) &&
     current(spikeSkillPath, HEXLE_SPIKE_SKILL_CONTENT) &&
+    current(snipSkillPath, HEXLE_SNIP_SKILL_CONTENT) &&
     !hasLegacy
   )
     return;
@@ -246,7 +297,7 @@ export function refreshJotSkillsIfStale(skillPath: string): void {
   }
 }
 
-/** Writes all Hexle skills (/hexle-attach, /hexle-plan, /hexle-apply and /hexle-spike). Returns true if hexle-attach was newly created. */
+/** Writes all Hexle skills (/hexle-attach, /hexle-plan, /hexle-apply, /hexle-spike and /hexle-snip). Returns true if hexle-attach was newly created. */
 export function writeJotAttachSkill(skillPath: string): boolean {
   const existed = fs.existsSync(skillPath);
   fs.mkdirSync(path.dirname(skillPath), { recursive: true });
@@ -263,6 +314,10 @@ export function writeJotAttachSkill(skillPath: string): boolean {
   const spikeSkillPath = siblingSkillPath(skillPath, "hexle-spike");
   fs.mkdirSync(path.dirname(spikeSkillPath), { recursive: true });
   fs.writeFileSync(spikeSkillPath, HEXLE_SPIKE_SKILL_CONTENT, "utf8");
+
+  const snipSkillPath = siblingSkillPath(skillPath, "hexle-snip");
+  fs.mkdirSync(path.dirname(snipSkillPath), { recursive: true });
+  fs.writeFileSync(snipSkillPath, HEXLE_SNIP_SKILL_CONTENT, "utf8");
 
   removeLegacySkills(skillPath);
   return !existed;

@@ -12,7 +12,8 @@ import {
 import ReactMarkdown from "react-markdown";
 import { normalizeMath } from "@shared/math";
 import { markdownPlugins } from "@/lib/mathMarkdown";
-import { MarkdownPre } from "@/components/CodeView";
+import { JotMarkdownPre } from "@/components/SnipBlock";
+import type { SnipEditorConfig } from "@/components/snipUi";
 import {
   AlertCircle,
   Check,
@@ -69,6 +70,8 @@ interface JotEditorProps {
   onOpenJot?: (slug: string) => void;
   /** Called after the jot is made public or private, to refresh the hexle list. */
   onVisibilityChange?: () => void;
+  /** Run controls and results for language-tagged fences. */
+  snip: SnipEditorConfig;
 }
 
 export interface JotEditorHandle {
@@ -122,6 +125,7 @@ export const JotEditor = forwardRef<JotEditorHandle, JotEditorProps>(function Jo
   backlinks = [],
   onOpenJot,
   onVisibilityChange,
+  snip,
 }, ref) {
   const [mode, setMode] = useState<"write" | "preview">("write");
   const [uploadingImage, setUploadingImage] = useState(false);
@@ -152,6 +156,8 @@ export const JotEditor = forwardRef<JotEditorHandle, JotEditorProps>(function Jo
   }, [jots, slug]);
 
   const renderedBody = useMemo(() => linkifyJotLinks(normalizeMath(body), jots), [body, jots]);
+  const usedSnipLines = useRef(new Set<number>());
+  usedSnipLines.current = new Set();
 
   const insertAtCursor = useCallback(
     (snippet: string) => {
@@ -437,6 +443,7 @@ export const JotEditor = forwardRef<JotEditorHandle, JotEditorProps>(function Jo
                 imageVersion={diagramVersion}
                 onEditDiagram={handleEditDiagram}
                 onImageFile={(file) => void uploadImageFile(file)}
+                snip={snip}
               />
             ) : body.trim() ? (
               <article className="jot-markdown prose prose-ink max-w-none prose-h1:text-[2rem] prose-h1:font-bold prose-h1:mb-6 prose-h2:text-xl prose-h2:mt-8 prose-h3:text-lg prose-headings:tracking-tight prose-code:rounded prose-code:bg-ink-100 prose-code:px-1 prose-code:py-0.5 prose-code:font-mono prose-code:text-[14px] prose-code:before:content-none prose-code:after:content-none">
@@ -446,7 +453,11 @@ export const JotEditor = forwardRef<JotEditorHandle, JotEditorProps>(function Jo
                     url.startsWith("jot:") || url.startsWith("jot-missing:") ? url : resolveMediaSrc(url, diagramVersion)
                   }
                   components={{
-                    pre: MarkdownPre,
+                    pre: ({ children }) => (
+                      <JotMarkdownPre body={body} snip={snip} usedLines={usedSnipLines}>
+                        {children}
+                      </JotMarkdownPre>
+                    ),
                     a: ({ href, children }) => {
                       if (href?.startsWith("jot:")) {
                         const target = href.slice(4);

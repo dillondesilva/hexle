@@ -7,5 +7,8 @@
 .*.tmp
 !/diagrams/jot-flow.excalidraw
 !/diagrams/jot-flow.svg
+!/diagrams/snips-feature.excalidraw
+!/diagrams/snips-feature.svg
 !/jot-workflow.md
+!/snips-runnable-code-blocks-for-agents.md
 # <<< jot visibility
