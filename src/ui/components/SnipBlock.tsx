@@ -1,7 +1,11 @@
 import { isValidElement, type ReactNode } from "react";
+import { Pause, Play, X } from "lucide-react";
 import { isRunnableLanguage, parseFences, snipKey } from "@shared/snips";
 import { HighlightedCode } from "@/components/CodeView";
 import type { SnipEditorConfig, SnipFenceRef, SnipOverlay } from "@/components/snipUi";
+
+const iconBtn =
+  "inline-flex h-7 w-7 items-center justify-center rounded-md transition-colors disabled:opacity-40";
 
 function ResultPanel({
   overlay,
@@ -13,7 +17,7 @@ function ResultPanel({
   onClear: (fence: SnipFenceRef) => void;
 }) {
   if (overlay.running) {
-    return <p className="mt-2 text-xs text-ink-500">Running this snip…</p>;
+    return <p className="border-t border-ink-200 px-3 py-2 text-xs text-ink-500">Running this snip…</p>;
   }
   const failed = Boolean(overlay.message) || overlay.result?.status === "error" || (overlay.result?.errors.length ?? 0) > 0;
   const title = overlay.message
@@ -22,16 +26,17 @@ function ResultPanel({
       ? "Ran successfully"
       : "Snip result";
   return (
-    <div className="mt-2 rounded-lg border border-ink-200 bg-ink-50 px-3 py-2 text-xs">
+    <div className="border-t border-ink-200 px-3 py-2 text-xs">
       <div className="mb-1 flex items-center justify-between gap-2">
         <p className={failed ? "font-medium text-red-700" : "font-medium text-ink-700"}>{title}</p>
         <button
           type="button"
-          className="rounded-md px-2 py-0.5 text-xs font-medium text-hexle-700 hover:bg-hexle-50"
+          className={`${iconBtn} text-ink-400 hover:bg-ink-100 hover:text-ink-800`}
           title="Clear this result"
+          aria-label="Clear this result"
           onClick={() => onClear(fence)}
         >
-          Clear
+          <X className="h-3.5 w-3.5" />
         </button>
       </div>
       {overlay.message ? <p className="text-red-600">{overlay.message}</p> : null}
@@ -85,36 +90,45 @@ export function JotMarkdownPre({
   );
   const ref = fence ? { language: fence.language, fenceBody: fence.body, openLine: fence.openLine } : null;
 
+  if (!runnable || !fence || !ref) {
+    return (
+      <pre className="not-prose my-5 overflow-x-auto rounded-lg border border-ink-200 bg-ink-50 px-4 py-3">
+        <HighlightedCode code={code} language={language} highlightLines={highlight} />
+      </pre>
+    );
+  }
+
   return (
-    <div className="not-prose my-5">
-      <div className="overflow-x-auto rounded-lg border border-ink-200 bg-ink-50 px-4 py-3">
-        {runnable && fence && ref && (
-          <div className="mb-2 flex justify-end">
-            {overlay?.running ? (
-              <button
-                type="button"
-                className="rounded-md px-2 py-0.5 text-xs font-medium text-hexle-700 hover:bg-hexle-50"
-                title="Pause this snip"
-                onClick={() => snip.onPause()}
-              >
-                Pause
-              </button>
-            ) : (
-              <button
-                type="button"
-                className="rounded-md px-2 py-0.5 text-xs font-medium text-hexle-700 hover:bg-hexle-50 disabled:opacity-40"
-                disabled={snip.running}
-                title={snip.running ? "A snip is already running on this jot" : "Run this block with your agent"}
-                onClick={() => snip.onRun(ref)}
-              >
-                Run
-              </button>
-            )}
-          </div>
+    <div className="not-prose my-5 overflow-hidden rounded-lg border border-ink-200 bg-ink-50">
+      <div className="flex items-center justify-between gap-2 border-b border-ink-200 px-3 py-1">
+        <span className="font-mono text-[11px] text-ink-500">{fence.language}</span>
+        {overlay?.running ? (
+          <button
+            type="button"
+            className={`${iconBtn} text-[#9f1239] hover:bg-[#ffe4e6]`}
+            title="Pause this snip"
+            aria-label="Pause this snip"
+            onClick={() => snip.onPause()}
+          >
+            <Pause className="h-3.5 w-3.5" />
+          </button>
+        ) : (
+          <button
+            type="button"
+            className={`${iconBtn} text-hexle-700 hover:bg-hexle-50`}
+            disabled={snip.running}
+            title={snip.running ? "A snip is already running on this jot" : "Run this block with your agent"}
+            aria-label="Run this block"
+            onClick={() => snip.onRun(ref)}
+          >
+            <Play className="h-3.5 w-3.5" />
+          </button>
         )}
+      </div>
+      <div className="overflow-x-auto px-4 py-3">
         <HighlightedCode code={code} language={language} highlightLines={highlight} />
       </div>
-      {overlay && ref && <ResultPanel overlay={overlay} fence={ref} onClear={snip.onClear} />}
+      {overlay && <ResultPanel overlay={overlay} fence={ref} onClear={snip.onClear} />}
     </div>
   );
 }
