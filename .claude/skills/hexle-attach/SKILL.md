@@ -1,12 +1,12 @@
 ---
 name: hexle-attach
-description: Attach one or more short-form jots from the project's jots/ folder (including linked Excalidraw diagrams and images) as context for Claude Code.
+description: Attach one or more jots from the project's jots/ folder (including linked Excalidraw diagrams and images) as context for Claude Code.
 argument-hint: "[slug | latest | list | all]"
 ---
 
 # Attach Jot Context
 
-You are attaching short-form technical notes ("jots") from the project's `jots/` directory as working context for the user's request.
+You are attaching technical notes ("jots") from the project's `jots/` directory as working context for the user's request.
 
 ## Arguments
 
@@ -38,7 +38,9 @@ The user invoked `/hexle-attach` with argument: `$ARGUMENTS`
      - Interpret its `elements` array into a concise structural mental model: extract non-deleted shapes, text labels (`type: "text"` and bound container text), groups, and directional arrows (`startBinding` -> `endBinding`) so you accurately understand the diagram's architecture and flow.
    - **Images**: Check for any references to `./assets/<filename>`.
      - Read each referenced image file using the Read tool so visual context is loaded directly.
+   - **Linked jots**: `[[slug]]` and `[[slug|label]]` are links to other jots (`jots/<slug>.md`; if no file has that slug, match a jot whose title equals the target). Read each linked jot as supporting context, one level deep: don't follow links inside linked jots. Links only ever point at jots, never at plans.
+   - **Plans**: if the frontmatter lists `plans: [...]`, those are OpenSpec changes made from this jot (`openspec/changes/<name>/`, or `openspec/changes/archive/<date>-<name>/` once shipped). Mention them, but only read them if the user asks.
 
 4. **Confirm context loaded**:
-   - Briefly summarize the attached jot(s) in 2–4 concise bullets (title, key takeaway, and any attached diagrams/images understood).
+   - Briefly summarize the attached jot(s) in 2–4 concise bullets (title, key takeaway, linked jots, and any attached diagrams/images understood).
    - Treat the attached jot(s) as authoritative context for the user's current or next instructions.

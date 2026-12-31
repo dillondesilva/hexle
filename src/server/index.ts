@@ -425,10 +425,19 @@ export async function startJotServer(options: JotServerOptions): Promise<Running
 
   /* ---------- OpenSpec plans ---------- */
 
+  const watcher = createWorkspaceWatcher({
+    jotsDir: paths.jotsDir,
+    openspecDir: openspecDir(paths),
+    projectRoot: paths.projectRoot,
+  });
+
   const plansPayload = async (): Promise<PlansResponse> => {
     const { effective } = resolveEffectiveConfig(paths.configPath);
     const jots = storage.listJots();
     const worktrees = await planWorktrees(paths);
+    watcher.watchPlanWorktrees(
+      new Map([...worktrees].map(([name, wt]) => [name, path.join(wt.projectDir, "openspec", "changes", name)]))
+    );
     const plans = listPlans(paths, jots).map((plan) => {
       const wt = plan.status === "archived" ? undefined : worktrees.get(plan.name);
       if (!wt) return plan;
@@ -662,12 +671,6 @@ export async function startJotServer(options: JotServerOptions): Promise<Running
   });
 
   /* ---------- live workspace events (SSE) ---------- */
-
-  const watcher = createWorkspaceWatcher({
-    jotsDir: paths.jotsDir,
-    openspecDir: openspecDir(paths),
-    projectRoot: paths.projectRoot,
-  });
 
   app.get("/api/events", (req, res) => {
     res.writeHead(200, {
