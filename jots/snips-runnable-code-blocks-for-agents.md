@@ -1,8 +1,8 @@
 ---
 title: "Snips: Runnable Code Blocks for Agents"
 created: 2026-12-31T09:43:17.857Z
-updated: 2026-12-31T09:45:37.798Z
-words: 231
+updated: 2026-12-31T13:59:34.470Z
+words: 338
 visibility: public
 plans: [snips-runnable-code-blocks-for-agents]
 ---
@@ -26,5 +26,3 @@ Press **Run** on this block. While it is running, **Pause** stops it. After a re
 ```python
 print("hello from a snip")
 ```
-
-## TODO: Populate jot with screenshots of UI once implemented
