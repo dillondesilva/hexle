@@ -16,6 +16,8 @@ import { tags } from "@lezer/highlight";
 import type { JotSummary } from "@shared/types";
 import { mathPreview } from "./mathPreview";
 import { markdownFormatKeymap } from "./markdownFormat";
+import { setSnipConfig, snipField } from "./snipPreview";
+import type { SnipEditorConfig } from "./snipUi";
 import "katex/dist/katex.min.css";
 
 export interface MarkdownEditorHandle {
@@ -37,6 +39,7 @@ interface MarkdownEditorProps {
   imageVersion: number;
   onEditDiagram: (name: string) => void;
   onImageFile: (file: File) => void;
+  snip: SnipEditorConfig;
 }
 
 /* ---------------- image and diagram previews ---------------- */
@@ -176,14 +179,14 @@ const External = Annotation.define<boolean>();
 /* ---------------- component ---------------- */
 
 export const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorProps>(function MarkdownEditor(
-  { value, onChange, placeholder, jots, currentSlug, resolveImage, imageVersion, onEditDiagram, onImageFile },
+  { value, onChange, placeholder, jots, currentSlug, resolveImage, imageVersion, onEditDiagram, onImageFile, snip },
   ref
 ) {
   const hostRef = useRef<HTMLDivElement | null>(null);
   const viewRef = useRef<EditorView | null>(null);
   // Latest props for callbacks created once with the editor
-  const latest = useRef({ onChange, jots, currentSlug, onImageFile, onEditDiagram });
-  latest.current = { onChange, jots, currentSlug, onImageFile, onEditDiagram };
+  const latest = useRef({ onChange, jots, currentSlug, onImageFile, onEditDiagram, snip });
+  latest.current = { onChange, jots, currentSlug, onImageFile, onEditDiagram, snip };
 
   useEffect(() => {
     const host = hostRef.current;
@@ -229,6 +232,13 @@ export const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorPro
           keymap.of([...completionKeymap, ...defaultKeymap, ...historyKeymap, indentWithTab]),
           mathPreview,
           previewField({ resolveImage, onEditDiagram: (n) => latest.current.onEditDiagram(n), version: imageVersion }),
+          snipField({
+            overlays: snip.overlays,
+            running: snip.running,
+            onRun: (fence) => latest.current.snip.onRun(fence),
+            onPause: () => latest.current.snip.onPause(),
+            onClear: (fence) => latest.current.snip.onClear(fence),
+          }),
           EditorView.contentAttributes.of({ spellcheck: "true", "aria-label": "Jot body" }),
           EditorView.domEventHandlers({
             paste(event) {
@@ -291,6 +301,18 @@ export const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorPro
       }),
     });
   }, [resolveImage, imageVersion]);
+
+  useEffect(() => {
+    viewRef.current?.dispatch({
+      effects: setSnipConfig.of({
+        overlays: snip.overlays,
+        running: snip.running,
+        onRun: (fence) => latest.current.snip.onRun(fence),
+        onPause: () => latest.current.snip.onPause(),
+        onClear: (fence) => latest.current.snip.onClear(fence),
+      }),
+    });
+  }, [snip]);
 
   useImperativeHandle(
     ref,

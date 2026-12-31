@@ -19,6 +19,7 @@ import type {
   ValidationResult,
   WorkspaceEvent,
 } from "@shared/types";
+import type { SnipRun, StartSnipPayload } from "@shared/snips";
 
 async function requestJson<T>(url: string, init?: RequestInit): Promise<T> {
   const res = await fetch(url, {
@@ -90,6 +91,27 @@ export const jotApi = {
 
   getAgents(): Promise<AgentStatus> {
     return requestJson<AgentStatus>("/api/agents");
+  },
+
+  async startSnip(payload: StartSnipPayload): Promise<SnipRun> {
+    const res = await requestJson<{ run: SnipRun }>("/api/snips", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+    return res.run;
+  },
+
+  async getSnip(id: string): Promise<SnipRun> {
+    const res = await requestJson<{ run: SnipRun }>(`/api/snips/${encodeURIComponent(id)}`);
+    return res.run;
+  },
+
+  async cancelSnip(id: string): Promise<SnipRun> {
+    const res = await requestJson<{ run: SnipRun }>(`/api/snips/${encodeURIComponent(id)}/cancel`, {
+      method: "POST",
+      body: "{}",
+    });
+    return res.run;
   },
 
   reinstallSkill(): Promise<{ ok: boolean; skillPath: string }> {

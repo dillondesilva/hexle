@@ -214,7 +214,7 @@ async function resolveProject(dir: string, isNew = false): Promise<ProjectPaths 
     defaultId: 0,
     cancelId: 1,
     message: isNew ? `Create a Hexle project in “${path.basename(dir)}”?` : `Set up Hexle in “${path.basename(dir)}”?`,
-    detail: `This creates a jots/ folder and the Hexle agent skills (/hexle-attach, /hexle-plan, /hexle-apply, /hexle-spike) in the project.`,
+    detail: `This creates a jots/ folder and the Hexle agent skills (/hexle-attach, /hexle-plan, /hexle-apply, /hexle-spike, /hexle-snip) in the project.`,
     ...(openspecAvailable ? { checkboxLabel: "Also set up OpenSpec for plans", checkboxChecked: true } : {}),
   };
   const { response, checkboxChecked } = parent

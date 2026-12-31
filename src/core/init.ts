@@ -47,7 +47,8 @@ export function initJotProject(startDir: string): InitResult {
       !fs.existsSync(existing.skillPath) ||
       !fs.existsSync(siblingSkillPath(existing.skillPath, "hexle-plan")) ||
       !fs.existsSync(siblingSkillPath(existing.skillPath, "hexle-apply")) ||
-      !fs.existsSync(siblingSkillPath(existing.skillPath, "hexle-spike"))
+      !fs.existsSync(siblingSkillPath(existing.skillPath, "hexle-spike")) ||
+      !fs.existsSync(siblingSkillPath(existing.skillPath, "hexle-snip"))
     ) {
       writeJotAttachSkill(existing.skillPath);
       createdPaths.push(existing.skillPath);

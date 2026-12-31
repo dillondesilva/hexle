@@ -74,7 +74,16 @@ export function CodeView({ content, fileName, line }: { content: string; fileNam
 }
 
 /** Syntax-highlighted code as plain markup, for notebook cells (cheaper than an editor per cell). */
-export function HighlightedCode({ code, language: languageName }: { code: string; language: string }) {
+export function HighlightedCode({
+  code,
+  language: languageName,
+  highlightLines,
+}: {
+  code: string;
+  language: string;
+  /** 1-based lines to mark, used when a snip result names a failing line. */
+  highlightLines?: Set<number>;
+}) {
   const [language, setLanguage] = useState<Language | null>(null);
 
   useEffect(() => {
@@ -90,27 +99,51 @@ export function HighlightedCode({ code, language: languageName }: { code: string
   }, [languageName]);
 
   const nodes: ReactNode[] = [];
+  const lineNodes: ReactNode[][] = [[]];
+  let key = 0;
+  const pushText = (text: string, classes?: string) => {
+    const node = classes ? (
+      <span key={key++} className={classes}>
+        {text}
+      </span>
+    ) : (
+      text
+    );
+    nodes.push(node);
+    lineNodes[lineNodes.length - 1].push(node);
+  };
   if (language) {
-    let key = 0;
     highlightCode(
       code,
       language.parser.parse(code),
       codeHighlight,
-      (text, classes) => {
-        nodes.push(
-          classes ? (
-            <span key={key++} className={classes}>
-              {text}
-            </span>
-          ) : (
-            text
-          )
-        );
-      },
-      () => nodes.push("\n")
+      (text, classes) => pushText(text, classes),
+      () => {
+        nodes.push("\n");
+        lineNodes.push([]);
+      }
     );
   } else {
-    nodes.push(code);
+    const parts = code.split("\n");
+    parts.forEach((part, i) => {
+      pushText(part);
+      if (i < parts.length - 1) {
+        nodes.push("\n");
+        lineNodes.push([]);
+      }
+    });
+  }
+
+  if (highlightLines && highlightLines.size > 0) {
+    return (
+      <code className="block whitespace-pre font-mono text-[12.5px] leading-[1.6] text-ink-800">
+        {lineNodes.map((line, i) => (
+          <span key={i} className={highlightLines.has(i + 1) ? "block bg-[#ffc9c9]" : "block"}>
+            {line.length > 0 ? line : " "}
+          </span>
+        ))}
+      </code>
+    );
   }
 
   return <code className="block whitespace-pre font-mono text-[12.5px] leading-[1.6] text-ink-800">{nodes}</code>;
