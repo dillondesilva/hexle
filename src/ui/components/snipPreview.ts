@@ -1,5 +1,5 @@
-import { StateEffect, StateField, type EditorState, type Range } from "@codemirror/state";
-import { Decoration, EditorView, WidgetType, type DecorationSet } from "@codemirror/view";
+import { EditorSelection, EditorState, Prec, StateEffect, StateField, Transaction, type Range, type TransactionSpec } from "@codemirror/state";
+import { Decoration, EditorView, WidgetType, keymap, type DecorationSet } from "@codemirror/view";
 import { highlightCode } from "@lezer/highlight";
 import { StyleModule } from "style-mod";
 import { isRunnableLanguage, parseFences, snipKey, type SnipFence, type SnipResult } from "@shared/snips";
@@ -27,21 +27,30 @@ function errorLines(result: SnipResult | null | undefined): number[] {
 }
 
 /** True when the closing fence is actually written, not just the end of the jot. */
-function fenceIsClosed(state: EditorState, fence: SnipFence): boolean {
-  if (fence.closeLine <= fence.openLine || fence.closeLine > state.doc.lines) return false;
-  const open = /^( {0,3})(`{3,}|~{3,})/.exec(state.doc.line(fence.openLine).text);
-  const close = /^( {0,3})(`{3,}|~{3,})\s*$/.exec(state.doc.line(fence.closeLine).text);
+function fenceIsClosed(doc: EditorState["doc"], fence: SnipFence): boolean {
+  if (fence.closeLine <= fence.openLine || fence.closeLine > doc.lines) return false;
+  const open = /^( {0,3})(`{3,}|~{3,})/.exec(doc.line(fence.openLine).text);
+  const close = /^( {0,3})(`{3,}|~{3,})\s*$/.exec(doc.line(fence.closeLine).text);
   return Boolean(open && close && close[2][0] === open[2][0] && close[2].length >= open[2].length);
+}
+
+/** An odd number of fence lines means a closer is missing, so a later ``` may have closed the wrong block. */
+function fenceMarkersBalanced(doc: EditorState["doc"]): boolean {
+  let count = 0;
+  for (let lineNo = 1; lineNo <= doc.lines; lineNo++) {
+    if (/^( {0,3})(`{3,}|~{3,})/.test(doc.line(lineNo).text)) count++;
+  }
+  return count % 2 === 0;
 }
 
 /**
  * A half-edited closer can make the next fence's ``` close this block.
  * Folding then would hide the lines in between, so keep the source visible.
  */
-function fenceSafeToFold(state: EditorState, fence: SnipFence): boolean {
-  if (!fenceIsClosed(state, fence)) return false;
+function fenceSafeToFold(doc: EditorState["doc"], fence: SnipFence): boolean {
+  if (!fenceMarkersBalanced(doc) || !fenceIsClosed(doc, fence)) return false;
   for (let lineNo = fence.openLine + 1; lineNo < fence.closeLine; lineNo++) {
-    const text = state.doc.line(lineNo).text;
+    const text = doc.line(lineNo).text;
     if (/^( {0,3})(`{1,}|~{1,})/.test(text)) return false;
   }
   return true;
@@ -50,6 +59,29 @@ function fenceSafeToFold(state: EditorState, fence: SnipFence): boolean {
 function selectionTouches(state: EditorState, from: number, to: number): boolean {
   const sel = state.selection.main;
   return sel.from <= to && sel.to >= from;
+}
+
+function bodyRange(doc: EditorState["doc"], fence: SnipFence): { from: number; to: number } | null {
+  if (fence.closeLine <= fence.openLine + 1 || fence.closeLine > doc.lines) return null;
+  return {
+    from: doc.line(fence.openLine + 1).from,
+    to: doc.line(fence.closeLine - 1).to,
+  };
+}
+
+function selectionInBody(state: EditorState, body: { from: number; to: number }): boolean {
+  const sel = state.selection.main;
+  return sel.from >= body.from && sel.to <= body.to;
+}
+
+/** The closed snip whose code the cursor is editing, if the box is open. */
+function editingBox(state: EditorState): { fence: SnipFence; body: { from: number; to: number } } | null {
+  for (const fence of parseFences(state.doc.toString())) {
+    if (!isRunnableLanguage(fence.language) || !fenceSafeToFold(state.doc, fence)) continue;
+    const body = bodyRange(state.doc, fence);
+    if (body && selectionInBody(state, body)) return { fence, body };
+  }
+  return null;
 }
 
 function fillHighlightedCode(
@@ -171,6 +203,72 @@ class SnipRunWidget extends WidgetType {
   }
 }
 
+class SnipHeadWidget extends WidgetType {
+  constructor(
+    readonly fence: SnipFenceRef,
+    readonly bodyFrom: number,
+    readonly running: boolean,
+    readonly active: boolean,
+    readonly onRun: (fence: SnipFenceRef) => void,
+    readonly onPause: () => void
+  ) {
+    super();
+  }
+
+  eq(other: SnipHeadWidget) {
+    return (
+      other.fence.openLine === this.fence.openLine &&
+      other.fence.fenceBody === this.fence.fenceBody &&
+      other.fence.language === this.fence.language &&
+      other.bodyFrom === this.bodyFrom &&
+      other.running === this.running &&
+      other.active === this.active
+    );
+  }
+
+  toDOM(view: EditorView) {
+    const head = document.createElement("div");
+    head.className = "cm-snip-card-head cm-snip-edit-head";
+    const lang = document.createElement("span");
+    lang.className = "cm-snip-card-lang";
+    lang.textContent = this.fence.language;
+    head.append(lang, makeRunButton(this.active, this.running, () => this.onRun(this.fence), this.onPause));
+    head.onmousedown = (e) => {
+      if ((e.target as HTMLElement).closest("button")) return;
+      e.preventDefault();
+      view.dispatch({ selection: { anchor: this.bodyFrom } });
+      view.focus();
+    };
+    return head;
+  }
+
+  ignoreEvent() {
+    return false;
+  }
+}
+
+class SnipFootWidget extends WidgetType {
+  eq() {
+    return true;
+  }
+
+  toDOM(view: EditorView) {
+    const foot = document.createElement("div");
+    foot.className = "cm-snip-edit-foot";
+    foot.onmousedown = (e) => {
+      e.preventDefault();
+      const box = editingBox(view.state);
+      if (box) view.dispatch({ selection: { anchor: box.body.to } });
+      view.focus();
+    };
+    return foot;
+  }
+
+  ignoreEvent() {
+    return false;
+  }
+}
+
 class SnipCardWidget extends WidgetType {
   readonly alive = { current: true };
 
@@ -228,7 +326,16 @@ class SnipCardWidget extends WidgetType {
     card.onmousedown = (e) => {
       if ((e.target as HTMLElement).closest("button")) return;
       e.preventDefault();
-      view.dispatch({ selection: { anchor: this.editAt } });
+      const line = view.state.doc.lineAt(Math.min(this.editAt, view.state.doc.length));
+      // An empty fence has no body line yet, so make one to type on
+      if (this.editAt === line.from && /^( {0,3})(`{3,}|~{3,})\s*$/.test(line.text)) {
+        view.dispatch({
+          changes: { from: line.from, insert: "\n" },
+          selection: { anchor: line.from },
+        });
+      } else {
+        view.dispatch({ selection: { anchor: this.editAt } });
+      }
       view.focus();
     };
     return card;
@@ -351,9 +458,11 @@ function buildSnipDecorations(state: EditorState, config: SnipEditorConfig): Dec
     const close = state.doc.line(Math.min(fence.closeLine, state.doc.lines));
     const overlay = overlayFor(config, fence.openLine, fence.body);
     const ref: SnipFenceRef = { language: fence.language, fenceBody: fence.body, openLine: fence.openLine };
-    // Fold only a finished fence the cursor is not in, so typing the body or the closer stays editable
-    if (fenceSafeToFold(state, fence) && !selectionTouches(state, open.from, close.to)) {
-      const editAt = fence.openLine < state.doc.lines ? state.doc.line(fence.openLine + 1).from : open.from;
+    const body = bodyRange(state.doc, fence);
+    const safe = fenceSafeToFold(state.doc, fence);
+    // Fold only a finished fence the cursor is not in, so an unfinished closer stays editable
+    if (safe && !selectionTouches(state, open.from, close.to)) {
+      const editAt = body ? body.from : close.from;
       decorations.push(
         Decoration.replace({
           widget: new SnipCardWidget(
@@ -369,6 +478,57 @@ function buildSnipDecorations(state: EditorState, config: SnipEditorConfig): Dec
           block: true,
         }).range(open.from, close.to)
       );
+      continue;
+    }
+    // Cursor in the code: keep the box, hide the fence markers, and edit the body lines
+    if (safe && body && selectionInBody(state, body)) {
+      decorations.push(
+        Decoration.replace({
+          widget: new SnipHeadWidget(
+            ref,
+            body.from,
+            config.running,
+            Boolean(overlay?.running),
+            config.onRun,
+            config.onPause
+          ),
+          block: true,
+        }).range(open.from, open.to)
+      );
+      const errors = new Set(errorLines(overlay?.result));
+      for (let lineNo = fence.openLine + 1; lineNo < fence.closeLine; lineNo++) {
+        const docLine = state.doc.line(lineNo);
+        const first = lineNo === fence.openLine + 1;
+        const last = lineNo === fence.closeLine - 1;
+        const error = errors.has(lineNo - fence.openLine);
+        decorations.push(
+          Decoration.line({
+            class: [
+              "cm-snip-edit-line",
+              first ? "cm-snip-edit-first" : "",
+              last ? "cm-snip-edit-last" : "",
+              error ? "cm-snip-error-line" : "",
+            ]
+              .filter(Boolean)
+              .join(" "),
+          }).range(docLine.from)
+        );
+      }
+      decorations.push(
+        Decoration.replace({
+          widget: new SnipFootWidget(),
+          block: true,
+        }).range(close.from, close.to)
+      );
+      if (overlay) {
+        decorations.push(
+          Decoration.widget({
+            widget: new SnipResultWidget(overlay, ref, config.onClear),
+            block: true,
+            side: 1,
+          }).range(close.to)
+        );
+      }
       continue;
     }
     decorations.push(
@@ -396,6 +556,81 @@ function buildSnipDecorations(state: EditorState, config: SnipEditorConfig): Dec
   return Decoration.set(decorations, true);
 }
 
+function keepEditInsideBox(tr: Transaction): Transaction | readonly Transaction[] {
+  if (!tr.docChanged) return tr;
+  const box = editingBox(tr.startState);
+  if (!box) return tr;
+  let outside = false;
+  tr.changes.iterChanges((fromA, toA) => {
+    if (fromA < box.body.from || toA > box.body.to) outside = true;
+  });
+  return outside ? [] : tr;
+}
+
+/**
+ * A closed snip hides its fence lines. If a cursor move lands on one of those
+ * hidden lines, move it into the code so the box does not suddenly unfold.
+ * Typing is left alone, so a ``` the user just wrote can stay visible as source.
+ */
+function snapSelectionIntoBox(tr: Transaction): TransactionSpec {
+  if (tr.docChanged || !tr.selection) return tr;
+  const sel = tr.newSelection.main;
+  const doc = tr.newDoc;
+  for (const fence of parseFences(doc.toString())) {
+    if (!isRunnableLanguage(fence.language) || !fenceSafeToFold(doc, fence)) continue;
+    const body = bodyRange(doc, fence);
+    if (!body) continue;
+    const open = doc.line(fence.openLine);
+    const close = doc.line(fence.closeLine);
+    if (sel.from < open.from || sel.to > close.to) continue;
+    if (sel.from >= body.from && sel.to <= body.to) continue;
+    const from = Math.min(Math.max(sel.from, body.from), body.to);
+    const to = Math.min(Math.max(sel.to, body.from), body.to);
+    const userEvent = tr.annotation(Transaction.userEvent);
+    return {
+      changes: tr.changes,
+      selection: {
+        anchor: sel.anchor <= sel.head ? from : to,
+        head: sel.anchor <= sel.head ? to : from,
+      },
+      effects: tr.effects,
+      scrollIntoView: tr.scrollIntoView,
+      ...(userEvent ? { userEvent } : {}),
+    };
+  }
+  return tr;
+}
+
+function leaveBox(view: EditorView, dir: -1 | 1, edge: "char" | "line"): boolean {
+  const box = editingBox(view.state);
+  if (!box) return false;
+  const sel = view.state.selection.main;
+  if (!sel.empty) return false;
+  if (edge === "char") {
+    if (dir < 0 && sel.from !== box.body.from) return false;
+    if (dir > 0 && sel.from !== box.body.to) return false;
+  } else {
+    const line = view.state.doc.lineAt(sel.from);
+    if (dir < 0 && line.from !== box.body.from) return false;
+    if (dir > 0 && line.to !== box.body.to) return false;
+  }
+  const open = view.state.doc.line(box.fence.openLine);
+  const close = view.state.doc.line(box.fence.closeLine);
+  const next = dir < 0 ? Math.max(0, open.from - 1) : Math.min(view.state.doc.length, close.to + 1);
+  view.dispatch({ selection: EditorSelection.cursor(next) });
+  return true;
+}
+
+function stopAtBoxEdge(view: EditorView, dir: -1 | 1): boolean {
+  const box = editingBox(view.state);
+  if (!box) return false;
+  const sel = view.state.selection.main;
+  if (!sel.empty) return false;
+  if (dir < 0 && sel.from === box.body.from) return true;
+  if (dir > 0 && sel.from === box.body.to) return true;
+  return false;
+}
+
 export const setSnipConfig = StateEffect.define<SnipEditorConfig>();
 
 /** Run controls and result overlays on language-tagged fences in the jot editor. */
@@ -408,6 +643,20 @@ export function snipField(initial: SnipEditorConfig) {
       if (config === value.config && !tr.docChanged && !tr.selection) return value;
       return { config, decorations: buildSnipDecorations(tr.state, config) };
     },
-    provide: (field) => EditorView.decorations.from(field, (v) => v.decorations),
+    provide: (field) => [
+      EditorView.decorations.from(field, (v) => v.decorations),
+      EditorState.transactionFilter.of(keepEditInsideBox),
+      EditorState.transactionFilter.of(snapSelectionIntoBox),
+      Prec.high(
+        keymap.of([
+          { key: "ArrowUp", run: (view) => leaveBox(view, -1, "line") },
+          { key: "ArrowDown", run: (view) => leaveBox(view, 1, "line") },
+          { key: "ArrowLeft", run: (view) => leaveBox(view, -1, "char") },
+          { key: "ArrowRight", run: (view) => leaveBox(view, 1, "char") },
+          { key: "Backspace", run: (view) => stopAtBoxEdge(view, -1) },
+          { key: "Delete", run: (view) => stopAtBoxEdge(view, 1) },
+        ])
+      ),
+    ],
   });
 }
