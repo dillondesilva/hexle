@@ -32,6 +32,15 @@ export interface TerminalPaneHandle {
 
 export type ConnectionState = "connecting" | "connected" | "disconnected";
 
+/** Reply sequences xterm sends on its own, including OSC colour answers and mode reports. */
+const TERMINAL_REPLY =
+  /\x1b\[[?>]?[\d;]*[cRn]|\x1b\[[IO]|\x1b\[\?[\d;]+\$y|\x1b\](?:10|11);[^\x07\x1b]*(?:\x07|\x1b\\)/g;
+
+/** True when `data` is only replies xterm generated, with no user typing mixed in. */
+export function isTerminalReply(data: string): boolean {
+  return data.length > 0 && data.replace(TERMINAL_REPLY, "") === "";
+}
+
 interface TerminalPaneProps {
   /** Folder the shell starts in (a plan's worktree); the project folder when unset. */
   cwd?: string;
@@ -292,7 +301,8 @@ export const TerminalPane = forwardRef<TerminalPaneHandle, TerminalPaneProps>(
       connect();
 
       const dataDisp = term.onData((data) => {
-        callbacks.current.onActivity?.();
+        // Device reports and focus events are not the user typing.
+        if (!isTerminalReply(data)) callbacks.current.onActivity?.();
         // Typed while reconnecting: sent once the connection is back
         send({ type: "input", data });
         if (ws.readyState !== WebSocket.OPEN) checkConnection();

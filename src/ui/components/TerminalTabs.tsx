@@ -173,9 +173,11 @@ export const TerminalTabs = forwardRef<TerminalTabsHandle, TerminalTabsProps>(fu
         const current = tabsRef.current.find((t) => t.id === activeRef.current);
         const idleShell =
           current &&
+          !current.label &&
+          !current.cwd &&
           !usedTabs.current.has(current.id) &&
           (!current.title || SHELLS.has(current.title));
-        // A blank shell that has never run anything can take this ask. Any other tab stays as it is.
+        // Only a plain blank shell can take this ask. Snip and plan tabs stay as they are.
         if (current && idleShell) {
           usedTabs.current.add(current.id);
           withPane(current.id, (pane) => pane.prefillAgent(prompt));
@@ -292,7 +294,13 @@ export const TerminalTabs = forwardRef<TerminalTabsHandle, TerminalTabsProps>(fu
         </button>
         <button
           type="button"
-          onClick={() => active && panes.current.get(active.id)?.restart()}
+          onClick={() => {
+            if (!active) return;
+            // A restarted shell is blank again, so the next Ask can reuse this tab.
+            usedTabs.current.delete(active.id);
+            patchTab(active.id, { title: "" });
+            panes.current.get(active.id)?.restart();
+          }}
           disabled={!active}
           className={iconBtn}
           title="Restart this terminal's shell"

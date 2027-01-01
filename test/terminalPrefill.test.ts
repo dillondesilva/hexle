@@ -9,6 +9,9 @@ register("./xterm-stub-loader.mjs", import.meta.url);
 
 const { TerminalTabs } = await import("../src/ui/components/TerminalTabs.tsx");
 type TerminalTabsHandle = import("../src/ui/components/TerminalTabs.tsx").TerminalTabsHandle;
+const { terminals } = await import("@xterm/xterm");
+type StubTerminal = { dataHandler: ((data: string) => void) | null };
+const { isTerminalReply } = await import("../src/ui/components/TerminalPane.tsx");
 
 interface RecordedSocket {
   sent: string[];
@@ -69,6 +72,48 @@ afterEach(() => {
   root = null;
   host = null;
   sockets.length = 0;
+  terminals.length = 0;
+});
+
+function typeInto(index: number, data: string) {
+  const terminal = terminals[index] as StubTerminal | undefined;
+  assert.ok(terminal?.dataHandler, "terminal should be listening for input");
+  terminal.dataHandler(data);
+}
+
+function submitted(socket: RecordedSocket | undefined): boolean {
+  return Boolean(socket?.sent.some((raw) => raw.includes("\\r") || raw.includes("\r")));
+}
+
+describe("isTerminalReply", () => {
+  const replies: Array<[string, string]> = [
+    ["DA1", "\x1b[?1;2c"],
+    ["DA2", "\x1b[>0;276;0c"],
+    ["CPR", "\x1b[12;40R"],
+    ["DSR", "\x1b[0n"],
+    ["focus in", "\x1b[I"],
+    ["focus out", "\x1b[O"],
+    ["OSC 10 BEL", "\x1b]10;rgb:ffff/ffff/ffff\x07"],
+    ["OSC 11 ST", "\x1b]11;rgb:0000/0000/0000\x1b\\"],
+    ["DECRQM", "\x1b[?2004;2$y"],
+    ["batched focus and DA1", "\x1b[I\x1b[?1;2c"],
+  ];
+  for (const [name, data] of replies) {
+    it(`treats ${name} as a terminal reply`, () => {
+      assert.equal(isTerminalReply(data), true);
+    });
+  }
+
+  const typed: Array<[string, string]> = [
+    ["a letter", "l"],
+    ["enter", "\r"],
+    ["arrow up", "\x1b[A"],
+  ];
+  for (const [name, data] of typed) {
+    it(`does not treat ${name} as a terminal reply`, () => {
+      assert.equal(isTerminalReply(data), false);
+    });
+  }
 });
 
 describe("agent ask terminal", () => {
@@ -108,6 +153,98 @@ describe("agent ask terminal", () => {
     assert.equal(document.querySelectorAll('[role="tab"]').length, 2);
     assert.deepEqual(prefills(sockets[0]), []);
     assert.deepEqual(prefills(sockets[1]), [prompt]);
-    assert.equal(sockets[1]?.sent.some((raw) => raw.includes("\r")), false);
+    assert.equal(submitted(sockets[1]), false);
+  });
+
+  it("opens a new tab after the user types in the blank shell", async () => {
+    const ref = createRef<TerminalTabsHandle>();
+    await render(createElement(TerminalTabs, { ref, visible: true, agent: "claude" }));
+    typeInto(0, "l");
+    await new Promise((resolve) => setTimeout(resolve, 20));
+
+    const prompt = "jots/notes.md (line 1)\n\n> Keep the TTL short.\n\n";
+    ref.current?.prefillAgent(prompt);
+    await new Promise((resolve) => setTimeout(resolve, 40));
+    assert.equal(document.querySelectorAll('[role="tab"]').length, 2);
+    assert.deepEqual(prefills(sockets[0]), []);
+    assert.deepEqual(prefills(sockets[1]), [prompt]);
+    assert.equal(submitted(sockets[1]), false);
+  });
+
+  it("still reuses the blank tab after a terminal reply", async () => {
+    const ref = createRef<TerminalTabsHandle>();
+    await render(createElement(TerminalTabs, { ref, visible: true, agent: "claude" }));
+    typeInto(0, "\x1b[?1;2c");
+    typeInto(0, "\x1b[I");
+    await new Promise((resolve) => setTimeout(resolve, 20));
+
+    const prompt = "jots/notes.md (line 1)\n\n> Keep the TTL short.\n\n";
+    ref.current?.prefillAgent(prompt);
+    await new Promise((resolve) => setTimeout(resolve, 40));
+    assert.equal(document.querySelectorAll('[role="tab"]').length, 1);
+    assert.deepEqual(prefills(sockets[0]), [prompt]);
+    assert.equal(submitted(sockets[0]), false);
+  });
+
+  it("reuses the tab again after Restart shell", async () => {
+    const ref = createRef<TerminalTabsHandle>();
+    await render(createElement(TerminalTabs, { ref, visible: true, agent: "claude" }));
+    const first = "jots/notes.md (line 1)\n\n> Keep the TTL short.\n\n";
+    ref.current?.prefillAgent(first);
+    await new Promise((resolve) => setTimeout(resolve, 40));
+    sockets[0]?.deliver({ type: "title", data: "claude" });
+    await new Promise((resolve) => setTimeout(resolve, 20));
+
+    const restart = document.querySelector('[aria-label="Restart shell"]') as HTMLButtonElement | null;
+    assert.ok(restart);
+    restart.click();
+    await new Promise((resolve) => setTimeout(resolve, 40));
+
+    const second = "jots/notes.md (line 2)\n\n> Another passage.\n\n";
+    ref.current?.prefillAgent(second);
+    await new Promise((resolve) => setTimeout(resolve, 40));
+    assert.equal(document.querySelectorAll('[role="tab"]').length, 1);
+    assert.deepEqual(prefills(sockets.at(-1)), [second]);
+    assert.equal(submitted(sockets.at(-1)), false);
+  });
+
+  it("does not reuse a restarted Snip tab", async () => {
+    const ref = createRef<TerminalTabsHandle>();
+    await render(createElement(TerminalTabs, { ref, visible: true, agent: "claude" }));
+    ref.current?.runSnipCommand("/hexle-snip run-1");
+    await new Promise((resolve) => setTimeout(resolve, 40));
+    const snipSocket = sockets.at(-1);
+    const restart = document.querySelector('[aria-label="Restart shell"]') as HTMLButtonElement | null;
+    assert.ok(restart);
+    restart.click();
+    await new Promise((resolve) => setTimeout(resolve, 40));
+
+    const prompt = "jots/notes.md (line 1)\n\n> Keep the TTL short.\n\n";
+    ref.current?.prefillAgent(prompt);
+    await new Promise((resolve) => setTimeout(resolve, 40));
+    assert.equal(document.querySelectorAll('[role="tab"]').length, 3);
+    assert.deepEqual(prefills(snipSocket), []);
+    assert.deepEqual(prefills(sockets.at(-1)), [prompt]);
+  });
+
+  it("does not reuse a restarted plan worktree tab", async () => {
+    const ref = createRef<TerminalTabsHandle>();
+    await render(createElement(TerminalTabs, { ref, visible: true, agent: "claude" }));
+    ref.current?.runInFolder("/tmp/plan-worktree", "cache-ttl", "/hexle-apply cache-ttl");
+    await new Promise((resolve) => setTimeout(resolve, 40));
+    const planSocket = sockets.at(-1);
+    const restart = document.querySelector('[aria-label="Restart shell"]') as HTMLButtonElement | null;
+    assert.ok(restart);
+    restart.click();
+    await new Promise((resolve) => setTimeout(resolve, 40));
+
+    const prompt = "jots/notes.md (line 1)\n\n> Keep the TTL short.\n\n";
+    ref.current?.prefillAgent(prompt);
+    await new Promise((resolve) => setTimeout(resolve, 40));
+    assert.equal(document.querySelectorAll('[role="tab"]').length, 3);
+    assert.deepEqual(prefills(planSocket), []);
+    assert.deepEqual(prefills(sockets.at(-1)), [prompt]);
   });
 });
+
+
