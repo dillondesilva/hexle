@@ -31,12 +31,16 @@ import {
 import { createSaveChain } from "@/lib/saveChain";
 import {
   adoptKeptConflict,
+  claimTabId,
   clearKeptConflict,
   clearKeptConflictsForSlug,
   getTabId,
+  isTabAlive,
   keptConflictIsStale,
   listRestorableKeptConflicts,
   pickKeptConflict,
+  releaseTab,
+  touchTab,
   writeKeptConflict,
 } from "@/lib/keptConflict";
 import { isMacPlatform, modShortcut } from "@shared/shortcutHint";
@@ -207,8 +211,8 @@ export function App() {
           await loadJot(saved.slug);
           return;
         }
-        // Declining must not leave the stash for a later jot with the same slug
-        clearKeptConflict(slug, kept.tabId);
+        // Declining must not leave any stash for a later jot with the same slug
+        clearKeptConflictsForSlug(slug);
       }
       throw err;
     }
@@ -229,7 +233,7 @@ export function App() {
     writeUnsavedDraft(null);
     if (restoreKept && kept) {
       const adopted = kept.tabId === getTabId() ? kept : adoptKeptConflict(kept);
-      forceOverwriteRef.current = true;
+      forceOverwriteRef.current = false;
       conflictHoldRef.current = true;
       setSaveError("This jot changed in another tab or on disk.");
       writePendingJotSave({
@@ -244,7 +248,9 @@ export function App() {
     syncJotUrl(doc.slug);
     if (restoreKept && kept) {
       conflictPromptRef.current = true;
-      const remaining = listRestorableKeptConflicts(doc.slug, doc).length;
+      const remaining = listRestorableKeptConflicts(doc.slug, doc).filter(
+        (draft) => draft.tabId === getTabId() || !isTabAlive(draft.tabId)
+      ).length;
       const stale = keptConflictIsStale(kept, doc);
       const loadLatest = window.confirm(
         (stale
@@ -263,7 +269,7 @@ export function App() {
         setBody(doc.body);
         setIsDirty(false);
         setSaveError(null);
-        if (listRestorableKeptConflicts(doc.slug, doc).length > 0) await loadJot(doc.slug);
+        if (pickKeptConflict(doc.slug, doc)) await loadJot(doc.slug);
       }
     }
   }, [syncJotUrl]);
@@ -295,7 +301,12 @@ export function App() {
       const slug = view.slug;
       // Kept-after-conflict edits stay off disk until the user explicitly saves
       if (conflictHoldRef.current) {
-        writeKeptConflict({ slug, title, body, updatedAt: lastSavedAtRef.current ?? undefined });
+        writeKeptConflict({
+          slug,
+          title,
+          body,
+          updatedAt: lastSavedAtRef.current ?? undefined,
+        });
         writePendingJotSave({
           slug,
           title,
@@ -340,9 +351,20 @@ export function App() {
             await loadJot(slug);
             return true;
           }
-          forceOverwriteRef.current = true;
+          if (err.jot) {
+            lastSavedAtRef.current = err.jot.updatedAt;
+            lastSavedTitleRef.current = err.jot.title;
+            lastSavedBodyRef.current = err.jot.body;
+            setLastSavedAt(err.jot.updatedAt);
+          }
+          forceOverwriteRef.current = false;
           conflictHoldRef.current = true;
-          writeKeptConflict({ slug, title, body, updatedAt: lastSavedAtRef.current ?? undefined });
+          writeKeptConflict({
+            slug,
+            title,
+            body,
+            updatedAt: err.jot?.updatedAt ?? lastSavedAtRef.current ?? undefined,
+          });
           return false;
         }
         setSaveError(err instanceof Error ? err.message : "Failed to save jot.");
@@ -394,6 +416,7 @@ export function App() {
     let cancelled = false;
     async function boot() {
       try {
+        await claimTabId();
         const [cfg, list, diags] = await Promise.all([
           jotApi.getConfig(),
           jotApi.listJots(),
@@ -497,7 +520,6 @@ export function App() {
           expectedUpdatedAt: slug ? lastSavedAtRef.current ?? undefined : undefined,
           expectedTitle: slug ? lastSavedTitleRef.current : undefined,
           expectedBody: slug ? lastSavedBodyRef.current : undefined,
-          force: options?.explicit && forceOverwriteRef.current ? true : undefined,
         });
         forceOverwriteRef.current = false;
         conflictHoldRef.current = false;
@@ -510,13 +532,7 @@ export function App() {
         setLastSavedAt(saved.updatedAt);
         writeUnsavedDraft(null);
         writePendingJotSave(null);
-        if (options?.explicit) {
-          clearKeptConflict(saved.slug);
-          if (listRestorableKeptConflicts(saved.slug, saved).length > 0) {
-            await loadJot(saved.slug);
-            return saved.slug;
-          }
-        }
+        if (options?.explicit) clearKeptConflict(saved.slug);
         syncJotUrl(saved.slug);
         // Keep the editor's own text: the server's copy is trimmed, and adopting it
         // would undo trailing spaces or newlines. Stay dirty if typing continued.
@@ -540,14 +556,20 @@ export function App() {
               await loadJot(slug);
             } else {
               // Keep this tab's edits; autosave stays paused until the user saves
-              forceOverwriteRef.current = true;
+              if (err.jot) {
+                lastSavedAtRef.current = err.jot.updatedAt;
+                lastSavedTitleRef.current = err.jot.title;
+                lastSavedBodyRef.current = err.jot.body;
+                setLastSavedAt(err.jot.updatedAt);
+              }
+              forceOverwriteRef.current = false;
               conflictHoldRef.current = true;
               if (slug) {
                 writeKeptConflict({
                   slug,
                   title: draftRef.current.title,
                   body: draftRef.current.body,
-                  updatedAt: lastSavedAtRef.current ?? undefined,
+                  updatedAt: err.jot?.updatedAt ?? lastSavedAtRef.current ?? undefined,
                 });
               }
             }
@@ -665,6 +687,7 @@ export function App() {
       }
     };
     const onPageHide = () => {
+      releaseTab();
       persistPending();
       if (unloadFlushedRef.current) return;
       unloadFlushedRef.current = true;
@@ -682,6 +705,7 @@ export function App() {
     };
     const onPageShow = () => {
       unloadFlushedRef.current = false;
+      touchTab();
     };
     const onVisibility = () => {
       if (document.visibilityState !== "hidden") return;
@@ -700,6 +724,15 @@ export function App() {
       window.removeEventListener("pagehide", onPageHide);
       window.removeEventListener("pageshow", onPageShow);
       document.removeEventListener("visibilitychange", onVisibility);
+    };
+  }, []);
+
+  useEffect(() => {
+    touchTab();
+    const timer = window.setInterval(() => touchTab(), 1500);
+    return () => {
+      window.clearInterval(timer);
+      releaseTab();
     };
   }, []);
 
@@ -1111,6 +1144,7 @@ export function App() {
       if (mod && e.key.toLowerCase() === "s" && stateRef.current.view.kind === "jot") {
         e.preventDefault();
         conflictHoldRef.current = false;
+        conflictPromptRef.current = false;
         void handleSave({ explicit: true });
       }
     };

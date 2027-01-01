@@ -8,9 +8,11 @@ import {
   keptConflictIsStale,
   listKeptConflicts,
   listRestorableKeptConflicts,
+  isTabAlive,
   pickKeptConflict,
   readKeptConflict,
   shouldRestoreKeptConflict,
+  touchTab,
   writeKeptConflict,
 } from "../src/ui/lib/keptConflict.ts";
 import { shouldRestorePendingJot } from "../src/ui/lib/sessionDraft.ts";
@@ -144,6 +146,19 @@ describe("kept-conflict adoption", () => {
     };
     assert.equal(keptConflictIsStale(kept, doc), true);
     assert.equal(keptConflictIsStale({ ...kept, updatedAt: "t2" }, doc), false);
+  });
+
+  it("does not pick a stash whose owner tab is still alive", () => {
+    writeKeptConflict({ slug: "notes", tabId: "tab-b", title: "Notes", body: "from B", updatedAt: "t2" });
+    touchTab("tab-b", 1_000);
+    assert.equal(isTabAlive("tab-b", 1_500), true);
+    assert.equal(pickKeptConflict("notes", doc, "tab-c", 1_500), null);
+  });
+
+  it("picks a stash after its owner heartbeat expires", () => {
+    writeKeptConflict({ slug: "notes", tabId: "tab-b", title: "Notes", body: "from B", updatedAt: "t2" });
+    touchTab("tab-b", 1_000);
+    assert.equal(pickKeptConflict("notes", doc, "tab-c", 6_000)?.body, "from B");
   });
 
   it("lists every differing stash so a second closed tab is not dropped", () => {

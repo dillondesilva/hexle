@@ -1,5 +1,8 @@
 const STORAGE_KEY = "hexle.keptConflict.v2";
 const TAB_KEY = "hexle.tabId";
+const ALIVE_KEY = "hexle.tabAlive.v1";
+const ALIVE_MS = 4000;
+const CHANNEL = "hexle-tab";
 
 export interface KeptConflictDraft {
   slug: string;
@@ -48,6 +51,46 @@ function stashKey(slug: string, tabId: string): string {
   return `${slug}::${tabId}`;
 }
 
+function readAlive(): Record<string, number> {
+  try {
+    const raw = localStorage.getItem(ALIVE_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw) as Record<string, number>;
+    return parsed && typeof parsed === "object" ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
+function writeAlive(all: Record<string, number>): void {
+  try {
+    if (Object.keys(all).length === 0) localStorage.removeItem(ALIVE_KEY);
+    else localStorage.setItem(ALIVE_KEY, JSON.stringify(all));
+  } catch {
+    // Private mode can block storage
+  }
+}
+
+/** Mark this tab as open so another tab does not adopt its stash. */
+export function touchTab(tabId = getTabId(), now = Date.now()): void {
+  const all = readAlive();
+  all[tabId] = now;
+  writeAlive(all);
+}
+
+/** Drop the heartbeat when this tab closes, so its stash can be adopted. */
+export function releaseTab(tabId = getTabId()): void {
+  const all = readAlive();
+  delete all[tabId];
+  writeAlive(all);
+}
+
+/** A tab is alive while its heartbeat is recent. Missing means it is gone. */
+export function isTabAlive(tabId: string, now = Date.now(), alive = readAlive()): boolean {
+  const seen = alive[tabId];
+  return typeof seen === "number" && now - seen < ALIVE_MS;
+}
+
 /** Stable for this tab across reloads; a new tab gets a new id. */
 export function getTabId(): string {
   try {
@@ -59,6 +102,56 @@ export function getTabId(): string {
   } catch {
     return "tab";
   }
+}
+
+/**
+ * Duplicate Tab copies sessionStorage, so two live tabs can share an id.
+ * If another open tab already answers for this id, take a new one.
+ */
+export async function claimTabId(): Promise<string> {
+  const current = getTabId();
+  if (typeof BroadcastChannel === "undefined") {
+    touchTab(current);
+    return current;
+  }
+  const taken = await new Promise<boolean>((resolve) => {
+    const channel = new BroadcastChannel(CHANNEL);
+    const timer = window.setTimeout(() => {
+      channel.close();
+      resolve(false);
+    }, 80);
+    channel.onmessage = (event: MessageEvent<{ type?: string; tabId?: string }>) => {
+      if (event.data?.type === "here" && event.data.tabId === current) {
+        window.clearTimeout(timer);
+        channel.close();
+        resolve(true);
+      }
+    };
+    channel.postMessage({ type: "who", tabId: current });
+  });
+  if (taken) {
+    const next = crypto.randomUUID();
+    sessionStorage.setItem(TAB_KEY, next);
+    touchTab(next);
+    listenForTabClaims(next);
+    return next;
+  }
+  touchTab(current);
+  listenForTabClaims(current);
+  return current;
+}
+
+let listening = false;
+
+function listenForTabClaims(tabId: string): void {
+  if (listening || typeof BroadcastChannel === "undefined") return;
+  listening = true;
+  const channel = new BroadcastChannel(CHANNEL);
+  channel.onmessage = (event: MessageEvent<{ type?: string; tabId?: string }>) => {
+    if (event.data?.type === "who" && event.data.tabId === tabId) {
+      channel.postMessage({ type: "here", tabId });
+    }
+  };
 }
 
 export function listKeptConflicts(slug: string): KeptConflictDraft[] {
@@ -150,15 +243,22 @@ export function listRestorableKeptConflicts(
   return listKeptConflicts(slug).filter((draft) => shouldRestoreKeptConflict(draft, doc));
 }
 
-/** Prefer this tab's stash; otherwise the newest stash for the jot. */
+/**
+ * Prefer this tab's stash. Otherwise take the newest stash whose owner tab is gone.
+ * A live tab keeps its own kept edits.
+ */
 export function pickKeptConflict(
   slug: string,
   doc: { slug: string; title: string; body: string },
-  tabId = getTabId()
+  tabId = getTabId(),
+  now = Date.now()
 ): KeptConflictDraft | null {
   const own = readAll()[stashKey(slug, tabId)];
   if (shouldRestoreKeptConflict(isDraft(own) ? own : null, doc)) return own;
-  return listRestorableKeptConflicts(slug, doc)[0] ?? null;
+  return (
+    listRestorableKeptConflicts(slug, doc).find((draft) => draft.tabId === tabId || !isTabAlive(draft.tabId, now)) ??
+    null
+  );
 }
 
 /**
