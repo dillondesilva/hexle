@@ -32,7 +32,7 @@ import type { AgentStatus, JotSummary, PlanSummary } from "@shared/types";
 import { PlanStatusPill } from "@/components/LeftSidebar";
 import { MarkdownEditor, type EditorSelectionRange, type MarkdownEditorHandle } from "@/components/MarkdownEditor";
 import { SelectionChat, type OpenComment, type SelectionAnchor } from "@/components/SelectionChat";
-import { findSelectionInBody } from "@shared/selectionMatch";
+import { findSelectionInBody, hintFromSurroundingText } from "@shared/selectionMatch";
 import type { VimMode } from "@/components/vimMode";
 import { cn } from "@/lib/utils";
 import { EquationPopover } from "@/components/EquationPopover";
@@ -316,15 +316,29 @@ export const JotEditor = forwardRef<JotEditorHandle, JotEditorProps>(function Jo
       return;
     }
     const sel = window.getSelection();
-    if (!sel || sel.isCollapsed || !previewRef.current?.contains(sel.anchorNode)) return;
+    const preview = previewRef.current;
+    if (!sel || sel.isCollapsed || !preview?.contains(sel.anchorNode)) return;
     const text = sel.toString();
     if (!text.trim()) return;
-    previewRangeRef.current = sel.getRangeAt(0).cloneRange();
-    const mapped = findSelectionInBody(body, text);
+    const range = sel.getRangeAt(0);
+    previewRangeRef.current = range.cloneRange();
+    // Carry the occurrence and nearby preview text so a repeated phrase maps
+    // to the highlight the writer actually selected.
+    const beforeRange = range.cloneRange();
+    beforeRange.selectNodeContents(preview);
+    beforeRange.setEnd(range.startContainer, range.startOffset);
+    const afterRange = range.cloneRange();
+    afterRange.selectNodeContents(preview);
+    afterRange.setStart(range.endContainer, range.endOffset);
+    const mapped = findSelectionInBody(
+      body,
+      text,
+      hintFromSurroundingText(beforeRange.toString(), afterRange.toString(), text)
+    );
     setComment({
       from: mapped?.from ?? -1,
       to: mapped?.to ?? -1,
-      text,
+      text: mapped ? body.slice(mapped.from, mapped.to) : text,
     });
   }, [body, liveSelection, mode]);
 
@@ -352,12 +366,12 @@ export const JotEditor = forwardRef<JotEditorHandle, JotEditorProps>(function Jo
         }
         editorRef.current?.replaceRange(mapped.from, mapped.to, suggestion);
       } else {
-        const found =
-          comment.from >= 0 && body.slice(comment.from, comment.to) === comment.text
-            ? { from: comment.from, to: comment.to }
-            : findSelectionInBody(body, comment.text);
-        if (!found) return "Couldn't match this passage in the jot.";
-        onBodyChange(`${body.slice(0, found.from)}${suggestion}${body.slice(found.to)}`);
+        // Reading view keeps the mapped offsets. Searching the jot again could
+        // rewrite a different copy of the same phrase.
+        if (comment.from < 0 || body.slice(comment.from, comment.to) !== comment.text) {
+          return "Couldn't match this passage in the jot.";
+        }
+        onBodyChange(`${body.slice(0, comment.from)}${suggestion}${body.slice(comment.to)}`);
         setMode("write");
       }
       setComment(null);
@@ -796,8 +810,7 @@ export const JotEditor = forwardRef<JotEditorHandle, JotEditorProps>(function Jo
                   const mapped = editorRef.current?.getCommentRange();
                   return Boolean(mapped && body.slice(mapped.from, mapped.to) === comment.text);
                 })()
-              : (comment.from >= 0 && body.slice(comment.from, comment.to) === comment.text) ||
-                Boolean(findSelectionInBody(body, comment.text)))
+              : comment.from >= 0 && body.slice(comment.from, comment.to) === comment.text)
         )}
         onAsk={openCommentFromSelection}
         onClose={() => {

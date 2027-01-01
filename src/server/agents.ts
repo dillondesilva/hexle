@@ -222,24 +222,16 @@ async function runOpenCode(options: {
   if (options.model) args.push("--model", options.model);
 
   const env = agentEnv();
-  // Deny every tool, including reads and MCP, so a comment request cannot act on the workspace.
+  // V1 (`opencode-ai`) rejects a V2 `permissions` list, so deny with the V1 keys
+  // both CLIs still read. V2 policies hard-deny tools, MCP and skills if present.
   env.OPENCODE_CONFIG_CONTENT = JSON.stringify({
     tools: { "*": false },
-    permission: {
-      "*": "deny",
-      edit: "deny",
-      bash: "deny",
-      shell: "deny",
-      read: "deny",
-      grep: "deny",
-      glob: "deny",
-      list: "deny",
-      webfetch: "deny",
-      websearch: "deny",
-      task: "deny",
-      subagent: "deny",
-    },
-    permissions: [{ action: "*", resource: "*", effect: "deny" }],
+    permission: { "*": "deny" },
+    policies: [
+      { action: "tool.use", resource: "*", effect: "deny" },
+      { action: "mcp.use", resource: "*", effect: "deny" },
+      { action: "skill.use", resource: "*", effect: "deny" },
+    ],
   });
 
   const parts = new Map<string, string>();
