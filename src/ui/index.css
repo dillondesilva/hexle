@@ -101,6 +101,63 @@
   opacity: 1;
 }
 
+/* Keep a wide table from stretching the page; the table itself scrolls. */
+.jot-cm,
+.jot-cm .cm-editor,
+.jot-cm .cm-scroller,
+.jot-cm .cm-content {
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* Editor: markdown tables drawn while the cursor is outside them */
+.jot-cm .cm-jot-table-gap {
+  padding: 0.75rem 0 1rem;
+  max-width: 100%;
+}
+.jot-cm .cm-jot-table-scroll {
+  overflow-x: auto;
+  max-width: 100%;
+}
+.jot-cm .cm-jot-table {
+  width: max-content;
+  min-width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875em;
+  line-height: 1.7;
+  color: #262a55;
+  cursor: text;
+}
+.jot-cm .cm-jot-table th,
+.jot-cm .cm-jot-table td {
+  padding: 0.5rem 0.6rem;
+  vertical-align: baseline;
+  text-align: left;
+}
+.jot-cm .cm-jot-table thead {
+  border-bottom: 1px solid #cfd1e2;
+}
+.jot-cm .cm-jot-table th {
+  font-weight: 600;
+  color: #0d0f24;
+}
+.jot-cm .cm-jot-table tbody tr {
+  border-bottom: 1px solid #e4e5f0;
+}
+.jot-cm .cm-jot-table code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.9em;
+  background: #f1f2f8;
+  border-radius: 3px;
+  padding: 0.1rem 0.3rem;
+}
+.jot-cm .cm-jot-table-link {
+  color: #571e9c;
+}
+.jot-cm .cm-jot-table:hover {
+  box-shadow: 0 0 0 1px #e4e5f0;
+}
+
 /* Editor: live equation previews */
 .jot-cm .cm-jot-math-gap {
   padding: 0.25rem 0 0.75rem;

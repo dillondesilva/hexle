@@ -15,6 +15,7 @@ import { autocompletion, completionKeymap, type CompletionContext, type Completi
 import { tags } from "@lezer/highlight";
 import type { JotSummary } from "@shared/types";
 import { mathPreview } from "./mathPreview";
+import { tablePreview } from "./tablePreview";
 import { markdownFormatKeymap } from "./markdownFormat";
 import { setSnipConfig, snipField } from "./snipPreview";
 import { trailingLine } from "./trailingLine";
@@ -316,6 +317,7 @@ export const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorPro
           keymap.of([...completionKeymap, ...defaultKeymap, ...historyKeymap, indentWithTab]),
           mathPreview,
           commentRangeField,
+          tablePreview,
           previewField({ resolveImage, onEditDiagram: (n) => latest.current.onEditDiagram(n), version: imageVersion }),
           snipField({
             overlays: snip.overlays,

@@ -17,7 +17,7 @@ The writing is the product. Highlight a passage to open a small comment thread w
 | `src/server/` | Express API and WebSocket server: REST routes (`index.ts`), PTY terminals (`pty.ts`), agent detection (`agents.ts`), file watcher (`watcher.ts`) |
 | `src/desktop/` | Electron main process: start screen, recent projects, one window (and server) per project |
 | `src/shared/` | Types and pure helpers used by both server and UI. No Node or DOM APIs |
-| `src/ui/` | React + Vite studio. CodeMirror 6 editor in `components/MarkdownEditor.tsx`, highlight-to-chat in `components/SelectionChat.tsx`, API client in `lib/api.ts` |
+| `src/ui/` | React + Vite studio. CodeMirror 6 editor in `components/MarkdownEditor.tsx` (live image, equation, table and snip previews), highlight-to-chat in `components/SelectionChat.tsx`, API client in `lib/api.ts` |
 | `jots/` | Hexle's own jots: a sample jot and diagram. Dogfood these |
 | `.claude/skills/hexle-attach/` | A copy of the skill Hexle installs into projects (see "Skills" below) |
 | `docs/screenshots/` | Images used by the README |
