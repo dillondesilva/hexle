@@ -38,6 +38,9 @@ function readJsonConfig(filePath: string): Partial<JotConfig> {
     for (const key of ["opencodeModel", "cursorModel"] as const) {
       if (typeof parsed[key] === "string") result[key] = (parsed[key] as string).trim();
     }
+    if (typeof parsed.vimMode === "boolean") {
+      result.vimMode = parsed.vimMode;
+    }
     return result;
   } catch {
     return {};
@@ -66,6 +69,9 @@ export function writeSystemConfig(patch: Partial<JotConfig>): Partial<JotConfig>
   if (patch.agent !== undefined) {
     next.agent = patch.agent;
   }
+  if (patch.vimMode !== undefined) {
+    next.vimMode = patch.vimMode;
+  }
   for (const key of ["opencodeModel", "cursorModel"] as const) {
     const value = patch[key];
     if (value === undefined) continue;
@@ -91,6 +97,9 @@ export function writeProjectConfig(configPath: string, patch: Partial<JotConfig>
   }
   if (patch.agent !== undefined) {
     next.agent = patch.agent;
+  }
+  if (patch.vimMode !== undefined) {
+    next.vimMode = patch.vimMode;
   }
   for (const key of ["opencodeModel", "cursorModel"] as const) {
     const value = patch[key];
@@ -119,6 +128,7 @@ export function resolveEffectiveConfig(projectConfigPath: string): {
       agent: project.agent ?? system.agent ?? "auto",
       opencodeModel: project.opencodeModel || system.opencodeModel || "",
       cursorModel: project.cursorModel || system.cursorModel || "",
+      vimMode: project.vimMode ?? system.vimMode ?? false,
     },
     system,
     project,

@@ -31,6 +31,8 @@ import { linkifyJotLinks, resolveJotLink } from "@shared/links";
 import type { JotSummary, PlanSummary } from "@shared/types";
 import { PlanStatusPill } from "@/components/LeftSidebar";
 import { MarkdownEditor, type MarkdownEditorHandle } from "@/components/MarkdownEditor";
+import type { VimMode } from "@/components/vimMode";
+import { cn } from "@/lib/utils";
 import { EquationPopover } from "@/components/EquationPopover";
 import { JotHistory } from "@/components/JotHistory";
 import { VisibilityButton } from "@/components/VisibilityButton";
@@ -72,6 +74,8 @@ interface JotEditorProps {
   onVisibilityChange?: () => void;
   /** Run controls and results for language-tagged fences. */
   snip: SnipEditorConfig;
+  /** Simulated vim keys in the body editor. */
+  vim?: boolean;
 }
 
 export interface JotEditorHandle {
@@ -126,6 +130,7 @@ export const JotEditor = forwardRef<JotEditorHandle, JotEditorProps>(function Jo
   onOpenJot,
   onVisibilityChange,
   snip,
+  vim = false,
 }, ref) {
   const [mode, setMode] = useState<"write" | "preview">("write");
   const [uploadingImage, setUploadingImage] = useState(false);
@@ -139,6 +144,7 @@ export const JotEditor = forwardRef<JotEditorHandle, JotEditorProps>(function Jo
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const wordCount = useMemo(() => countJotWords(body), [body]);
+  const [vimMode, setVimMode] = useState<VimMode | null>(null);
 
   const outgoing = useMemo(() => {
     const seen = new Set<string>();
@@ -444,6 +450,8 @@ export const JotEditor = forwardRef<JotEditorHandle, JotEditorProps>(function Jo
                 onEditDiagram={handleEditDiagram}
                 onImageFile={(file) => void uploadImageFile(file)}
                 snip={snip}
+                vim={vim}
+                onVimModeChange={setVimMode}
               />
             ) : body.trim() ? (
               <article className="jot-markdown prose prose-ink max-w-none prose-h1:text-[2rem] prose-h1:font-bold prose-h1:mb-6 prose-h2:text-xl prose-h2:mt-8 prose-h3:text-lg prose-headings:tracking-tight prose-code:rounded prose-code:bg-ink-100 prose-code:px-1 prose-code:py-0.5 prose-code:font-mono prose-code:text-[14px] prose-code:before:content-none prose-code:after:content-none">
@@ -600,6 +608,16 @@ export const JotEditor = forwardRef<JotEditorHandle, JotEditorProps>(function Jo
           {wordCount} {wordCount === 1 ? "word" : "words"}
         </span>
         {status && <span>· {status}</span>}
+        {vimMode && mode === "write" && (
+          <span
+            className={cn(
+              "font-mono font-medium uppercase tracking-wide",
+              vimMode === "normal" ? "text-ink-500" : "text-hexle-600"
+            )}
+          >
+            · {vimMode}
+          </span>
+        )}
         {!slug && (
           <button
             type="button"

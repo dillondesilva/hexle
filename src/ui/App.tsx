@@ -955,6 +955,7 @@ export function App() {
                   if (plan) openPlan(plan);
                 }}
                 snip={snipConfig}
+                vim={config?.effective.vimMode ?? false}
               />
             ) : (
               <PlanEditor
