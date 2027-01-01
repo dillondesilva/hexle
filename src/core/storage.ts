@@ -18,6 +18,16 @@ import type {
 import type { ProjectPaths } from "./project.js";
 import { writeFileAtomic } from "./safeWrite.js";
 
+/** Thrown when a save would overwrite a jot that changed since the editor loaded it. */
+export class JotConflictError extends Error {
+  readonly jot: JotDocument;
+  constructor(jot: JotDocument) {
+    super("This jot changed in another tab or on disk.");
+    this.name = "JotConflictError";
+    this.jot = jot;
+  }
+}
+
 const SLUG_REGEX = /^[a-z0-9][a-z0-9-_]{0,79}$/;
 const SAFE_FILENAME_REGEX = /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,119}$/;
 const ALLOWED_IMAGE_MIME: Record<string, string> = {
@@ -319,6 +329,17 @@ export class JotStorage {
     }
 
     const existing = this.readJot(slug);
+    const versionMismatch = Boolean(
+      existing && payload.expectedUpdatedAt && existing.updatedAt !== payload.expectedUpdatedAt
+    );
+    const contentMismatch = Boolean(
+      existing &&
+        ((payload.expectedTitle !== undefined && existing.title !== payload.expectedTitle.trim()) ||
+          (payload.expectedBody !== undefined && existing.body.trimEnd() !== payload.expectedBody.trimEnd()))
+    );
+    if (existing && payload.slug && !payload.force && (versionMismatch || contentMismatch)) {
+      throw new JotConflictError(existing);
+    }
     // New jots are private; an existing jot keeps its visibility (change it with setVisibility)
     const visibility: JotVisibility = existing?.visibility ?? "private";
     const extras = existing ? this.readFrontmatterExtras(slug) : { plans: [], extra: [] };

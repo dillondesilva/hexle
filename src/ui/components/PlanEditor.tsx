@@ -19,8 +19,11 @@ import {
 } from "lucide-react";
 import type { PlanArtifact, PlanSummary, ValidationResult } from "@shared/types";
 import { jotApi } from "@/lib/api";
+import { isMacPlatform, modShortcut } from "@shared/shortcutHint";
 import { cn } from "@/lib/utils";
 import { PlanStatusPill } from "@/components/LeftSidebar";
+
+const VIEW_SHORTCUT = modShortcut("E", { mac: isMacPlatform(navigator.platform, navigator.userAgent) });
 
 interface PlanEditorProps {
   /** A change (plan) or a main spec. */
@@ -287,7 +290,7 @@ export function PlanEditor({
               type="button"
               className={iconBtn}
               onClick={() => setMode(mode === "write" ? "preview" : "write")}
-              title={mode === "write" ? "Reading view (⌘E)" : "Editing view (⌘E)"}
+              title={mode === "write" ? `Reading view (${VIEW_SHORTCUT})` : `Editing view (${VIEW_SHORTCUT})`}
               aria-label="Toggle reading view"
             >
               {mode === "write" ? <BookOpen className="h-4 w-4" /> : <PenLine className="h-4 w-4" />}

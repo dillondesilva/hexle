@@ -19,9 +19,9 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
+import { isMacPlatform, modShortcut } from "@shared/shortcutHint";
 
-const IS_MAC = /mac|iphone|ipad/i.test(navigator.platform || navigator.userAgent);
-const SAVE_KEY = IS_MAC ? "⌘S" : "Ctrl+S";
+const SAVE_KEY = modShortcut("S", { mac: isMacPlatform(navigator.platform, navigator.userAgent) });
 
 interface OnboardingDialogProps {
   open: boolean;

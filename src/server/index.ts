@@ -13,7 +13,7 @@ import {
   writeProjectConfig,
   writeSystemConfig,
 } from "../core/config.js";
-import { JotStorage, resolveSafeChild } from "../core/storage.js";
+import { JotConflictError, JotStorage, resolveSafeChild } from "../core/storage.js";
 import { cancelSnipRun, createSnipRun, readSnipRun } from "../core/snips.js";
 import { refreshJotSkillsIfStale, writeJotAttachSkill } from "../core/skill.js";
 import type { StartSnipPayload } from "../shared/snips.js";
@@ -363,6 +363,10 @@ export async function startJotServer(options: JotServerOptions): Promise<Running
       if (saved.visibility === "public") syncVisibility(paths);
       res.json({ jot: saved });
     } catch (err) {
+      if (err instanceof JotConflictError) {
+        res.status(409).json({ error: err.message, jot: err.jot });
+        return;
+      }
       res.status(400).json({ error: err instanceof Error ? err.message : "Failed to save jot." });
     }
   });

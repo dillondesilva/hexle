@@ -18,9 +18,32 @@ import {
 import { extractReferencedDiagrams } from "@shared/wordCount";
 import { resolveJotLink } from "@shared/links";
 import { isRunnableLanguage, parseFences, snipKey } from "@shared/snips";
-import { jotApi } from "@/lib/api";
+import { jotApi, JotSaveConflictError } from "@/lib/api";
 import { agentCliInstalled, type SnipFenceRef, type SnipOverlay } from "@/components/snipUi";
-import { useDragResize, useLayoutState } from "@/lib/layout";
+import { isNarrowViewport, useDragResize, useLayoutState } from "@/lib/layout";
+import {
+  readPendingJotSave,
+  readUnsavedDraft,
+  shouldRestorePendingJot,
+  writePendingJotSave,
+  writeUnsavedDraft,
+} from "@/lib/sessionDraft";
+import { createSaveChain } from "@/lib/saveChain";
+import {
+  adoptKeptConflict,
+  claimTabId,
+  clearKeptConflict,
+  clearKeptConflictsForSlug,
+  getTabId,
+  isTabAlive,
+  keptConflictIsStale,
+  listRestorableKeptConflicts,
+  pickKeptConflict,
+  releaseTab,
+  touchTab,
+  writeKeptConflict,
+} from "@/lib/keptConflict";
+import { isMacPlatform, modShortcut } from "@shared/shortcutHint";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -49,7 +72,9 @@ function slugifyPlanName(input: string): string {
     .slice(0, 60);
 }
 
-const IS_MAC = /mac|iphone|ipad/i.test(navigator.platform || navigator.userAgent);
+const IS_MAC = isMacPlatform(navigator.platform, navigator.userAgent);
+const SIDEBAR_SHORTCUT = modShortcut("\\", { mac: IS_MAC });
+const TERMINAL_SHORTCUT = modShortcut("\\", { mac: IS_MAC, shift: true });
 
 export function App() {
   const [config, setConfig] = useState<JotConfigResponse | null>(null);
@@ -89,7 +114,7 @@ export function App() {
   const [onboardingOpen, setOnboardingOpen] = useState(false);
   const [commentHint, setCommentHint] = useState<string | null>(null);
 
-  const { layout, update, toggle, resize } = useLayoutState();
+  const { layout, update, toggle, resize, viewportWidth } = useLayoutState();
   const terminalRef = useRef<TerminalTabsHandle | null>(null);
   /** Terminals start the first time the Terminal tab is shown, then keep running. */
   const [terminalsStarted, setTerminalsStarted] = useState(false);
@@ -108,6 +133,22 @@ export function App() {
   stateRef.current = { view, isDirty };
   const draftRef = useRef({ title, body });
   draftRef.current = { title, body };
+  const slugRef = useRef(activeSlug);
+  slugRef.current = activeSlug;
+  const lastSavedAtRef = useRef(lastSavedAt);
+  lastSavedAtRef.current = lastSavedAt;
+  const lastSavedTitleRef = useRef(title);
+  const lastSavedBodyRef = useRef(body);
+  const dirtyRef = useRef(isDirty);
+  dirtyRef.current = isDirty;
+  /** Serializes saves so a second Ctrl+S waits for the first create to finish. */
+  const enqueueSaveRef = useRef(createSaveChain());
+  const handleSaveRef = useRef<() => Promise<string | null>>(async () => null);
+  const unloadFlushedRef = useRef(false);
+  /** After a conflict, the next explicit save from this tab may overwrite. */
+  const forceOverwriteRef = useRef(false);
+  const conflictHoldRef = useRef(false);
+  const conflictPromptRef = useRef(false);
 
   /* ---------------- data loading ---------------- */
 
@@ -133,42 +174,214 @@ export function App() {
     }
   }, []);
 
+  const closeLeftIfNarrow = useCallback(() => {
+    if (isNarrowViewport()) update({ leftOpen: false });
+  }, [update]);
+
+  const syncJotUrl = useCallback((slug: string | null) => {
+    const url = new URL(window.location.href);
+    url.searchParams.delete("title");
+    if (slug) {
+      url.searchParams.set("slug", slug);
+      url.searchParams.delete("mode");
+    } else {
+      url.searchParams.delete("slug");
+      url.searchParams.set("mode", "new");
+    }
+    window.history.replaceState(null, "", url);
+  }, []);
+
   const loadJot = useCallback(async (slug: string) => {
     setSaveError(null);
-    const doc = await jotApi.getJot(slug);
+    forceOverwriteRef.current = false;
+    conflictHoldRef.current = false;
+    conflictPromptRef.current = false;
+    let doc;
+    try {
+      doc = await jotApi.getJot(slug);
+    } catch (err) {
+      const kept = pickKeptConflict(slug, { slug, title: "", body: "" });
+      if (kept) {
+        const recreate = window.confirm(
+          "This jot was deleted. Restore your kept edits? Cancel leaves the jot deleted."
+        );
+        if (recreate) {
+          const saved = await jotApi.saveJot({ title: kept.title, body: kept.body });
+          clearKeptConflict(slug, kept.tabId);
+          await loadJot(saved.slug);
+          return;
+        }
+        // Declining must not leave any stash for a later jot with the same slug
+        clearKeptConflictsForSlug(slug);
+      }
+      throw err;
+    }
+    const kept = pickKeptConflict(doc.slug, doc);
+    const restoreKept = Boolean(kept);
+    const pending = readPendingJotSave();
+    const restorePending = !restoreKept && shouldRestorePendingJot(pending, doc);
+    const restored = restoreKept ? kept : restorePending ? pending : null;
     setView({ kind: "jot", slug: doc.slug });
-    setTitle(doc.title);
-    setBody(doc.body);
-    setIsDirty(false);
+    setTitle(restored ? restored.title : doc.title);
+    setBody(restored ? restored.body : doc.body);
+    setIsDirty(Boolean(restored));
     setLastSavedAt(doc.updatedAt);
-  }, []);
+    lastSavedAtRef.current = doc.updatedAt;
+    lastSavedTitleRef.current = doc.title;
+    lastSavedBodyRef.current = doc.body;
+    slugRef.current = doc.slug;
+    writeUnsavedDraft(null);
+    if (restoreKept && kept) {
+      const adopted = kept.tabId === getTabId() ? kept : adoptKeptConflict(kept);
+      forceOverwriteRef.current = false;
+      conflictHoldRef.current = true;
+      setSaveError("This jot changed in another tab or on disk.");
+      writePendingJotSave({
+        slug: doc.slug,
+        title: adopted.title,
+        body: adopted.body,
+        expectedUpdatedAt: doc.updatedAt,
+      });
+    } else if (!restorePending) {
+      writePendingJotSave(null);
+    }
+    syncJotUrl(doc.slug);
+    if (restoreKept && kept) {
+      conflictPromptRef.current = true;
+      const remaining = listRestorableKeptConflicts(doc.slug, doc).filter(
+        (draft) => draft.tabId === getTabId() || !isTabAlive(draft.tabId)
+      ).length;
+      const stale = keptConflictIsStale(kept, doc);
+      const loadLatest = window.confirm(
+        (stale
+          ? "This jot was saved again after these kept edits.\n\n"
+          : "This jot changed in another tab or on disk.\n\n") +
+          (remaining > 1 ? `${remaining} kept copies are waiting. This is the newest.\n\n` : "") +
+          "OK loads the latest version and discards your unsaved edits here.\nCancel keeps your edits; save again to overwrite."
+      );
+      if (loadLatest) {
+        clearKeptConflict(doc.slug);
+        writePendingJotSave(null);
+        forceOverwriteRef.current = false;
+        conflictHoldRef.current = false;
+        conflictPromptRef.current = false;
+        setTitle(doc.title);
+        setBody(doc.body);
+        setIsDirty(false);
+        setSaveError(null);
+        if (pickKeptConflict(doc.slug, doc)) await loadJot(doc.slug);
+      }
+    }
+  }, [syncJotUrl]);
 
-  const startNewJot = useCallback((initialTitle = "") => {
+  const startNewJot = useCallback((initialTitle = "", draft?: { title: string; body: string }) => {
     setView({ kind: "jot", slug: null });
-    setTitle(initialTitle);
-    setBody("");
-    setIsDirty(false);
+    setTitle(draft?.title ?? initialTitle);
+    setBody(draft?.body ?? "");
+    setIsDirty(Boolean(draft && (draft.title || draft.body)));
     setSaveError(null);
     setLastSavedAt(null);
-  }, []);
+    lastSavedAtRef.current = null;
+    lastSavedTitleRef.current = draft?.title ?? initialTitle;
+    lastSavedBodyRef.current = draft?.body ?? "";
+    slugRef.current = null;
+    forceOverwriteRef.current = false;
+    conflictHoldRef.current = false;
+    writePendingJotSave(null);
+    if (draft) writeUnsavedDraft(draft);
+    else writeUnsavedDraft(initialTitle ? { title: initialTitle, body: "" } : null);
+    syncJotUrl(null);
+  }, [syncJotUrl]);
 
   /** Guard against losing unsaved edits when switching documents. */
-  const confirmLeave = useCallback(() => {
+  const confirmLeave = useCallback(async () => {
     if (view.kind !== "jot") return true; // PlanEditor flushes its own edits on unmount
     if (!isDirty) return true;
     if (view.slug) {
-      // Autosaved jot: write the pending edit in the background and move on
-      void jotApi.saveJot({ slug: view.slug, title, body }).then(() => refreshJots(), () => undefined);
-      return true;
+      const slug = view.slug;
+      // Kept-after-conflict edits stay off disk until the user explicitly saves
+      if (conflictHoldRef.current) {
+        writeKeptConflict({
+          slug,
+          title,
+          body,
+          updatedAt: lastSavedAtRef.current ?? undefined,
+        });
+        writePendingJotSave({
+          slug,
+          title,
+          body,
+          expectedUpdatedAt: lastSavedAtRef.current,
+        });
+        return true;
+      }
+      writePendingJotSave({
+        slug,
+        title,
+        body,
+        expectedUpdatedAt: lastSavedAtRef.current,
+      });
+      try {
+        const savedSlug = await enqueueSaveRef.current(async () => {
+          const saved = await jotApi.saveJot({
+            slug,
+            title,
+            body,
+            expectedUpdatedAt: lastSavedAtRef.current ?? undefined,
+            expectedTitle: lastSavedTitleRef.current,
+            expectedBody: lastSavedBodyRef.current,
+          });
+          lastSavedAtRef.current = saved.updatedAt;
+          lastSavedTitleRef.current = saved.title;
+          lastSavedBodyRef.current = saved.body;
+          writePendingJotSave(null);
+          void refreshJots();
+          return saved.slug;
+        });
+        return Boolean(savedSlug);
+      } catch (err) {
+        if (err instanceof JotSaveConflictError) {
+          setSaveError("This jot changed in another tab or on disk.");
+          const loadLatest = window.confirm(
+            "This jot changed in another tab or on disk.\n\nOK loads the latest version and discards your unsaved edits here.\nCancel keeps your edits; save again to overwrite."
+          );
+          if (loadLatest) {
+            writePendingJotSave(null);
+            clearKeptConflict(slug);
+            await loadJot(slug);
+            return true;
+          }
+          if (err.jot) {
+            lastSavedAtRef.current = err.jot.updatedAt;
+            lastSavedTitleRef.current = err.jot.title;
+            lastSavedBodyRef.current = err.jot.body;
+            setLastSavedAt(err.jot.updatedAt);
+          }
+          forceOverwriteRef.current = false;
+          conflictHoldRef.current = true;
+          writeKeptConflict({
+            slug,
+            title,
+            body,
+            updatedAt: err.jot?.updatedAt ?? lastSavedAtRef.current ?? undefined,
+          });
+          return false;
+        }
+        setSaveError(err instanceof Error ? err.message : "Failed to save jot.");
+        return false;
+      }
     }
-    return window.confirm("Discard this unsaved draft?");
-  }, [view, isDirty, body, title, refreshJots]);
+    const discard = window.confirm("Discard this unsaved draft?");
+    if (discard) writeUnsavedDraft(null);
+    return discard;
+  }, [view, isDirty, body, title, refreshJots, loadJot]);
 
   const openJot = useCallback(
     (slug: string) => {
       if (view.kind === "jot" && view.slug === slug) return;
-      if (!confirmLeave()) return;
-      void loadJot(slug);
+      void confirmLeave().then((ok) => {
+        if (ok) void loadJot(slug);
+      });
     },
     [view, confirmLeave, loadJot]
   );
@@ -181,17 +394,20 @@ export function App() {
         plan.artifacts[0]?.path ??
         `changes/${plan.name}/proposal.md`;
       if (view.kind === "plan" && view.name === plan.id && view.path === path) return;
-      if (!confirmLeave()) return;
-      // Plan views are keyed by id, so an archived change and a new one of the same name stay apart
-      setView({ kind: "plan", name: plan.id, path });
+      void confirmLeave().then((ok) => {
+        if (!ok) return;
+        // Plan views are keyed by id, so an archived change and a new one of the same name stay apart
+        setView({ kind: "plan", name: plan.id, path });
+      });
     },
     [view, confirmLeave]
   );
 
   const openSpec = useCallback(
     (spec: SpecSummary) => {
-      if (!confirmLeave()) return;
-      setView({ kind: "spec", name: spec.name, path: spec.path });
+      void confirmLeave().then((ok) => {
+        if (ok) setView({ kind: "spec", name: spec.name, path: spec.path });
+      });
     },
     [confirmLeave]
   );
@@ -200,6 +416,7 @@ export function App() {
     let cancelled = false;
     async function boot() {
       try {
+        await claimTabId();
         const [cfg, list, diags] = await Promise.all([
           jotApi.getConfig(),
           jotApi.listJots(),
@@ -216,15 +433,19 @@ export function App() {
         const mode = params.get("mode");
         const initialTitle = params.get("title") ?? "";
         const requestedSlug = params.get("slug");
+        const storedDraft = readUnsavedDraft();
 
         if (mode === "new") {
-          startNewJot(initialTitle);
+          if (storedDraft && !initialTitle) startNewJot("", storedDraft);
+          else startNewJot(initialTitle);
         } else if (requestedSlug) {
           try {
             await loadJot(requestedSlug);
           } catch {
             startNewJot();
           }
+        } else if (storedDraft && (storedDraft.title || storedDraft.body)) {
+          startNewJot("", storedDraft);
         } else if (list.length > 0) {
           await loadJot(list[0].slug);
         } else {
@@ -264,6 +485,9 @@ export function App() {
               setTitle(doc.title);
               setBody(doc.body);
               setLastSavedAt(doc.updatedAt);
+              lastSavedAtRef.current = doc.updatedAt;
+              lastSavedTitleRef.current = doc.title;
+              lastSavedBodyRef.current = doc.body;
             })
             .catch(() => undefined);
         }
@@ -283,29 +507,84 @@ export function App() {
 
   /* ---------------- jot actions ---------------- */
 
-  const handleSave = useCallback(async (): Promise<string | null> => {
-    setIsSaving(true);
-    setSaveError(null);
-    const snapshot = { title, body };
-    try {
-      const saved = await jotApi.saveJot({ slug: activeSlug ?? undefined, ...snapshot });
-      setView({ kind: "jot", slug: saved.slug });
-      setLastSavedAt(saved.updatedAt);
-      // Keep the editor's own text: the server's copy is trimmed, and adopting it
-      // would undo trailing spaces or newlines. Stay dirty if typing continued.
-      const latest = draftRef.current;
-      if (latest.title === snapshot.title && latest.body === snapshot.body) {
-        setIsDirty(false);
+  const handleSave = useCallback(async (options?: { explicit?: boolean }): Promise<string | null> => {
+    const run = async (): Promise<string | null> => {
+      setIsSaving(true);
+      setSaveError(null);
+      const snapshot = { ...draftRef.current };
+      const slug = slugRef.current;
+      try {
+        const saved = await jotApi.saveJot({
+          slug: slug ?? undefined,
+          ...snapshot,
+          expectedUpdatedAt: slug ? lastSavedAtRef.current ?? undefined : undefined,
+          expectedTitle: slug ? lastSavedTitleRef.current : undefined,
+          expectedBody: slug ? lastSavedBodyRef.current : undefined,
+        });
+        forceOverwriteRef.current = false;
+        conflictHoldRef.current = false;
+        conflictPromptRef.current = false;
+        slugRef.current = saved.slug;
+        lastSavedAtRef.current = saved.updatedAt;
+        lastSavedTitleRef.current = saved.title;
+        lastSavedBodyRef.current = saved.body;
+        setView({ kind: "jot", slug: saved.slug });
+        setLastSavedAt(saved.updatedAt);
+        writeUnsavedDraft(null);
+        writePendingJotSave(null);
+        if (options?.explicit) clearKeptConflict(saved.slug);
+        syncJotUrl(saved.slug);
+        // Keep the editor's own text: the server's copy is trimmed, and adopting it
+        // would undo trailing spaces or newlines. Stay dirty if typing continued.
+        const latest = draftRef.current;
+        if (latest.title === snapshot.title && latest.body === snapshot.body) {
+          setIsDirty(false);
+        }
+        await refreshJots();
+        return saved.slug;
+      } catch (err) {
+        if (err instanceof JotSaveConflictError) {
+          setSaveError("This jot changed in another tab or on disk.");
+          if (!conflictPromptRef.current) {
+            conflictPromptRef.current = true;
+            const loadLatest = window.confirm(
+              "This jot changed in another tab or on disk.\n\nOK loads the latest version and discards your unsaved edits here.\nCancel keeps your edits; save again to overwrite."
+            );
+            if (loadLatest && slug) {
+              writePendingJotSave(null);
+              clearKeptConflict(slug);
+              await loadJot(slug);
+            } else {
+              // Keep this tab's edits; autosave stays paused until the user saves
+              if (err.jot) {
+                lastSavedAtRef.current = err.jot.updatedAt;
+                lastSavedTitleRef.current = err.jot.title;
+                lastSavedBodyRef.current = err.jot.body;
+                setLastSavedAt(err.jot.updatedAt);
+              }
+              forceOverwriteRef.current = false;
+              conflictHoldRef.current = true;
+              if (slug) {
+                writeKeptConflict({
+                  slug,
+                  title: draftRef.current.title,
+                  body: draftRef.current.body,
+                  updatedAt: err.jot?.updatedAt ?? lastSavedAtRef.current ?? undefined,
+                });
+              }
+            }
+          }
+          return null;
+        }
+        setSaveError(err instanceof Error ? err.message : "Failed to save jot.");
+        return null;
+      } finally {
+        setIsSaving(false);
       }
-      await refreshJots();
-      return saved.slug;
-    } catch (err) {
-      setSaveError(err instanceof Error ? err.message : "Failed to save jot.");
-      return null;
-    } finally {
-      setIsSaving(false);
-    }
-  }, [activeSlug, title, body, refreshJots]);
+    };
+    return enqueueSaveRef.current(run);
+  }, [loadJot, refreshJots, syncJotUrl]);
+  handleSaveRef.current = handleSave;
 
   const refreshAgents = useCallback(async () => {
     try {
@@ -321,6 +600,7 @@ export function App() {
   const handleDelete = useCallback(
     async (slugToDelete: string) => {
       await jotApi.deleteJot(slugToDelete);
+      clearKeptConflictsForSlug(slugToDelete);
       const list = await refreshJots();
       if (slugToDelete === activeSlug) {
         if (list.length > 0) await loadJot(list[0].slug);
@@ -335,12 +615,126 @@ export function App() {
     return handleSave();
   }, [activeSlug, isDirty, handleSave]);
 
-  // Autosave existing jots shortly after typing stops (new drafts are created with ⌘S)
+  // Autosave existing jots shortly after typing stops (new drafts are created with Mod+S)
   useEffect(() => {
-    if (view.kind !== "jot" || !view.slug || !isDirty || isSaving) return;
-    const timer = window.setTimeout(() => void handleSave(), 700);
+    if (view.kind !== "jot" || !view.slug || !isDirty || isSaving || conflictHoldRef.current) return;
+    const timer = window.setTimeout(() => {
+      if (!conflictHoldRef.current) void handleSave();
+    }, 700);
     return () => window.clearTimeout(timer);
   }, [view, isDirty, isSaving, title, body, handleSave]);
+
+  // Keep a reload from dropping the last keystrokes or an unsaved new draft
+  useEffect(() => {
+    // Boot starts as an empty draft; don't wipe sessionStorage before restore
+    if (loading) return;
+    if (view.kind !== "jot") return;
+    if (!view.slug) {
+      if (isDirty) writeUnsavedDraft({ title, body });
+      else writeUnsavedDraft(null);
+      return;
+    }
+    if (isDirty) {
+      writePendingJotSave({
+        slug: view.slug,
+        title,
+        body,
+        expectedUpdatedAt: lastSavedAt,
+      });
+      if (conflictHoldRef.current) {
+        writeKeptConflict({
+          slug: view.slug,
+          title,
+          body,
+          updatedAt: lastSavedAt ?? undefined,
+        });
+      }
+    } else {
+      writePendingJotSave(null);
+    }
+  }, [loading, view, isDirty, title, body, lastSavedAt]);
+
+  useEffect(() => {
+    const persistPending = () => {
+      const slug = slugRef.current;
+      const dirty = dirtyRef.current;
+      const draft = draftRef.current;
+      if (!dirty) return;
+      if (!slug) {
+        writeUnsavedDraft(draft);
+        return;
+      }
+      writePendingJotSave({
+        slug,
+        title: draft.title,
+        body: draft.body,
+        expectedUpdatedAt: lastSavedAtRef.current,
+      });
+      if (conflictHoldRef.current) {
+        writeKeptConflict({
+          slug,
+          title: draft.title,
+          body: draft.body,
+          updatedAt: lastSavedAtRef.current ?? undefined,
+        });
+      }
+    };
+    const onBeforeUnload = (e: BeforeUnloadEvent) => {
+      persistPending();
+      if ((!slugRef.current && dirtyRef.current) || conflictHoldRef.current) {
+        e.preventDefault();
+        e.returnValue = "";
+      }
+    };
+    const onPageHide = () => {
+      releaseTab();
+      persistPending();
+      if (unloadFlushedRef.current) return;
+      unloadFlushedRef.current = true;
+      const slug = slugRef.current;
+      const draft = draftRef.current;
+      if (!dirtyRef.current || !slug || conflictHoldRef.current) return;
+      jotApi.saveJotKeepalive({
+        slug,
+        title: draft.title,
+        body: draft.body,
+        expectedUpdatedAt: lastSavedAtRef.current ?? undefined,
+        expectedTitle: lastSavedTitleRef.current,
+        expectedBody: lastSavedBodyRef.current,
+      });
+    };
+    const onPageShow = () => {
+      unloadFlushedRef.current = false;
+      touchTab();
+    };
+    const onVisibility = () => {
+      if (document.visibilityState !== "hidden") return;
+      persistPending();
+      // The page is still alive, so a normal save can update lastSavedAt
+      if (slugRef.current && dirtyRef.current && !conflictHoldRef.current) {
+        void handleSaveRef.current();
+      }
+    };
+    window.addEventListener("beforeunload", onBeforeUnload);
+    window.addEventListener("pagehide", onPageHide);
+    window.addEventListener("pageshow", onPageShow);
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      window.removeEventListener("beforeunload", onBeforeUnload);
+      window.removeEventListener("pagehide", onPageHide);
+      window.removeEventListener("pageshow", onPageShow);
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
+  }, []);
+
+  useEffect(() => {
+    touchTab();
+    const timer = window.setInterval(() => touchTab(), 1500);
+    return () => {
+      window.clearInterval(timer);
+      releaseTab();
+    };
+  }, []);
 
   const showTerminals = useCallback(() => {
     update({ rightOpen: true });
@@ -749,7 +1143,9 @@ export function App() {
       }
       if (mod && e.key.toLowerCase() === "s" && stateRef.current.view.kind === "jot") {
         e.preventDefault();
-        void handleSave();
+        conflictHoldRef.current = false;
+        conflictPromptRef.current = false;
+        void handleSave({ explicit: true });
       }
     };
     // Capture phase so shortcuts still work while xterm has focus
@@ -825,7 +1221,7 @@ export function App() {
             type="button"
             onClick={() => toggle("leftOpen")}
             className={cn(headerBtn, layout.leftOpen && "text-ink-800")}
-            title="Toggle sidebar (⌘\)"
+            title={`Toggle sidebar (${SIDEBAR_SHORTCUT})`}
             aria-label="Toggle left sidebar"
           >
             <PanelLeft className="h-4 w-4" />
@@ -855,7 +1251,7 @@ export function App() {
             type="button"
             onClick={toggleTerminals}
             className={cn(headerBtn, layout.rightOpen && "text-ink-800")}
-            title="Show or hide the agent terminals (⌘⇧\). Ctrl+` jumps between the document and the terminal"
+            title={`Show or hide the agent terminals (${TERMINAL_SHORTCUT}). Ctrl+\` jumps between the document and the terminal`}
             aria-label="Toggle terminal"
           >
             <TerminalIcon className="h-4 w-4" />
@@ -876,7 +1272,7 @@ export function App() {
         {layout.leftOpen && (
           <>
             <aside
-              style={{ width: layout.leftWidth }}
+              style={{ width: Math.min(layout.leftWidth, viewportWidth) }}
               className="z-30 h-full shrink-0 border-r border-ink-200/70 bg-ink-50 max-lg:absolute max-lg:left-0 max-lg:top-0 max-lg:shadow-2xl"
             >
               <LeftSidebar
@@ -885,17 +1281,30 @@ export function App() {
                 specs={specs}
                 planner={planner}
                 view={view}
-                onSelectJot={openJot}
+                onSelectJot={(slug) => {
+                  openJot(slug);
+                  closeLeftIfNarrow();
+                }}
                 onNewJot={() => {
-                  if (confirmLeave()) startNewJot();
+                  void confirmLeave().then((ok) => {
+                    if (!ok) return;
+                    startNewJot();
+                    closeLeftIfNarrow();
+                  });
                 }}
                 onDeleteJot={(s) => void handleDelete(s)}
-                onSelectPlan={(p) => openPlan(p)}
+                onSelectPlan={(p) => {
+                  openPlan(p);
+                  closeLeftIfNarrow();
+                }}
                 onNewPlan={() => {
                   setNewPlanError(null);
                   setNewPlanOpen(true);
                 }}
-                onSelectSpec={openSpec}
+                onSelectSpec={(spec) => {
+                  openSpec(spec);
+                  closeLeftIfNarrow();
+                }}
                 onInitPlanner={() => void handleInitPlanner()}
                 initializingPlanner={initializingPlanner}
                 diagramCount={diagrams.length}
@@ -956,12 +1365,14 @@ export function App() {
                 onTitleChange={(next) => {
                   setTitle(next);
                   setIsDirty(true);
+                  if (!activeSlug) writeUnsavedDraft({ title: next, body });
                 }}
                 onBodyChange={(next) => {
                   setBody(next);
                   setIsDirty(true);
+                  if (!activeSlug) writeUnsavedDraft({ title, body: next });
                 }}
-                onSave={handleSave}
+                onSave={() => handleSave({ explicit: true })}
                 onAttachToTerminal={handleAttachToTerminal}
                 historyToken={historyToken}
                 onVisibilityChange={() => void refreshJots()}
@@ -1042,7 +1453,7 @@ export function App() {
             />
             <aside
               ref={terminalsAsideRef}
-              style={{ width: layout.rightWidth }}
+              style={{ width: Math.min(layout.rightWidth, viewportWidth) }}
               className={cn("z-30 flex h-full shrink-0 flex-col border-l border-night-800 bg-[#10122a] max-lg:absolute max-lg:right-0 max-lg:top-0 max-lg:shadow-2xl", !layout.rightOpen && "hidden")}
             >
               {/* Agent terminals: each tab is a running shell, kept alive while the sidebar is closed */}

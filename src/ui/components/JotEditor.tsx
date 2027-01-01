@@ -40,6 +40,11 @@ import { EquationPopover } from "@/components/EquationPopover";
 import { JotHistory } from "@/components/JotHistory";
 import { VisibilityButton } from "@/components/VisibilityButton";
 import { jotApi } from "@/lib/api";
+import { isMacPlatform, modShortcut } from "@shared/shortcutHint";
+
+const IS_MAC = isMacPlatform(navigator.platform, navigator.userAgent);
+const SAVE_SHORTCUT = modShortcut("S", { mac: IS_MAC });
+const VIEW_SHORTCUT = modShortcut("E", { mac: IS_MAC });
 
 interface JotEditorProps {
   slug: string | null;
@@ -551,7 +556,7 @@ export const JotEditor = forwardRef<JotEditorHandle, JotEditorProps>(function Jo
             type="button"
             className={iconBtn}
             onClick={() => setMode(mode === "write" ? "preview" : "write")}
-            title={mode === "write" ? "Reading view (⌘E)" : "Editing view (⌘E)"}
+            title={mode === "write" ? `Reading view (${VIEW_SHORTCUT})` : `Editing view (${VIEW_SHORTCUT})`}
             aria-label="Toggle reading view"
           >
             {mode === "write" ? <BookOpen className="h-4 w-4" /> : <PenLine className="h-4 w-4" />}
@@ -833,9 +838,9 @@ export const JotEditor = forwardRef<JotEditorHandle, JotEditorProps>(function Jo
             onClick={() => void onSave()}
             disabled={!canSave}
             className="pointer-events-auto rounded px-1.5 py-0.5 font-medium text-ink-700 hover:bg-ink-100 disabled:opacity-40"
-            title="Create jots/<title>.md (⌘S)"
+            title={`Create jots/<title>.md (${SAVE_SHORTCUT})`}
           >
-            Create ⌘S
+            Create {SAVE_SHORTCUT}
           </button>
         )}
       </div>
