@@ -17,12 +17,18 @@ import type { JotSummary } from "@shared/types";
 import { mathPreview } from "./mathPreview";
 import { tablePreview } from "./tablePreview";
 import { markdownFormatKeymap } from "./markdownFormat";
-import { setSnipConfig, snipField } from "./snipPreview";
+import { codeBlockPreview } from "./codeBlockPreview";
 import { trailingLine } from "./trailingLine";
 import { getVimMode, vimMode, type VimMode } from "./vimMode";
-import { commentRangeField, setCommentRange, type CommentRange } from "./commentHighlight";
-import type { SnipEditorConfig } from "./snipUi";
+import {
+  commentRangeField,
+  setCommentMarkerClick,
+  setCommentRanges,
+  type CommentRange,
+} from "./commentHighlight";
 import "katex/dist/katex.min.css";
+
+const NO_COMMENT_RANGES: CommentRange[] = [];
 
 export type { CommentRange };
 
@@ -39,8 +45,10 @@ export interface MarkdownEditorHandle {
   getSelectionRange: () => EditorSelectionRange | null;
   /** Viewport box of a document range, for anchoring the comment chat. */
   coordsForRange: (from: number, to: number) => { top: number; left: number; bottom: number; right: number } | null;
-  /** The highlighted comment range, after later edits have been mapped through. */
-  getCommentRange: () => CommentRange | null;
+  /** A highlighted comment range, after later edits have been mapped through. */
+  getCommentRange: (id?: string) => CommentRange | null;
+  /** Every highlighted comment range, after later edits have been mapped through. */
+  getCommentRanges: () => CommentRange[];
   /** Replaces a document range (used when a suggested edit is applied). */
   replaceRange: (from: number, to: number, insert: string) => void;
   focus: () => void;
@@ -59,13 +67,14 @@ interface MarkdownEditorProps {
   imageVersion: number;
   onEditDiagram: (name: string) => void;
   onImageFile: (file: File) => void;
-  snip: SnipEditorConfig;
   /** Simulated vim keys (Settings → Vim keys). */
   vim?: boolean;
   /** Told the vim mode as it changes (null when vim keys are off). */
   onVimModeChange?: (mode: VimMode | null) => void;
-  /** Range kept highlighted while a comment chat is open. */
-  commentRange?: CommentRange | null;
+  /** Passages kept highlighted while comment threads exist. */
+  commentRanges?: CommentRange[];
+  /** Opens or focuses a thread from its gutter marker. */
+  onCommentMarkerClick?: (id: string) => void;
   /** Fires when the editor selection changes, including when it becomes empty. */
   onSelectionChange?: (selection: EditorSelectionRange | null) => void;
   /** Visual-mode leader command: open a comment on the current selection. */
@@ -185,7 +194,7 @@ const editorTheme = EditorView.theme({
   ".cm-placeholder": { color: "#cfd1e2" },
   ".cm-cursor": { borderLeftColor: "#262a55" },
   "&.cm-focused .cm-selectionBackground, .cm-selectionBackground, ::selection": { backgroundColor: "#fde68a99 !important" },
-  ".cm-jot-comment-range": { backgroundColor: "#dccbff", borderRadius: "2px" },
+  ".cm-jot-comment-range": { backgroundColor: "#efe6ff", borderRadius: "2px" },
   ".cm-tooltip": { border: "1px solid #e4e5f0", borderRadius: "8px", overflow: "hidden", boxShadow: "0 8px 24px rgb(0 0 0 / 0.08)" },
   ".cm-tooltip-autocomplete > ul": { fontFamily: "inherit", maxHeight: "16rem" },
   ".cm-tooltip-autocomplete > ul > li": { padding: "4px 10px !important", lineHeight: "1.4" },
@@ -242,10 +251,10 @@ export const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorPro
     imageVersion,
     onEditDiagram,
     onImageFile,
-    snip,
     vim = false,
     onVimModeChange,
-    commentRange = null,
+    commentRanges = NO_COMMENT_RANGES,
+    onCommentMarkerClick,
     onSelectionChange,
     onCommentRequest,
     active = true,
@@ -265,10 +274,10 @@ export const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorPro
     currentSlug,
     onImageFile,
     onEditDiagram,
-    snip,
     onVimModeChange,
     onSelectionChange,
     onCommentRequest,
+    onCommentMarkerClick,
   });
   latest.current = {
     onChange,
@@ -276,10 +285,10 @@ export const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorPro
     currentSlug,
     onImageFile,
     onEditDiagram,
-    snip,
     onVimModeChange,
     onSelectionChange,
     onCommentRequest,
+    onCommentMarkerClick,
   };
   const lastMode = useRef<VimMode | null>(null);
   // Parent from/to stay at the original selection; the field maps through later edits
@@ -339,14 +348,8 @@ export const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorPro
           mathPreview,
           commentRangeField,
           tablePreview,
+          codeBlockPreview,
           previewField({ resolveImage, onEditDiagram: (n) => latest.current.onEditDiagram(n), version: imageVersion }),
-          snipField({
-            overlays: snip.overlays,
-            running: snip.running,
-            onRun: (fence) => latest.current.snip.onRun(fence),
-            onPause: () => latest.current.snip.onPause(),
-            onClear: (fence) => latest.current.snip.onClear(fence),
-          }),
           EditorView.contentAttributes.of({ spellcheck: "true", "aria-label": "Jot body" }),
           EditorView.domEventHandlers({
             paste(event) {
@@ -420,18 +423,6 @@ export const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorPro
   }, [resolveImage, imageVersion]);
 
   useEffect(() => {
-    viewRef.current?.dispatch({
-      effects: setSnipConfig.of({
-        overlays: snip.overlays,
-        running: snip.running,
-        onRun: (fence) => latest.current.snip.onRun(fence),
-        onPause: () => latest.current.snip.onPause(),
-        onClear: (fence) => latest.current.snip.onClear(fence),
-      }),
-    });
-  }, [snip]);
-
-  useEffect(() => {
     const view = viewRef.current;
     if (!view) return;
     view.dispatch({
@@ -443,11 +434,23 @@ export const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorPro
   useEffect(() => {
     const view = viewRef.current;
     if (!view) return;
-    const key = commentRange ? `${commentRange.from}:${commentRange.to}` : "";
+    view.dispatch({
+      effects: setCommentMarkerClick.of((id) => latest.current.onCommentMarkerClick?.(id)),
+    });
+  }, [onCommentMarkerClick]);
+
+  useEffect(() => {
+    const view = viewRef.current;
+    if (!view) return;
+    const key = commentRanges.map((range) => range.id).join("|");
     if (key === openedComment.current) return;
     openedComment.current = key;
-    view.dispatch({ effects: setCommentRange.of(commentRange) });
-  }, [commentRange]);
+    // Keep mapped offsets for threads that are already open, so a new comment
+    // does not snap an older highlight back to stale from/to values.
+    const existing = view.state.field(commentRangeField, false)?.ranges ?? [];
+    const next = commentRanges.map((range) => existing.find((item) => item.id === range.id) ?? range);
+    view.dispatch({ effects: setCommentRanges.of(next) });
+  }, [commentRanges]);
 
   useImperativeHandle(
     ref,
@@ -494,8 +497,13 @@ export const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorPro
           right: Math.max(a.right, b.right),
         };
       },
-      getCommentRange() {
-        return viewRef.current?.state.field(commentRangeField, false) ?? null;
+      getCommentRange(id?: string) {
+        const ranges = viewRef.current?.state.field(commentRangeField, false)?.ranges ?? [];
+        if (id) return ranges.find((range) => range.id === id) ?? null;
+        return ranges[0] ?? null;
+      },
+      getCommentRanges() {
+        return viewRef.current?.state.field(commentRangeField, false)?.ranges ?? [];
       },
       replaceRange(from: number, to: number, insert: string) {
         const view = viewRef.current;

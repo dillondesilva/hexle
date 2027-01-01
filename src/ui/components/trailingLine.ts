@@ -4,7 +4,7 @@ import { EditorView, keymap } from "@codemirror/view";
 // A closing fence or $$ line as the jot's last line leaves nowhere below it to type
 const BLOCK_EDGE = /^\s*(`{3,}|~{3,}|\$\$)\s*$/;
 
-/** Marks the edit that adds a line beside a block at the start or end of the jot, so the snip box's edit guard lets it through. */
+/** Marks the edit that adds a line beside a block at the start or end of the jot. */
 export const openTrailingLine = Annotation.define<boolean>();
 
 function endsWithBlockEdge(view: EditorView): boolean {
@@ -43,7 +43,7 @@ export function trailingLine() {
     ),
     EditorView.domEventHandlers({
       mousedown(event, view) {
-        // Only clicks on the empty editor area, not on text or widgets such as a snip result
+        // Only clicks on the empty editor area, not on text or widgets such as a language label
         if (event.button !== 0 || event.shiftKey || event.target !== view.contentDOM) return false;
         if (!endsWithBlockEdge(view)) return false;
         const bottom = view.coordsAtPos(view.state.doc.length)?.bottom;
