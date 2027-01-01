@@ -4,6 +4,7 @@ import { highlightCode } from "@lezer/highlight";
 import { StyleModule } from "style-mod";
 import { isRunnableLanguage, parseFences, snipKey, type SnipFence, type SnipResult } from "@shared/snips";
 import { codeHighlight, loadLanguage } from "../lib/code";
+import { openTrailingLine } from "./trailingLine";
 import type { SnipEditorConfig, SnipFenceRef, SnipOverlay } from "./snipUi";
 
 function overlayFor(config: SnipEditorConfig, openLine: number, fenceBody: string): SnipOverlay | undefined {
@@ -19,6 +20,14 @@ function snipIcon(kind: "play" | "pause" | "clear"): string {
         ? '<rect x="14" y="4" width="4" height="16" rx="1"/><rect x="6" y="4" width="4" height="16" rx="1"/>'
         : '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>';
   return `<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg>`;
+}
+
+/** Wraps a block widget so its spacing is padding: CodeMirror can't measure margins, and arrow keys then land on the wrong line. */
+function spacedBlock(inner: HTMLElement, className: string): HTMLElement {
+  const outer = document.createElement("div");
+  outer.className = className;
+  outer.appendChild(inner);
+  return outer;
 }
 
 function errorLines(result: SnipResult | null | undefined): number[] {
@@ -239,7 +248,7 @@ class SnipHeadWidget extends WidgetType {
       view.dispatch({ selection: { anchor: this.bodyFrom } });
       view.focus();
     };
-    return head;
+    return spacedBlock(head, "cm-snip-edit-head-gap");
   }
 
   ignoreEvent() {
@@ -261,7 +270,7 @@ class SnipFootWidget extends WidgetType {
       if (box) view.dispatch({ selection: { anchor: box.body.to } });
       view.focus();
     };
-    return foot;
+    return spacedBlock(foot, "cm-snip-edit-foot-gap");
   }
 
   ignoreEvent() {
@@ -338,7 +347,7 @@ class SnipCardWidget extends WidgetType {
       }
       view.focus();
     };
-    return card;
+    return spacedBlock(card, "cm-snip-card-gap");
   }
 
   destroy() {
@@ -367,7 +376,7 @@ class SnipResultWidget extends WidgetType {
     const wrap = document.createElement("div");
     wrap.className = "cm-snip-result";
     wrap.appendChild(renderOverlayDom(this.overlay, this.fence, this.onClear));
-    return wrap;
+    return spacedBlock(wrap, "cm-snip-result-gap");
   }
 
   ignoreEvent() {
@@ -557,7 +566,7 @@ function buildSnipDecorations(state: EditorState, config: SnipEditorConfig): Dec
 }
 
 function keepEditInsideBox(tr: Transaction): Transaction | readonly Transaction[] {
-  if (!tr.docChanged) return tr;
+  if (!tr.docChanged || tr.annotation(openTrailingLine)) return tr;
   const box = editingBox(tr.startState);
   if (!box) return tr;
   let outside = false;
@@ -616,9 +625,40 @@ function leaveBox(view: EditorView, dir: -1 | 1, edge: "char" | "line"): boolean
   }
   const open = view.state.doc.line(box.fence.openLine);
   const close = view.state.doc.line(box.fence.closeLine);
-  const next = dir < 0 ? Math.max(0, open.from - 1) : Math.min(view.state.doc.length, close.to + 1);
+  // A snip that ends the jot has no line below it, so make one rather than snap back into the box
+  if (dir > 0 && close.to === view.state.doc.length) {
+    view.dispatch({
+      changes: { from: close.to, insert: "\n" },
+      selection: EditorSelection.cursor(close.to + 1),
+      userEvent: "input",
+      annotations: openTrailingLine.of(true),
+    });
+    return true;
+  }
+  const next = dir < 0 ? Math.max(0, open.from - 1) : close.to + 1;
   view.dispatch({ selection: EditorSelection.cursor(next) });
   return true;
+}
+
+/** Up or Down onto a folded snip steps into its nearest code line, instead of jumping over the card. */
+function enterBox(view: EditorView, dir: -1 | 1): boolean {
+  const { state } = view;
+  const sel = state.selection.main;
+  if (!sel.empty || state.selection.ranges.length > 1) return false;
+  const line = state.doc.lineAt(sel.head);
+  const target = line.number + dir;
+  if (target < 1 || target > state.doc.lines) return false;
+  for (const fence of parseFences(state.doc.toString())) {
+    if (!isRunnableLanguage(fence.language) || !fenceSafeToFold(state.doc, fence)) continue;
+    if ((dir > 0 ? fence.openLine : fence.closeLine) !== target) continue;
+    const body = bodyRange(state.doc, fence);
+    if (!body) return false;
+    const codeLine = state.doc.lineAt(dir > 0 ? body.from : body.to);
+    const column = Math.min(sel.head - line.from, codeLine.length);
+    view.dispatch({ selection: EditorSelection.cursor(codeLine.from + column), scrollIntoView: true });
+    return true;
+  }
+  return false;
 }
 
 function stopAtBoxEdge(view: EditorView, dir: -1 | 1): boolean {
@@ -649,8 +689,8 @@ export function snipField(initial: SnipEditorConfig) {
       EditorState.transactionFilter.of(snapSelectionIntoBox),
       Prec.high(
         keymap.of([
-          { key: "ArrowUp", run: (view) => leaveBox(view, -1, "line") },
-          { key: "ArrowDown", run: (view) => leaveBox(view, 1, "line") },
+          { key: "ArrowUp", run: (view) => leaveBox(view, -1, "line") || enterBox(view, -1) },
+          { key: "ArrowDown", run: (view) => leaveBox(view, 1, "line") || enterBox(view, 1) },
           { key: "ArrowLeft", run: (view) => leaveBox(view, -1, "char") },
           { key: "ArrowRight", run: (view) => leaveBox(view, 1, "char") },
           { key: "Backspace", run: (view) => stopAtBoxEdge(view, -1) },

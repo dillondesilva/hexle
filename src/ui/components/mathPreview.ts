@@ -47,7 +47,11 @@ class BlockMathWidget extends WidgetType {
         view.focus();
       };
     }
-    return wrap;
+    // Spacing goes on a padded wrapper: CodeMirror can't measure margins on block widgets
+    const outer = document.createElement("div");
+    outer.className = "cm-jot-math-gap";
+    outer.appendChild(wrap);
+    return outer;
   }
   ignoreEvent() {
     return false;
