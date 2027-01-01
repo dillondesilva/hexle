@@ -30,8 +30,10 @@ import {
 } from "@/lib/sessionDraft";
 import { createSaveChain } from "@/lib/saveChain";
 import {
-  readKeptConflict,
-  shouldRestoreKeptConflict,
+  clearKeptConflict,
+  clearKeptConflictsForSlug,
+  getTabId,
+  pickKeptConflict,
   writeKeptConflict,
 } from "@/lib/keptConflict";
 import { isMacPlatform, modShortcut } from "@shared/shortcutHint";
@@ -187,9 +189,26 @@ export function App() {
     forceOverwriteRef.current = false;
     conflictHoldRef.current = false;
     conflictPromptRef.current = false;
-    const doc = await jotApi.getJot(slug);
-    const kept = readKeptConflict(doc.slug);
-    const restoreKept = shouldRestoreKeptConflict(kept, doc);
+    let doc;
+    try {
+      doc = await jotApi.getJot(slug);
+    } catch (err) {
+      const kept = pickKeptConflict(slug, { slug, title: "", body: "" });
+      if (kept) {
+        const recreate = window.confirm(
+          "This jot was deleted. Restore your kept edits? Cancel leaves the jot deleted."
+        );
+        if (recreate) {
+          const saved = await jotApi.saveJot({ title: kept.title, body: kept.body });
+          clearKeptConflict(slug, kept.tabId);
+          await loadJot(saved.slug);
+          return;
+        }
+      }
+      throw err;
+    }
+    const kept = pickKeptConflict(doc.slug, doc);
+    const restoreKept = Boolean(kept);
     const pending = readPendingJotSave();
     const restorePending = !restoreKept && shouldRestorePendingJot(pending, doc);
     const restored = restoreKept ? kept : restorePending ? pending : null;
@@ -203,28 +222,31 @@ export function App() {
     lastSavedBodyRef.current = doc.body;
     slugRef.current = doc.slug;
     writeUnsavedDraft(null);
-    if (restoreKept) {
+    if (restoreKept && kept) {
       forceOverwriteRef.current = true;
       conflictHoldRef.current = true;
       setSaveError("This jot changed in another tab or on disk.");
+      // Claim the stash for this tab so a later close does not drop it
+      if (kept.tabId !== getTabId()) {
+        writeKeptConflict({ slug: doc.slug, title: kept.title, body: kept.body });
+      }
       writePendingJotSave({
         slug: doc.slug,
         title: kept.title,
         body: kept.body,
         expectedUpdatedAt: doc.updatedAt,
       });
-    } else {
-      if (kept) writeKeptConflict(null, doc.slug);
-      if (!restorePending) writePendingJotSave(null);
+    } else if (!restorePending) {
+      writePendingJotSave(null);
     }
     syncJotUrl(doc.slug);
-    if (restoreKept) {
+    if (restoreKept && kept) {
       conflictPromptRef.current = true;
       const loadLatest = window.confirm(
         "This jot changed in another tab or on disk.\n\nOK loads the latest version and discards your unsaved edits here.\nCancel keeps your edits; save again to overwrite."
       );
       if (loadLatest) {
-        writeKeptConflict(null, doc.slug);
+        clearKeptConflict(doc.slug);
         writePendingJotSave(null);
         forceOverwriteRef.current = false;
         conflictHoldRef.current = false;
@@ -261,29 +283,42 @@ export function App() {
     if (view.kind !== "jot") return true; // PlanEditor flushes its own edits on unmount
     if (!isDirty) return true;
     if (view.slug) {
+      const slug = view.slug;
+      // Kept-after-conflict edits stay off disk until the user explicitly saves
+      if (conflictHoldRef.current) {
+        writeKeptConflict({ slug, title, body });
+        writePendingJotSave({
+          slug,
+          title,
+          body,
+          expectedUpdatedAt: lastSavedAtRef.current,
+        });
+        return true;
+      }
       writePendingJotSave({
-        slug: view.slug,
+        slug,
         title,
         body,
         expectedUpdatedAt: lastSavedAtRef.current,
       });
       try {
-        const saved = await jotApi.saveJot({
-          slug: view.slug,
-          title,
-          body,
-          expectedUpdatedAt: lastSavedAtRef.current ?? undefined,
-          expectedTitle: lastSavedTitleRef.current,
-          expectedBody: lastSavedBodyRef.current,
-          force: forceOverwriteRef.current || undefined,
+        const savedSlug = await enqueueSaveRef.current(async () => {
+          const saved = await jotApi.saveJot({
+            slug,
+            title,
+            body,
+            expectedUpdatedAt: lastSavedAtRef.current ?? undefined,
+            expectedTitle: lastSavedTitleRef.current,
+            expectedBody: lastSavedBodyRef.current,
+          });
+          lastSavedAtRef.current = saved.updatedAt;
+          lastSavedTitleRef.current = saved.title;
+          lastSavedBodyRef.current = saved.body;
+          writePendingJotSave(null);
+          void refreshJots();
+          return saved.slug;
         });
-        lastSavedAtRef.current = saved.updatedAt;
-        lastSavedTitleRef.current = saved.title;
-        lastSavedBodyRef.current = saved.body;
-        writePendingJotSave(null);
-        writeKeptConflict(null, view.slug);
-        void refreshJots();
-        return true;
+        return Boolean(savedSlug);
       } catch (err) {
         if (err instanceof JotSaveConflictError) {
           setSaveError("This jot changed in another tab or on disk.");
@@ -292,13 +327,13 @@ export function App() {
           );
           if (loadLatest) {
             writePendingJotSave(null);
-            writeKeptConflict(null, view.slug);
-            await loadJot(view.slug);
+            clearKeptConflict(slug);
+            await loadJot(slug);
             return true;
           }
           forceOverwriteRef.current = true;
           conflictHoldRef.current = true;
-          writeKeptConflict({ slug: view.slug, title, body });
+          writeKeptConflict({ slug, title, body });
           return false;
         }
         setSaveError(err instanceof Error ? err.message : "Failed to save jot.");
@@ -440,7 +475,7 @@ export function App() {
 
   /* ---------------- jot actions ---------------- */
 
-  const handleSave = useCallback(async (): Promise<string | null> => {
+  const handleSave = useCallback(async (options?: { explicit?: boolean }): Promise<string | null> => {
     const run = async (): Promise<string | null> => {
       setIsSaving(true);
       setSaveError(null);
@@ -453,7 +488,7 @@ export function App() {
           expectedUpdatedAt: slug ? lastSavedAtRef.current ?? undefined : undefined,
           expectedTitle: slug ? lastSavedTitleRef.current : undefined,
           expectedBody: slug ? lastSavedBodyRef.current : undefined,
-          force: forceOverwriteRef.current || undefined,
+          force: options?.explicit && forceOverwriteRef.current ? true : undefined,
         });
         forceOverwriteRef.current = false;
         conflictHoldRef.current = false;
@@ -466,7 +501,7 @@ export function App() {
         setLastSavedAt(saved.updatedAt);
         writeUnsavedDraft(null);
         writePendingJotSave(null);
-        writeKeptConflict(null, saved.slug);
+        if (options?.explicit) clearKeptConflict(saved.slug);
         syncJotUrl(saved.slug);
         // Keep the editor's own text: the server's copy is trimmed, and adopting it
         // would undo trailing spaces or newlines. Stay dirty if typing continued.
@@ -486,7 +521,7 @@ export function App() {
             );
             if (loadLatest && slug) {
               writePendingJotSave(null);
-              writeKeptConflict(null, slug);
+              clearKeptConflict(slug);
               await loadJot(slug);
             } else {
               // Keep this tab's edits; autosave stays paused until the user saves
@@ -527,6 +562,7 @@ export function App() {
   const handleDelete = useCallback(
     async (slugToDelete: string) => {
       await jotApi.deleteJot(slugToDelete);
+      clearKeptConflictsForSlug(slugToDelete);
       const list = await refreshJots();
       if (slugToDelete === activeSlug) {
         if (list.length > 0) await loadJot(list[0].slug);
@@ -544,7 +580,9 @@ export function App() {
   // Autosave existing jots shortly after typing stops (new drafts are created with Mod+S)
   useEffect(() => {
     if (view.kind !== "jot" || !view.slug || !isDirty || isSaving || conflictHoldRef.current) return;
-    const timer = window.setTimeout(() => void handleSave(), 700);
+    const timer = window.setTimeout(() => {
+      if (!conflictHoldRef.current) void handleSave();
+    }, 700);
     return () => window.clearTimeout(timer);
   }, [view, isDirty, isSaving, title, body, handleSave]);
 
@@ -565,6 +603,7 @@ export function App() {
         body,
         expectedUpdatedAt: lastSavedAt,
       });
+      if (conflictHoldRef.current) writeKeptConflict({ slug: view.slug, title, body });
     } else {
       writePendingJotSave(null);
     }
@@ -1044,7 +1083,7 @@ export function App() {
       if (mod && e.key.toLowerCase() === "s" && stateRef.current.view.kind === "jot") {
         e.preventDefault();
         conflictHoldRef.current = false;
-        void handleSave();
+        void handleSave({ explicit: true });
       }
     };
     // Capture phase so shortcuts still work while xterm has focus
@@ -1271,7 +1310,7 @@ export function App() {
                   setIsDirty(true);
                   if (!activeSlug) writeUnsavedDraft({ title, body: next });
                 }}
-                onSave={handleSave}
+                onSave={() => handleSave({ explicit: true })}
                 onAttachToTerminal={handleAttachToTerminal}
                 historyToken={historyToken}
                 onVisibilityChange={() => void refreshJots()}
