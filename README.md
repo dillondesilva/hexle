@@ -196,7 +196,7 @@ Each agent keeps its own model setting, so switching agents never hands one agen
 
 ## Desktop app
 
-Hexle also ships as a desktop app for macOS, Windows and Linux, built with Electron. It's the same studio in its own window, with no terminal or Node install needed. Download it from [GitHub Releases](https://github.com/dillondesilva/jot/releases):
+Hexle also ships as a desktop app for macOS, Windows and Linux, built with Electron. It's the same studio in its own window, with no terminal or Node install needed. Download it from [GitHub Releases](https://github.com/dillondesilva/hexle/releases):
 
 | Platform | File |
 |----------|------|
