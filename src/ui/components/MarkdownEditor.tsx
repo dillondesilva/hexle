@@ -17,6 +17,7 @@ import type { JotSummary } from "@shared/types";
 import { mathPreview } from "./mathPreview";
 import { markdownFormatKeymap } from "./markdownFormat";
 import { setSnipConfig, snipField } from "./snipPreview";
+import { trailingLine } from "./trailingLine";
 import type { SnipEditorConfig } from "./snipUi";
 import "katex/dist/katex.min.css";
 
@@ -229,6 +230,7 @@ export const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorPro
           placeholderExt(placeholder ?? ""),
           autocompletion({ override: [jotCompletions], icons: false, activateOnTyping: true }),
           keymap.of(markdownFormatKeymap),
+          trailingLine(),
           keymap.of([...completionKeymap, ...defaultKeymap, ...historyKeymap, indentWithTab]),
           mathPreview,
           previewField({ resolveImage, onEditDiagram: (n) => latest.current.onEditDiagram(n), version: imageVersion }),
