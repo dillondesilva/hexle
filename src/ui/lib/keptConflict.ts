@@ -7,6 +7,8 @@ export interface KeptConflictDraft {
   title: string;
   body: string;
   savedAt: number;
+  /** File version this stash was kept against. Missing on older entries. */
+  updatedAt?: string;
 }
 
 function readAll(): Record<string, KeptConflictDraft> {
@@ -37,7 +39,8 @@ function isDraft(value: unknown): value is KeptConflictDraft {
     typeof draft.tabId === "string" &&
     typeof draft.title === "string" &&
     typeof draft.body === "string" &&
-    typeof draft.savedAt === "number"
+    typeof draft.savedAt === "number" &&
+    (draft.updatedAt === undefined || typeof draft.updatedAt === "string")
   );
 }
 
@@ -72,7 +75,9 @@ export function readKeptConflict(slug: string, tabId = getTabId()): KeptConflict
   return listKeptConflicts(slug)[0] ?? null;
 }
 
-export function writeKeptConflict(draft: Omit<KeptConflictDraft, "tabId" | "savedAt"> & { tabId?: string }): void {
+export function writeKeptConflict(
+  draft: Omit<KeptConflictDraft, "tabId" | "savedAt"> & { tabId?: string; savedAt?: number }
+): void {
   const tabId = draft.tabId ?? getTabId();
   const all = readAll();
   all[stashKey(draft.slug, tabId)] = {
@@ -80,9 +85,30 @@ export function writeKeptConflict(draft: Omit<KeptConflictDraft, "tabId" | "save
     tabId,
     title: draft.title,
     body: draft.body,
-    savedAt: Date.now(),
+    savedAt: draft.savedAt ?? Date.now(),
+    ...(draft.updatedAt ? { updatedAt: draft.updatedAt } : {}),
   };
   writeAll(all);
+}
+
+/**
+ * Take another tab's stash for this tab and delete the source entry,
+ * so resolving it here cannot leave an orphan that comes back later.
+ */
+export function adoptKeptConflict(draft: KeptConflictDraft, tabId = getTabId()): KeptConflictDraft {
+  const all = readAll();
+  if (draft.tabId !== tabId) delete all[stashKey(draft.slug, draft.tabId)];
+  const adopted: KeptConflictDraft = {
+    slug: draft.slug,
+    tabId,
+    title: draft.title,
+    body: draft.body,
+    savedAt: draft.savedAt,
+    ...(draft.updatedAt ? { updatedAt: draft.updatedAt } : {}),
+  };
+  all[stashKey(draft.slug, tabId)] = adopted;
+  writeAll(all);
+  return adopted;
 }
 
 /** Clears only this tab's stash. Other tabs keep theirs. */
@@ -116,6 +142,14 @@ export function shouldRestoreKeptConflict(
   );
 }
 
+/** Stashes for this jot whose text still differs from disk, newest first. */
+export function listRestorableKeptConflicts(
+  slug: string,
+  doc: { slug: string; title: string; body: string }
+): KeptConflictDraft[] {
+  return listKeptConflicts(slug).filter((draft) => shouldRestoreKeptConflict(draft, doc));
+}
+
 /** Prefer this tab's stash; otherwise the newest stash for the jot. */
 export function pickKeptConflict(
   slug: string,
@@ -124,5 +158,16 @@ export function pickKeptConflict(
 ): KeptConflictDraft | null {
   const own = readAll()[stashKey(slug, tabId)];
   if (shouldRestoreKeptConflict(isDraft(own) ? own : null, doc)) return own;
-  return listKeptConflicts(slug).find((draft) => shouldRestoreKeptConflict(draft, doc)) ?? null;
+  return listRestorableKeptConflicts(slug, doc)[0] ?? null;
+}
+
+/**
+ * A stash kept against an older file version must be shown again.
+ * It must not be treated as already resolved just because this tab saved later.
+ */
+export function keptConflictIsStale(
+  draft: KeptConflictDraft,
+  doc: { updatedAt: string }
+): boolean {
+  return Boolean(draft.updatedAt && draft.updatedAt !== doc.updatedAt);
 }

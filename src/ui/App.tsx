@@ -30,9 +30,12 @@ import {
 } from "@/lib/sessionDraft";
 import { createSaveChain } from "@/lib/saveChain";
 import {
+  adoptKeptConflict,
   clearKeptConflict,
   clearKeptConflictsForSlug,
   getTabId,
+  keptConflictIsStale,
+  listRestorableKeptConflicts,
   pickKeptConflict,
   writeKeptConflict,
 } from "@/lib/keptConflict";
@@ -204,6 +207,8 @@ export function App() {
           await loadJot(saved.slug);
           return;
         }
+        // Declining must not leave the stash for a later jot with the same slug
+        clearKeptConflict(slug, kept.tabId);
       }
       throw err;
     }
@@ -223,17 +228,14 @@ export function App() {
     slugRef.current = doc.slug;
     writeUnsavedDraft(null);
     if (restoreKept && kept) {
+      const adopted = kept.tabId === getTabId() ? kept : adoptKeptConflict(kept);
       forceOverwriteRef.current = true;
       conflictHoldRef.current = true;
       setSaveError("This jot changed in another tab or on disk.");
-      // Claim the stash for this tab so a later close does not drop it
-      if (kept.tabId !== getTabId()) {
-        writeKeptConflict({ slug: doc.slug, title: kept.title, body: kept.body });
-      }
       writePendingJotSave({
         slug: doc.slug,
-        title: kept.title,
-        body: kept.body,
+        title: adopted.title,
+        body: adopted.body,
         expectedUpdatedAt: doc.updatedAt,
       });
     } else if (!restorePending) {
@@ -242,8 +244,14 @@ export function App() {
     syncJotUrl(doc.slug);
     if (restoreKept && kept) {
       conflictPromptRef.current = true;
+      const remaining = listRestorableKeptConflicts(doc.slug, doc).length;
+      const stale = keptConflictIsStale(kept, doc);
       const loadLatest = window.confirm(
-        "This jot changed in another tab or on disk.\n\nOK loads the latest version and discards your unsaved edits here.\nCancel keeps your edits; save again to overwrite."
+        (stale
+          ? "This jot was saved again after these kept edits.\n\n"
+          : "This jot changed in another tab or on disk.\n\n") +
+          (remaining > 1 ? `${remaining} kept copies are waiting. This is the newest.\n\n` : "") +
+          "OK loads the latest version and discards your unsaved edits here.\nCancel keeps your edits; save again to overwrite."
       );
       if (loadLatest) {
         clearKeptConflict(doc.slug);
@@ -255,6 +263,7 @@ export function App() {
         setBody(doc.body);
         setIsDirty(false);
         setSaveError(null);
+        if (listRestorableKeptConflicts(doc.slug, doc).length > 0) await loadJot(doc.slug);
       }
     }
   }, [syncJotUrl]);
@@ -286,7 +295,7 @@ export function App() {
       const slug = view.slug;
       // Kept-after-conflict edits stay off disk until the user explicitly saves
       if (conflictHoldRef.current) {
-        writeKeptConflict({ slug, title, body });
+        writeKeptConflict({ slug, title, body, updatedAt: lastSavedAtRef.current ?? undefined });
         writePendingJotSave({
           slug,
           title,
@@ -333,7 +342,7 @@ export function App() {
           }
           forceOverwriteRef.current = true;
           conflictHoldRef.current = true;
-          writeKeptConflict({ slug, title, body });
+          writeKeptConflict({ slug, title, body, updatedAt: lastSavedAtRef.current ?? undefined });
           return false;
         }
         setSaveError(err instanceof Error ? err.message : "Failed to save jot.");
@@ -501,7 +510,13 @@ export function App() {
         setLastSavedAt(saved.updatedAt);
         writeUnsavedDraft(null);
         writePendingJotSave(null);
-        if (options?.explicit) clearKeptConflict(saved.slug);
+        if (options?.explicit) {
+          clearKeptConflict(saved.slug);
+          if (listRestorableKeptConflicts(saved.slug, saved).length > 0) {
+            await loadJot(saved.slug);
+            return saved.slug;
+          }
+        }
         syncJotUrl(saved.slug);
         // Keep the editor's own text: the server's copy is trimmed, and adopting it
         // would undo trailing spaces or newlines. Stay dirty if typing continued.
@@ -532,6 +547,7 @@ export function App() {
                   slug,
                   title: draftRef.current.title,
                   body: draftRef.current.body,
+                  updatedAt: lastSavedAtRef.current ?? undefined,
                 });
               }
             }
@@ -603,7 +619,14 @@ export function App() {
         body,
         expectedUpdatedAt: lastSavedAt,
       });
-      if (conflictHoldRef.current) writeKeptConflict({ slug: view.slug, title, body });
+      if (conflictHoldRef.current) {
+        writeKeptConflict({
+          slug: view.slug,
+          title,
+          body,
+          updatedAt: lastSavedAt ?? undefined,
+        });
+      }
     } else {
       writePendingJotSave(null);
     }
@@ -626,7 +649,12 @@ export function App() {
         expectedUpdatedAt: lastSavedAtRef.current,
       });
       if (conflictHoldRef.current) {
-        writeKeptConflict({ slug, title: draft.title, body: draft.body });
+        writeKeptConflict({
+          slug,
+          title: draft.title,
+          body: draft.body,
+          updatedAt: lastSavedAtRef.current ?? undefined,
+        });
       }
     };
     const onBeforeUnload = (e: BeforeUnloadEvent) => {
