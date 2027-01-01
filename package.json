@@ -1,6 +1,6 @@
 {
   "name": "hexle-cli",
-  "version": "0.6.5",
+  "version": "0.6.6",
   "description": "A notepad for your codebase. Jot notes with diagrams and maths next to your code, then have your agent build from them.",
   "license": "MIT",
   "type": "module",
