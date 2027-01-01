@@ -48,6 +48,7 @@ export const jotApi = {
       opencodeModel?: string;
       cursorModel?: string;
       vimMode?: boolean;
+      onboardingComplete?: boolean;
     },
     scope: "project" | "system" | "both" = "project"
   ): Promise<JotConfigResponse> {

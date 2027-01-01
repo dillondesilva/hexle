@@ -33,6 +33,7 @@ import { CodePeek } from "@/components/CodePeek";
 import { QuickOpen } from "@/components/QuickOpen";
 import { onOpenFileRequest, type OpenFileRequest } from "@/lib/code";
 import { SettingsDialog } from "@/components/SettingsDialog";
+import { OnboardingDialog } from "@/components/OnboardingDialog";
 import { SnapshotButton } from "@/components/SnapshotButton";
 import { TerminalTabs, type TerminalTabsHandle } from "@/components/TerminalTabs";
 import { cn } from "@/lib/utils";
@@ -85,6 +86,7 @@ export function App() {
   const [newPlanOpen, setNewPlanOpen] = useState(false);
   const [newPlanName, setNewPlanName] = useState("");
   const [newPlanError, setNewPlanError] = useState<string | null>(null);
+  const [onboardingOpen, setOnboardingOpen] = useState(false);
 
   const { layout, update, toggle, resize } = useLayoutState();
   const terminalRef = useRef<TerminalTabsHandle | null>(null);
@@ -206,6 +208,7 @@ export function App() {
         setConfig(cfg);
         setJots(list);
         setDiagrams(diags);
+        if (!cfg.effective.onboardingComplete) setOnboardingOpen(true);
         void refreshPlans();
 
         const params = new URLSearchParams(window.location.search);
@@ -612,6 +615,23 @@ export function App() {
   );
 
   /* ---------------- planner actions ---------------- */
+
+  const finishOnboarding = useCallback(
+    async (startWriting: boolean) => {
+      setOnboardingOpen(false);
+      try {
+        const next = await jotApi.updateConfig({ onboardingComplete: true }, "system");
+        setConfig(next);
+      } catch {
+        // The studio stays usable; the tour can show again next launch if the save failed
+      }
+      if (startWriting) {
+        startNewJot();
+        window.setTimeout(() => editorRef.current?.focus(), 50);
+      }
+    },
+    [startNewJot]
+  );
 
   const handleInitPlanner = useCallback(async () => {
     setInitializingPlanner(true);
@@ -1055,6 +1075,14 @@ export function App() {
           void refreshAgents();
         }}
         agents={agents}
+      />
+
+      <OnboardingDialog
+        open={onboardingOpen && !loading}
+        agents={agents}
+        planner={planner}
+        onSkip={() => void finishOnboarding(false)}
+        onComplete={() => void finishOnboarding(true)}
       />
 
       <Dialog open={newPlanOpen} onOpenChange={setNewPlanOpen}>
