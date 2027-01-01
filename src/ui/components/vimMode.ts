@@ -514,8 +514,12 @@ const blockCursor = ViewPlugin.fromClass(
 
 const vimTheme = EditorView.theme({
   "&.cm-vim-normal .cm-content, &.cm-vim-visual .cm-content": { caretColor: "transparent" },
-  "&.cm-focused .cm-vim-cursor": { backgroundColor: "#571e9c", color: "#ffffff", borderRadius: "1px" },
-  ".cm-vim-cursor": { backgroundColor: "#cfd1e2" },
+  "&.cm-focused .cm-vim-cursor, &.cm-focused .cm-vim-cursor *": {
+    backgroundColor: "#571e9c",
+    color: "#ffffff",
+    borderRadius: "1px",
+  },
+  ".cm-vim-cursor, .cm-vim-cursor *": { backgroundColor: "#cfd1e2", color: "#181b3a" },
   ".cm-vim-cursor-end": { display: "inline-block", width: "0.55em" },
 });
 
