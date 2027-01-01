@@ -38,12 +38,10 @@ export interface MarkdownEditorHandle {
   getSelectionRange: () => EditorSelectionRange | null;
   /** Caret position, used to tell whether a click stayed on the highlighted passage. */
   getCaret: () => number;
-  /** Viewport box of a document range, for anchoring the comment chat. */
+  /** Viewport box of a document range, for placing the Ask button. */
   coordsForRange: (from: number, to: number) => { top: number; left: number; bottom: number; right: number } | null;
   /** The highlighted passage, after later edits have been mapped through. */
   getCommentRange: () => CommentRange | null;
-  /** Replaces a document range (used when a suggested edit is applied). */
-  replaceRange: (from: number, to: number, insert: string) => void;
   focus: () => void;
 }
 
@@ -68,7 +66,7 @@ interface MarkdownEditorProps {
   commentRange?: CommentRange | null;
   /** Fires when the editor selection changes, including when it becomes empty. */
   onSelectionChange?: (selection: EditorSelectionRange | null) => void;
-  /** Visual-mode leader command: open a comment on the current selection. */
+  /** Visual-mode leader command: ask the agent about the current selection. */
   onCommentRequest?: () => void;
   /** When false, the editor stays mounted but ignores typing (reading view). */
   active?: boolean;
@@ -478,19 +476,6 @@ export const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorPro
       },
       getCommentRange() {
         return viewRef.current?.state.field(commentRangeField, false) ?? null;
-      },
-      replaceRange(from: number, to: number, insert: string) {
-        const view = viewRef.current;
-        if (!view) return;
-        const max = view.state.doc.length;
-        const start = Math.max(0, Math.min(from, max));
-        const end = Math.max(start, Math.min(to, max));
-        view.dispatch({
-          changes: { from: start, to: end, insert },
-          selection: { anchor: start + insert.length },
-          scrollIntoView: true,
-        });
-        if (view.state.facet(EditorView.editable)) view.focus();
       },
       focus() {
         const view = viewRef.current;

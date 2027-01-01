@@ -21,11 +21,15 @@ function quotePassage(passage: string): string {
  */
 export function formatAgentAskPrompt(input: {
   path: string;
-  startLine: number;
-  endLine: number;
+  startLine?: number;
+  endLine?: number;
   passage: string;
 }): string {
-  const lines =
-    input.startLine === input.endLine ? `line ${input.startLine}` : `lines ${input.startLine}-${input.endLine}`;
-  return `${input.path} (${lines})\n\n${quotePassage(input.passage)}\n\n`;
+  const range =
+    input.startLine != null && input.endLine != null
+      ? input.startLine === input.endLine
+        ? ` (line ${input.startLine})`
+        : ` (lines ${input.startLine}-${input.endLine})`
+      : "";
+  return `${input.path}${range}\n\n${quotePassage(input.passage)}\n\n`;
 }

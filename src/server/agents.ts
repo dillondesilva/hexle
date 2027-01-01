@@ -75,7 +75,7 @@ export function agentCliInstalled(status: AgentStatus): boolean {
   return status.claude.installed;
 }
 
-/** Why highlight-to-chat can't run, or null when the active agent is installed. */
+/** Why asking the agent can't run, or null when the active agent is installed. */
 export function missingAgentMessage(status: AgentStatus): string | null {
   if (agentCliInstalled(status)) return null;
   const name = AGENT_NAMES[status.active];

@@ -24,7 +24,7 @@ function placeAsk(anchor: SelectionAnchor): { top: number; left: number } {
   };
 }
 
-/** Mouse path for the same agent handoff as the comment shortcut. */
+/** Mouse path for the same agent handoff as the ask shortcut. */
 export function AskAgentButton({ anchor, onAsk }: { anchor: SelectionAnchor; onAsk: () => void }) {
   const style = placeAsk(anchor);
   return (

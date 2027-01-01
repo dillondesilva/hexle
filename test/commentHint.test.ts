@@ -22,7 +22,7 @@ describe("visualLeaderStep", () => {
     assert.equal(visualLeaderStep(false, " "), "wait");
   });
 
-  it("opens a comment on Space then c", () => {
+  it("asks the agent on Space then c", () => {
     assert.equal(visualLeaderStep(true, "c"), "comment");
   });
 
