@@ -61,14 +61,19 @@ class ImagePreviewWidget extends WidgetType {
     return other.src === this.src && other.alt === this.alt && other.diagram === this.diagram;
   }
 
-  toDOM() {
+  toDOM(view: EditorView) {
     const wrap = document.createElement("div");
     wrap.className = "cm-jot-preview";
     const img = document.createElement("img");
     img.src = this.src;
     img.alt = this.alt;
     img.draggable = false;
-    img.onerror = () => wrap.classList.add("cm-jot-preview-broken");
+    img.onerror = () => {
+      wrap.classList.add("cm-jot-preview-broken");
+      view.requestMeasure();
+    };
+    // The image's height is only known once it loads; remeasure so arrow keys stay on the right line
+    img.onload = () => view.requestMeasure();
     wrap.appendChild(img);
     if (this.diagram) {
       const name = this.diagram;
