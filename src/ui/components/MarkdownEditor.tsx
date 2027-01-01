@@ -20,15 +20,8 @@ import { markdownFormatKeymap } from "./markdownFormat";
 import { codeBlockPreview } from "./codeBlockPreview";
 import { trailingLine } from "./trailingLine";
 import { getVimMode, vimMode, type VimMode } from "./vimMode";
-import {
-  commentRangeField,
-  setCommentMarkerClick,
-  setCommentRanges,
-  type CommentRange,
-} from "./commentHighlight";
+import { commentRangeField, setCommentRange, type CommentRange } from "./commentHighlight";
 import "katex/dist/katex.min.css";
-
-const NO_COMMENT_RANGES: CommentRange[] = [];
 
 export type { CommentRange };
 
@@ -43,12 +36,12 @@ export interface MarkdownEditorHandle {
   getSelection: () => string;
   /** The current non-empty selection, with document offsets. */
   getSelectionRange: () => EditorSelectionRange | null;
+  /** Caret position, used to tell whether a click stayed on the highlighted passage. */
+  getCaret: () => number;
   /** Viewport box of a document range, for anchoring the comment chat. */
   coordsForRange: (from: number, to: number) => { top: number; left: number; bottom: number; right: number } | null;
-  /** A highlighted comment range, after later edits have been mapped through. */
-  getCommentRange: (id?: string) => CommentRange | null;
-  /** Every highlighted comment range, after later edits have been mapped through. */
-  getCommentRanges: () => CommentRange[];
+  /** The highlighted passage, after later edits have been mapped through. */
+  getCommentRange: () => CommentRange | null;
   /** Replaces a document range (used when a suggested edit is applied). */
   replaceRange: (from: number, to: number, insert: string) => void;
   focus: () => void;
@@ -71,10 +64,8 @@ interface MarkdownEditorProps {
   vim?: boolean;
   /** Told the vim mode as it changes (null when vim keys are off). */
   onVimModeChange?: (mode: VimMode | null) => void;
-  /** Passages kept highlighted while comment threads exist. */
-  commentRanges?: CommentRange[];
-  /** Opens or focuses a thread from its gutter marker. */
-  onCommentMarkerClick?: (id: string) => void;
+  /** Passage kept highlighted after asking the agent. */
+  commentRange?: CommentRange | null;
   /** Fires when the editor selection changes, including when it becomes empty. */
   onSelectionChange?: (selection: EditorSelectionRange | null) => void;
   /** Visual-mode leader command: open a comment on the current selection. */
@@ -253,8 +244,7 @@ export const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorPro
     onImageFile,
     vim = false,
     onVimModeChange,
-    commentRanges = NO_COMMENT_RANGES,
-    onCommentMarkerClick,
+    commentRange = null,
     onSelectionChange,
     onCommentRequest,
     active = true,
@@ -277,7 +267,6 @@ export const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorPro
     onVimModeChange,
     onSelectionChange,
     onCommentRequest,
-    onCommentMarkerClick,
   });
   latest.current = {
     onChange,
@@ -288,7 +277,6 @@ export const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorPro
     onVimModeChange,
     onSelectionChange,
     onCommentRequest,
-    onCommentMarkerClick,
   };
   const lastMode = useRef<VimMode | null>(null);
   // Parent from/to stay at the original selection; the field maps through later edits
@@ -434,23 +422,11 @@ export const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorPro
   useEffect(() => {
     const view = viewRef.current;
     if (!view) return;
-    view.dispatch({
-      effects: setCommentMarkerClick.of((id) => latest.current.onCommentMarkerClick?.(id)),
-    });
-  }, [onCommentMarkerClick]);
-
-  useEffect(() => {
-    const view = viewRef.current;
-    if (!view) return;
-    const key = commentRanges.map((range) => range.id).join("|");
+    const key = commentRange ? `${commentRange.from}:${commentRange.to}` : "";
     if (key === openedComment.current) return;
     openedComment.current = key;
-    // Keep mapped offsets for threads that are already open, so a new comment
-    // does not snap an older highlight back to stale from/to values.
-    const existing = view.state.field(commentRangeField, false)?.ranges ?? [];
-    const next = commentRanges.map((range) => existing.find((item) => item.id === range.id) ?? range);
-    view.dispatch({ effects: setCommentRanges.of(next) });
-  }, [commentRanges]);
+    view.dispatch({ effects: setCommentRange.of(commentRange) });
+  }, [commentRange]);
 
   useImperativeHandle(
     ref,
@@ -482,6 +458,9 @@ export const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorPro
         if (from === to) return null;
         return { from, to, text: view.state.sliceDoc(from, to) };
       },
+      getCaret() {
+        return viewRef.current?.state.selection.main.head ?? 0;
+      },
       coordsForRange(from: number, to: number) {
         const view = viewRef.current;
         if (!view) return null;
@@ -497,13 +476,8 @@ export const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorPro
           right: Math.max(a.right, b.right),
         };
       },
-      getCommentRange(id?: string) {
-        const ranges = viewRef.current?.state.field(commentRangeField, false)?.ranges ?? [];
-        if (id) return ranges.find((range) => range.id === id) ?? null;
-        return ranges[0] ?? null;
-      },
-      getCommentRanges() {
-        return viewRef.current?.state.field(commentRangeField, false)?.ranges ?? [];
+      getCommentRange() {
+        return viewRef.current?.state.field(commentRangeField, false) ?? null;
       },
       replaceRange(from: number, to: number, insert: string) {
         const view = viewRef.current;

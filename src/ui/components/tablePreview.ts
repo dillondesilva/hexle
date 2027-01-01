@@ -129,8 +129,8 @@ function tableKey(table: MarkdownTable): string {
 
 function selectionTouches(state: EditorState, table: MarkdownTable): boolean {
   if (state.selection.ranges.some((range) => tableTouchesRange(table, range.from, range.to))) return true;
-  const comments = state.field(commentRangeField, false)?.ranges ?? [];
-  return comments.some((comment) => tableTouchesRange(table, comment.from, comment.to));
+  const comment = state.field(commentRangeField, false);
+  return Boolean(comment && tableTouchesRange(table, comment.from, comment.to));
 }
 
 function buildTableDecorations(state: EditorState): DecorationSet {

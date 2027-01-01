@@ -4,16 +4,16 @@ import { commentShortcutHint, visualLeaderStep } from "../src/shared/commentHint
 
 describe("commentShortcutHint", () => {
   it("uses the macOS chord outside vim visual mode", () => {
-    assert.equal(commentShortcutHint({ mac: true, vimVisual: false }), "⌘⇧A to comment");
+    assert.equal(commentShortcutHint({ mac: true, vimVisual: false }), "⌘⇧A to ask agent");
   });
 
   it("uses Ctrl on other platforms", () => {
-    assert.equal(commentShortcutHint({ mac: false, vimVisual: false }), "Ctrl+Shift+A to comment");
+    assert.equal(commentShortcutHint({ mac: false, vimVisual: false }), "Ctrl+Shift+A to ask agent");
   });
 
   it("shows the leader chord in vim visual mode", () => {
-    assert.equal(commentShortcutHint({ mac: true, vimVisual: true }), "␣c to comment");
-    assert.equal(commentShortcutHint({ mac: false, vimVisual: true }), "␣c to comment");
+    assert.equal(commentShortcutHint({ mac: true, vimVisual: true }), "␣c to ask agent");
+    assert.equal(commentShortcutHint({ mac: false, vimVisual: true }), "␣c to ask agent");
   });
 });
 

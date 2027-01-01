@@ -244,30 +244,7 @@
   color: #737899;
 }
 
-/* Comment gutter markers beside a highlighted passage */
-.jot-cm .cm-editor:not(.cm-jot-has-comments) .cm-jot-comment-gutter {
-  display: none;
-}
-.jot-cm .cm-jot-comment-gutter {
-  width: 1.1rem;
-}
-.jot-cm .cm-jot-comment-marker {
-  display: block;
-  width: 0.55rem;
-  height: 0.55rem;
-  margin: 0.45rem auto 0;
-  padding: 0;
-  border: 0;
-  border-radius: 999px;
-  background: #7f30e6;
-  cursor: pointer;
-}
-.jot-cm .cm-jot-comment-marker-spacer {
-  visibility: hidden;
-  pointer-events: none;
-}
-
-/* Highlighted passage while its comment chat is open */
+/* Highlighted passage after asking the agent about it */
 .jot-cm .cm-jot-comment-range {
   background-color: #efe6ff;
   border-radius: 2px;

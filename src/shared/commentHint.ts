@@ -1,7 +1,7 @@
 /** Shortcut hint shown while a jot passage is selected. */
 export function commentShortcutHint(options: { mac: boolean; vimVisual: boolean }): string {
-  if (options.vimVisual) return "␣c to comment";
-  return options.mac ? "⌘⇧A to comment" : "Ctrl+Shift+A to comment";
+  if (options.vimVisual) return "␣c to ask agent";
+  return options.mac ? "⌘⇧A to ask agent" : "Ctrl+Shift+A to ask agent";
 }
 
 /**

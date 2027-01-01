@@ -20,6 +20,8 @@ export interface TerminalTabsHandle {
   pauseSnip: () => void;
   /** Focus the active terminal, opening one if there's none. */
   focus: () => void;
+  /** Start the default agent if needed and prefill its input without submitting. */
+  prefillAgent: (prompt: string) => void;
   /** Switch to the previous (-1) or next (1) tab, wrapping around. */
   cycle: (direction: 1 | -1) => void;
   /** Switch to the tab at this position (0-based), if there is one. */
@@ -154,6 +156,11 @@ export const TerminalTabs = forwardRef<TerminalTabsHandle, TerminalTabsProps>(fu
         const current = tabsRef.current.find((t) => t.id === activeRef.current);
         if (current) withPane(current.id, (pane) => pane.focus());
         else addTab((pane) => pane.focus());
+      },
+      prefillAgent(prompt: string) {
+        const current = tabsRef.current.find((t) => t.id === activeRef.current);
+        if (current) withPane(current.id, (pane) => pane.prefillAgent(prompt));
+        else addTab((pane) => pane.prefillAgent(prompt));
       },
       cycle(direction) {
         const list = tabsRef.current;

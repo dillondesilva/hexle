@@ -23,6 +23,8 @@ export interface TerminalPaneHandle {
   sendClaudeCommand: (command: string) => void;
   /** Start the active agent (Claude Code, OpenCode or Cursor) if the shell is idle. */
   startAgent: () => void;
+  /** Start the default agent if needed, then type `prompt` without submitting it. */
+  prefillAgent: (prompt: string) => void;
   /** Kill the shell and start a fresh one. */
   restart: () => void;
   focus: () => void;
@@ -74,6 +76,10 @@ export const TerminalPane = forwardRef<TerminalPaneHandle, TerminalPaneProps>(
         },
         startAgent() {
           send({ type: "agent-start" });
+          termRef.current?.focus();
+        },
+        prefillAgent(prompt: string) {
+          send({ type: "agent-prefill", data: prompt });
           termRef.current?.focus();
         },
         restart() {

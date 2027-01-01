@@ -35,8 +35,7 @@ import { isWorktreeDir, planWorktrees, removePlanWorktree, startPlanWorktree } f
 import { createWorkspaceWatcher } from "./watcher.js";
 import { spawnShell } from "./pty.js";
 import { IMAGE_TYPES, listCodeFiles, readCodeFile, resolveCodePath } from "../core/codeFiles.js";
-import { AGENT_LABEL, commentChat, cursorAgentCommand, getAgentStatus, missingAgentMessage } from "./agents.js";
-import type { CommentChatMessage } from "../shared/commentChat.js";
+import { agentCliInstalled, cursorAgentCommand, getAgentStatus } from "./agents.js";
 import {
   getSnapshotStatus,
   initRepo,
@@ -98,8 +97,6 @@ function shellQuote(value: string): string {
 export interface JotServerOptions {
   paths: ProjectPaths;
   port: number;
-  /** Test override: answer highlight-to-chat without starting a real agent CLI. */
-  commentChat?: typeof commentChat;
   /** Test override: report a fixed agent install state. */
   agentStatus?: () => ReturnType<typeof getAgentStatus>;
 }
@@ -154,85 +151,12 @@ export async function startJotServer(options: JotServerOptions): Promise<Running
     const effective = resolveEffectiveConfig(paths.configPath).effective;
     return getAgentStatus(effective.agent, effective);
   };
-  const runCommentChat = options.commentChat ?? commentChat;
   const activeAgent = () => agentStatus().active;
   /** The active agent's model setting (OpenCode and Cursor only; "" for its default). */
   const agentModel = () => agentStatus().model ?? "";
 
   app.get("/api/agents", (_req, res) => {
     res.json(agentStatus());
-  });
-
-  /* ---------- highlight-to-chat: comment on a selection with the default agent ---------- */
-
-  app.post("/api/ai/comment", (req, res) => {
-    const body = req.body as {
-      title?: unknown;
-      body?: unknown;
-      selection?: unknown;
-      from?: unknown;
-      to?: unknown;
-      messages?: unknown;
-    };
-    if (typeof body.selection !== "string" || !body.selection.trim()) {
-      res.status(400).json({ error: "Highlight a passage first." });
-      return;
-    }
-    if (typeof body.body !== "string") {
-      res.status(400).json({ error: "body is required." });
-      return;
-    }
-    const messages: CommentChatMessage[] = [];
-    if (Array.isArray(body.messages)) {
-      for (const item of body.messages) {
-        if (!item || typeof item !== "object") continue;
-        const role = (item as { role?: unknown }).role;
-        const content = (item as { content?: unknown }).content;
-        if ((role === "user" || role === "assistant") && typeof content === "string" && content.trim()) {
-          messages.push({ role, content: content.trim().slice(0, 4000) });
-        }
-      }
-    }
-    if (messages.length === 0 || messages[messages.length - 1]?.role !== "user") {
-      res.status(400).json({ error: "Ask a question or pick a rewrite." });
-      return;
-    }
-
-    const status = agentStatus();
-    const missing = missingAgentMessage(status);
-    if (missing) {
-      res.status(400).json({ error: missing });
-      return;
-    }
-
-    const abort = new AbortController();
-    res.on("close", () => {
-      if (!res.writableEnded) abort.abort();
-    });
-    const agent = status.active;
-    void runCommentChat(
-      agent,
-      paths.projectRoot,
-      {
-        title: typeof body.title === "string" ? body.title.slice(0, 200) : undefined,
-        body: body.body.slice(0, 32000),
-        selection: body.selection.slice(0, 8000),
-        from: typeof body.from === "number" ? body.from : undefined,
-        to: typeof body.to === "number" ? body.to : undefined,
-        messages: messages.slice(-12),
-      },
-      abort.signal,
-      agentModel()
-    )
-      .then((result) => {
-        if (!res.writableEnded) res.json(result);
-      })
-      .catch((err: unknown) => {
-        if (abort.signal.aborted || res.writableEnded) return;
-        res.status(500).json({
-          error: `${AGENT_LABEL[agent]}: ${err instanceof Error ? err.message : String(err)}`,
-        });
-      });
   });
 
   app.patch("/api/config", (req, res) => {
@@ -1017,6 +941,33 @@ export async function startJotServer(options: JotServerOptions): Promise<Running
         } else if (msg.type === "agent-start") {
           // Start the active agent, unless something is already running in this terminal
           if (atShellPrompt()) term.write(`${agentLaunch()}\r`);
+        } else if (msg.type === "agent-prefill" && typeof msg.data === "string") {
+          // Bracketed paste inserts the prompt without submitting it.
+          const prompt = msg.data.replace(/\x1b\[201~/g, "");
+          const writePrompt = () => term.write(`\x1b[200~${prompt}\x1b[201~`);
+          if (!atShellPrompt()) {
+            writePrompt();
+            return;
+          }
+          if (!agentCliInstalled(agentStatus())) return;
+          // Start the default agent with no first prompt, then paste the passage
+          // once it is in the foreground so the user can add their request.
+          term.write(`${agentLaunch()}\r`);
+          let tries = 0;
+          let leftShell = false;
+          const wait = () => {
+            const shell = atShellPrompt();
+            if (!shell) leftShell = true;
+            if (!shell && leftShell) {
+              writePrompt();
+              return;
+            }
+            // The launch failed and the shell came back: do not type into bash.
+            if (shell && leftShell) return;
+            if (tries++ > 80) return;
+            setTimeout(wait, 100);
+          };
+          setTimeout(wait, 150);
         } else if (
           msg.type === "resize" &&
           typeof msg.cols === "number" &&

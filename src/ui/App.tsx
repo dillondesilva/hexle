@@ -19,6 +19,8 @@ import { extractReferencedDiagrams } from "@shared/wordCount";
 import { resolveJotLink } from "@shared/links";
 import { isRunnableLanguage, parseFences, snipKey } from "@shared/snips";
 import { jotApi, JotSaveConflictError } from "@/lib/api";
+import { formatAgentAskPrompt } from "@shared/agentAsk";
+import { saveThenHandoff } from "@/lib/agentHandoff";
 import { agentCliInstalled, type SnipFenceRef, type SnipOverlay } from "@/components/snipUi";
 import { isNarrowViewport, useDragResize, useLayoutState } from "@/lib/layout";
 import {
@@ -812,6 +814,19 @@ export function App() {
     if (slug) runInTerminal(`/hexle-attach ${slug}`);
   }, [ensureSavedSlug, runInTerminal]);
 
+  const handleAskAgent = useCallback(
+    async (ask: { path: string; startLine: number; endLine: number; passage: string }) => {
+      await saveThenHandoff(
+        () => handleSave(),
+        (slug) => {
+          const prompt = formatAgentAskPrompt({ ...ask, path: `jots/${slug}.md` });
+          withTerminals((terminals) => terminals.prefillAgent(prompt));
+        }
+      );
+    },
+    [handleSave, withTerminals]
+  );
+
   const handlePlanJot = useCallback(async () => {
     const slug = await ensureSavedSlug();
     if (slug) runInTerminal(`/hexle-plan ${slug}`);
@@ -1373,6 +1388,7 @@ export function App() {
                   if (!activeSlug) writeUnsavedDraft({ title, body: next });
                 }}
                 onSave={() => handleSave({ explicit: true })}
+                onAskAgent={handleAskAgent}
                 onAttachToTerminal={handleAttachToTerminal}
                 historyToken={historyToken}
                 onVisibilityChange={() => void refreshJots()}
@@ -1393,7 +1409,6 @@ export function App() {
                 }}
                 snip={snipConfig}
                 vim={config?.effective.vimMode ?? false}
-                agents={agents}
                 onCommentHint={setCommentHint}
               />
             ) : (
