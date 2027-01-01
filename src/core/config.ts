@@ -18,6 +18,11 @@ function getLegacySystemConfigPath(): string {
   return path.join(configBaseDir(), "jot", "config.json");
 }
 
+/** True when this user already had Hexle (or jot) settings before first-run onboarding existed. */
+function hasExistingSystemConfig(): boolean {
+  return fs.existsSync(getSystemConfigPath()) || fs.existsSync(getLegacySystemConfigPath());
+}
+
 function readJsonConfig(filePath: string): Partial<JotConfig> {
   if (!fs.existsSync(filePath)) {
     return {};
@@ -40,6 +45,9 @@ function readJsonConfig(filePath: string): Partial<JotConfig> {
     }
     if (typeof parsed.vimMode === "boolean") {
       result.vimMode = parsed.vimMode;
+    }
+    if (typeof parsed.onboardingComplete === "boolean") {
+      result.onboardingComplete = parsed.onboardingComplete;
     }
     return result;
   } catch {
@@ -71,6 +79,9 @@ export function writeSystemConfig(patch: Partial<JotConfig>): Partial<JotConfig>
   }
   if (patch.vimMode !== undefined) {
     next.vimMode = patch.vimMode;
+  }
+  if (patch.onboardingComplete !== undefined) {
+    next.onboardingComplete = patch.onboardingComplete;
   }
   for (const key of ["opencodeModel", "cursorModel"] as const) {
     const value = patch[key];
@@ -129,6 +140,9 @@ export function resolveEffectiveConfig(projectConfigPath: string): {
       opencodeModel: project.opencodeModel || system.opencodeModel || "",
       cursorModel: project.cursorModel || system.cursorModel || "",
       vimMode: project.vimMode ?? system.vimMode ?? false,
+      // First-run is personal: a project config never turns onboarding back on.
+      // An existing system config from before this flag means a returning user.
+      onboardingComplete: system.onboardingComplete ?? hasExistingSystemConfig(),
     },
     system,
     project,

@@ -161,6 +161,7 @@ export async function startJotServer(options: JotServerOptions): Promise<Running
       opencodeModel?: unknown;
       cursorModel?: unknown;
       vimMode?: unknown;
+      onboardingComplete?: unknown;
       scope?: "project" | "system" | "both";
     };
     const patch: {
@@ -169,6 +170,7 @@ export async function startJotServer(options: JotServerOptions): Promise<Running
       opencodeModel?: string;
       cursorModel?: string;
       vimMode?: boolean;
+      onboardingComplete?: boolean;
     } = {};
     if (body.agent !== undefined) {
       if (!isAgentSetting(body.agent)) {
@@ -201,18 +203,29 @@ export async function startJotServer(options: JotServerOptions): Promise<Running
       }
       patch.vimMode = body.vimMode;
     }
+    if (body.onboardingComplete !== undefined) {
+      if (typeof body.onboardingComplete !== "boolean") {
+        res.status(400).json({ error: "onboardingComplete must be true or false." });
+        return;
+      }
+      patch.onboardingComplete = body.onboardingComplete;
+    }
     if (Object.keys(patch).length === 0) {
       res.status(400).json({ error: "Nothing to update." });
       return;
     }
 
     const scope = body.scope ?? "both";
+    // First-run is personal, so it always lands in the system config
+    const { onboardingComplete, ...projectPatch } = patch;
 
     if (scope === "system" || scope === "both") {
       writeSystemConfig(patch);
+    } else if (onboardingComplete !== undefined) {
+      writeSystemConfig({ onboardingComplete });
     }
     if (scope === "project" || scope === "both") {
-      writeProjectConfig(paths.configPath, patch);
+      writeProjectConfig(paths.configPath, projectPatch);
     }
 
     const cfg = resolveEffectiveConfig(paths.configPath);

@@ -46,6 +46,11 @@ export interface JotConfig {
   cursorModel: string;
   /** Simulated vim keys (normal and insert modes) in the jot editor. Off by default. */
   vimMode: boolean;
+  /**
+   * True after the user finishes or skips first-run onboarding.
+   * Saved for you, not in the project.
+   */
+  onboardingComplete: boolean;
 }
 
 export interface JotConfigResponse {

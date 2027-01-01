@@ -40,6 +40,8 @@ Not every jot gets this far, and it doesn't need to. The agent terminals sit bes
 
 ## The studio
 
+The first time you open Hexle, a short tour explains the studio, writing a jot, and turning a ready jot into a plan and a pull request. **Skip** or **Start writing** dismisses it, and it does not show again. That choice is saved for you in `~/.config/hexle/config.json`, not in the project.
+
 The studio has three panes:
 
 | Pane | What's there |
