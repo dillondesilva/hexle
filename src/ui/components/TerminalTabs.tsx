@@ -292,7 +292,13 @@ export const TerminalTabs = forwardRef<TerminalTabsHandle, TerminalTabsProps>(fu
         </button>
         <button
           type="button"
-          onClick={() => active && panes.current.get(active.id)?.restart()}
+          onClick={() => {
+            if (!active) return;
+            // A restarted shell is blank again, so the next Ask can reuse this tab.
+            usedTabs.current.delete(active.id);
+            patchTab(active.id, { title: "" });
+            panes.current.get(active.id)?.restart();
+          }}
           disabled={!active}
           className={iconBtn}
           title="Restart this terminal's shell"

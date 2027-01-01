@@ -14,9 +14,12 @@ export async function load(url, context, nextLoad) {
       format: "module",
       shortCircuit: true,
       source: `
+        export const terminals = [];
         export class Terminal {
           cols = 80;
           rows = 24;
+          dataHandler = null;
+          constructor() { terminals.push(this); }
           loadAddon() {}
           open() {}
           registerLinkProvider() { return { dispose() {} }; }
@@ -25,7 +28,10 @@ export async function load(url, context, nextLoad) {
           reset() {}
           dispose() {}
           focus() {}
-          onData() { return { dispose() {} }; }
+          onData(handler) {
+            this.dataHandler = handler;
+            return { dispose() { this.dataHandler = null; } };
+          }
         }
       `,
     };

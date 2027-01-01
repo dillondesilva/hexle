@@ -9,6 +9,8 @@ register("./xterm-stub-loader.mjs", import.meta.url);
 
 const { TerminalTabs } = await import("../src/ui/components/TerminalTabs.tsx");
 type TerminalTabsHandle = import("../src/ui/components/TerminalTabs.tsx").TerminalTabsHandle;
+const { terminals } = await import("@xterm/xterm");
+type StubTerminal = { dataHandler: ((data: string) => void) | null };
 
 interface RecordedSocket {
   sent: string[];
@@ -69,7 +71,18 @@ afterEach(() => {
   root = null;
   host = null;
   sockets.length = 0;
+  terminals.length = 0;
 });
+
+function typeInto(index: number, data: string) {
+  const terminal = terminals[index] as StubTerminal | undefined;
+  assert.ok(terminal?.dataHandler, "terminal should be listening for input");
+  terminal.dataHandler(data);
+}
+
+function submitted(socket: RecordedSocket | undefined): boolean {
+  return Boolean(socket?.sent.some((raw) => raw.includes("\\r") || raw.includes("\r")));
+}
 
 describe("agent ask terminal", () => {
   it("reuses a blank active shell, then opens a new tab for the next ask", async () => {
@@ -108,6 +121,59 @@ describe("agent ask terminal", () => {
     assert.equal(document.querySelectorAll('[role="tab"]').length, 2);
     assert.deepEqual(prefills(sockets[0]), []);
     assert.deepEqual(prefills(sockets[1]), [prompt]);
-    assert.equal(sockets[1]?.sent.some((raw) => raw.includes("\r")), false);
+    assert.equal(submitted(sockets[1]), false);
+  });
+
+  it("opens a new tab after the user types in the blank shell", async () => {
+    const ref = createRef<TerminalTabsHandle>();
+    await render(createElement(TerminalTabs, { ref, visible: true, agent: "claude" }));
+    typeInto(0, "l");
+    await new Promise((resolve) => setTimeout(resolve, 20));
+
+    const prompt = "jots/notes.md (line 1)\n\n> Keep the TTL short.\n\n";
+    ref.current?.prefillAgent(prompt);
+    await new Promise((resolve) => setTimeout(resolve, 40));
+    assert.equal(document.querySelectorAll('[role="tab"]').length, 2);
+    assert.deepEqual(prefills(sockets[0]), []);
+    assert.deepEqual(prefills(sockets[1]), [prompt]);
+    assert.equal(submitted(sockets[1]), false);
+  });
+
+  it("still reuses the blank tab after a terminal reply", async () => {
+    const ref = createRef<TerminalTabsHandle>();
+    await render(createElement(TerminalTabs, { ref, visible: true, agent: "claude" }));
+    typeInto(0, "\x1b[?1;2c");
+    typeInto(0, "\x1b[I");
+    await new Promise((resolve) => setTimeout(resolve, 20));
+
+    const prompt = "jots/notes.md (line 1)\n\n> Keep the TTL short.\n\n";
+    ref.current?.prefillAgent(prompt);
+    await new Promise((resolve) => setTimeout(resolve, 40));
+    assert.equal(document.querySelectorAll('[role="tab"]').length, 1);
+    assert.deepEqual(prefills(sockets[0]), [prompt]);
+    assert.equal(submitted(sockets[0]), false);
+  });
+
+  it("reuses the tab again after Restart shell", async () => {
+    const ref = createRef<TerminalTabsHandle>();
+    await render(createElement(TerminalTabs, { ref, visible: true, agent: "claude" }));
+    const first = "jots/notes.md (line 1)\n\n> Keep the TTL short.\n\n";
+    ref.current?.prefillAgent(first);
+    await new Promise((resolve) => setTimeout(resolve, 40));
+    sockets[0]?.deliver({ type: "title", data: "claude" });
+    await new Promise((resolve) => setTimeout(resolve, 20));
+
+    const restart = document.querySelector('[aria-label="Restart shell"]') as HTMLButtonElement | null;
+    assert.ok(restart);
+    restart.click();
+    await new Promise((resolve) => setTimeout(resolve, 40));
+
+    const second = "jots/notes.md (line 2)\n\n> Another passage.\n\n";
+    ref.current?.prefillAgent(second);
+    await new Promise((resolve) => setTimeout(resolve, 40));
+    assert.equal(document.querySelectorAll('[role="tab"]').length, 1);
+    assert.deepEqual(prefills(sockets.at(-1)), [second]);
+    assert.equal(submitted(sockets.at(-1)), false);
   });
 });
+
