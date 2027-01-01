@@ -626,10 +626,11 @@ export function App() {
         // The studio stays usable; the tour can show again next launch if the save failed
       }
       if (startWriting) {
+        startNewJot();
         window.setTimeout(() => editorRef.current?.focus(), 50);
       }
     },
-    []
+    [startNewJot]
   );
 
   const handleInitPlanner = useCallback(async () => {

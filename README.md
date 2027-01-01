@@ -40,7 +40,7 @@ Not every jot gets this far, and it doesn't need to. The agent terminals sit bes
 
 ## The studio
 
-The first time you open Hexle, a short tour explains the studio, writing a jot, and turning a ready jot into a plan and a pull request. **Skip** or **Start writing** dismisses it, and it does not show again. That choice is saved for you in `~/.config/hexle/config.json`, not in the project.
+The first time you open Hexle, a short tour explains the studio, writing a jot, and turning a ready jot into a plan and a pull request. **Skip** dismisses it. **Start writing** opens a blank jot. Either way it does not show again. That choice is saved for you in `~/.config/hexle/config.json`, not in the project.
 
 The studio has three panes:
 
@@ -330,6 +330,7 @@ hexle config vim on    # vim keys in the jot editor (or: off)
 ```bash
 npm run dev       # API/PTY server on 4722 + Vite UI with hot reload on 4721
 npm run typecheck # Typecheck the UI and the CLI/server
+npm test          # First-run onboarding config and API checks
 npm run build     # Build dist/ui and dist/server
 ```
 

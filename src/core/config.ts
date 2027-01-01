@@ -18,9 +18,38 @@ function getLegacySystemConfigPath(): string {
   return path.join(configBaseDir(), "jot", "config.json");
 }
 
-/** True when this user already had Hexle (or jot) settings before first-run onboarding existed. */
-function hasExistingSystemConfig(): boolean {
-  return fs.existsSync(getSystemConfigPath()) || fs.existsSync(getLegacySystemConfigPath());
+function onboardingMigrationMarkerPath(): string {
+  return path.join(configBaseDir(), "hexle", "onboarding-migrated");
+}
+
+function configHasOnboardingKey(filePath: string): boolean {
+  if (!fs.existsSync(filePath)) return false;
+  try {
+    const parsed = JSON.parse(fs.readFileSync(filePath, "utf8")) as Record<string, unknown>;
+    return typeof parsed.onboardingComplete === "boolean";
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * One-off upgrade: a system config written before first-run onboarding has no
+ * `onboardingComplete` key, so mark that user as done. Later `hexle config`
+ * writes leave the flag unset, and this marker stops a second pass.
+ */
+export function migrateOnboardingOnce(): void {
+  const marker = onboardingMigrationMarkerPath();
+  if (fs.existsSync(marker)) return;
+
+  const current = getSystemConfigPath();
+  const legacy = getLegacySystemConfigPath();
+  const source = fs.existsSync(current) ? current : fs.existsSync(legacy) ? legacy : null;
+  if (source && !configHasOnboardingKey(source)) {
+    writeSystemConfig({ onboardingComplete: true });
+  }
+
+  fs.mkdirSync(path.dirname(marker), { recursive: true });
+  writeFileAtomic(marker, "1\n", "utf8");
 }
 
 function readJsonConfig(filePath: string): Partial<JotConfig> {
@@ -141,8 +170,7 @@ export function resolveEffectiveConfig(projectConfigPath: string): {
       cursorModel: project.cursorModel || system.cursorModel || "",
       vimMode: project.vimMode ?? system.vimMode ?? false,
       // First-run is personal: a project config never turns onboarding back on.
-      // An existing system config from before this flag means a returning user.
-      onboardingComplete: system.onboardingComplete ?? hasExistingSystemConfig(),
+      onboardingComplete: system.onboardingComplete ?? false,
     },
     system,
     project,

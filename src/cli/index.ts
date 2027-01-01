@@ -6,6 +6,7 @@ import { initJotProject } from "../core/init.js";
 import { findExistingJotsProject } from "../core/project.js";
 import {
   getSystemConfigPath,
+  migrateOnboardingOnce,
   resolveEffectiveConfig,
   writeProjectConfig,
   writeSystemConfig,
@@ -381,6 +382,9 @@ program
       console.log(`Updated ${key} = ${patch.port}`);
     }
   );
+
+// Mark pre-release system configs as already onboarded before any `config set`
+migrateOnboardingOnce();
 
 program.parseAsync(process.argv).catch((err) => {
   console.error(err instanceof Error ? err.message : String(err));

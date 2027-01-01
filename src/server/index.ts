@@ -8,6 +8,7 @@ import { WebSocketServer, type WebSocket } from "ws";
 import type * as pty from "node-pty";
 import type { ProjectPaths } from "../core/project.js";
 import {
+  migrateOnboardingOnce,
   resolveEffectiveConfig,
   writeProjectConfig,
   writeSystemConfig,
@@ -106,6 +107,7 @@ export interface RunningJotServer {
 
 export async function startJotServer(options: JotServerOptions): Promise<RunningJotServer> {
   const { paths } = options;
+  migrateOnboardingOnce();
   const storage = new JotStorage(paths);
   refreshJotSkillsIfStale(paths.skillPath);
   // Private jots (the default, including jots from before visibility existed) stay out of git
