@@ -142,6 +142,18 @@ export const JotEditor = forwardRef<JotEditorHandle, JotEditorProps>(function Jo
   onCommentHint,
 }, ref) {
   const [mode, setMode] = useState<"write" | "preview">("write");
+  // Remount the editor when switching jots so undo cannot paste the previous body.
+  // Saving a new draft (null → slug) keeps the same editor and its history.
+  const [editorEpoch, setEditorEpoch] = useState(0);
+  const editorSlugRef = useRef(slug);
+  if (slug !== editorSlugRef.current) {
+    const previous = editorSlugRef.current;
+    editorSlugRef.current = slug;
+    if (!(previous == null && slug != null)) {
+      setEditorEpoch((n) => n + 1);
+    }
+  }
+  const wasPreviewRef = useRef(false);
   const [uploadingImage, setUploadingImage] = useState(false);
   const [mediaError, setMediaError] = useState<string | null>(null);
   const [isDraggingFile, setIsDraggingFile] = useState(false);
@@ -182,16 +194,9 @@ export const JotEditor = forwardRef<JotEditorHandle, JotEditorProps>(function Jo
   const usedSnipLines = useRef(new Set<number>());
   usedSnipLines.current = new Set();
 
-  const insertAtCursor = useCallback(
-    (snippet: string) => {
-      const editor = editorRef.current;
-      if (editor) return editor.insertAtCursor(snippet);
-      // Reading view: append, and the editor picks it up when it opens
-      const prefix = body.length > 0 && !body.endsWith("\n") ? "\n" : "";
-      onBodyChange(`${body}${prefix}${snippet}`);
-    },
-    [body, onBodyChange]
-  );
+  const insertAtCursor = useCallback((snippet: string) => {
+    editorRef.current?.insertAtCursor(snippet);
+  }, []);
 
   const uploadImageFile = useCallback(
     async (file: File) => {
@@ -405,14 +410,15 @@ export const JotEditor = forwardRef<JotEditorHandle, JotEditorProps>(function Jo
         if (comment.from < 0 || body.slice(comment.from, comment.to) !== comment.text) {
           return "Couldn't match this passage in the jot.";
         }
-        onBodyChange(`${body.slice(0, comment.from)}${suggestion}${body.slice(comment.to)}`);
+        // Write through the live editor so Apply can be undone after reading view.
+        editorRef.current?.replaceRange(comment.from, comment.to, suggestion);
         setMode("write");
       }
       setComment(null);
       previewRangeRef.current = null;
       return null;
     },
-    [body, comment, mode, onBodyChange]
+    [body, comment, mode]
   );
 
   const handleOpenNewDiagram = onNewDiagram;
@@ -422,12 +428,7 @@ export const JotEditor = forwardRef<JotEditorHandle, JotEditorProps>(function Jo
     ref,
     () => ({
       insertAtCursor(snippet: string) {
-        if (mode !== "write") {
-          setMode("write");
-          const prefix = body.length > 0 && !body.endsWith("\n") ? "\n" : "";
-          onBodyChange(`${body}${prefix}${snippet}`);
-          return;
-        }
+        if (mode !== "write") setMode("write");
         insertAtCursor(snippet);
       },
       getSelection() {
@@ -438,10 +439,20 @@ export const JotEditor = forwardRef<JotEditorHandle, JotEditorProps>(function Jo
         window.requestAnimationFrame(() => editorRef.current?.focus());
       },
     }),
-    [insertAtCursor, body, mode, onBodyChange]
+    [insertAtCursor, mode]
   );
 
   const resolveImage = useCallback((src: string) => resolveMediaSrc(src, diagramVersion), [diagramVersion]);
+
+  useEffect(() => {
+    if (mode === "preview") {
+      wasPreviewRef.current = true;
+      return;
+    }
+    if (!wasPreviewRef.current) return;
+    wasPreviewRef.current = false;
+    window.requestAnimationFrame(() => editorRef.current?.focus());
+  }, [mode]);
 
   // Long titles wrap onto more lines instead of scrolling sideways
   useLayoutEffect(() => {
@@ -624,8 +635,10 @@ export const JotEditor = forwardRef<JotEditorHandle, JotEditorProps>(function Jo
           )}
 
           <div className="relative mt-5 flex-1">
-            {mode === "write" ? (
+            {/* Keep CodeMirror mounted in reading view so undo, the caret and vim mode survive. */}
+            <div hidden={mode !== "write"}>
               <MarkdownEditor
+                key={editorEpoch}
                 ref={editorRef}
                 value={body}
                 onChange={onBodyChange}
@@ -642,8 +655,10 @@ export const JotEditor = forwardRef<JotEditorHandle, JotEditorProps>(function Jo
                 commentRange={comment ? { from: comment.from, to: comment.to } : null}
                 onSelectionChange={setLiveSelection}
                 onCommentRequest={openCommentFromSelection}
+                active={mode === "write"}
               />
-            ) : body.trim() ? (
+            </div>
+            {mode === "preview" && body.trim() ? (
               <article
                 ref={previewRef}
                 onMouseUp={() => window.requestAnimationFrame(() => refreshAnchors())}
@@ -718,7 +733,7 @@ export const JotEditor = forwardRef<JotEditorHandle, JotEditorProps>(function Jo
                   {renderedBody}
                 </ReactMarkdown>
               </article>
-            ) : (
+            ) : mode === "preview" ? (
               <button
                 type="button"
                 onClick={() => setMode("write")}
@@ -726,7 +741,7 @@ export const JotEditor = forwardRef<JotEditorHandle, JotEditorProps>(function Jo
               >
                 Nothing here yet. Click to start writing.
               </button>
-            )}
+            ) : null}
           </div>
 
           {slug && ((linkedPlans?.length ?? 0) > 0 || outgoing.resolved.length > 0 || outgoing.missing.length > 0 || backlinks.length > 0) && (
