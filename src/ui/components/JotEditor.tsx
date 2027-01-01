@@ -28,11 +28,12 @@ import {
 } from "lucide-react";
 import { countJotWords } from "@shared/wordCount";
 import { linkifyJotLinks, resolveJotLink } from "@shared/links";
-import type { AgentStatus, JotSummary, PlanSummary } from "@shared/types";
+import type { JotSummary, PlanSummary } from "@shared/types";
 import { PlanStatusPill } from "@/components/LeftSidebar";
 import { MarkdownEditor, type EditorSelectionRange, type MarkdownEditorHandle } from "@/components/MarkdownEditor";
-import { SelectionChat, type OpenComment, type SelectionAnchor } from "@/components/SelectionChat";
+import { AskAgentButton, type SelectionAnchor } from "@/components/AskAgentButton";
 import { findSelectionInBody, hintFromSurroundingText } from "@shared/selectionMatch";
+import { lineRangeForOffsets } from "@shared/agentAsk";
 import { commentShortcutHint } from "@shared/commentHint";
 import type { VimMode } from "@/components/vimMode";
 import { cn } from "@/lib/utils";
@@ -57,6 +58,8 @@ interface JotEditorProps {
   onTitleChange: (title: string) => void;
   onBodyChange: (body: string) => void;
   onSave: () => Promise<string | null>;
+  /** Save, then prefill the agent terminal with this passage. */
+  onAskAgent: (ask: { path: string; startLine: number; endLine: number; passage: string }) => Promise<void>;
   onAttachToTerminal: () => Promise<void>;
   /** Bumped after a snapshot so the history list reloads. */
   historyToken?: number;
@@ -84,8 +87,6 @@ interface JotEditorProps {
   snip: SnipEditorConfig;
   /** Simulated vim keys in the body editor. */
   vim?: boolean;
-  /** Default agent from Settings, used by highlight-to-chat. */
-  agents?: AgentStatus | null;
   /** Top-bar hint while a passage is selected. Null when nothing is selected. */
   onCommentHint?: (hint: string | null) => void;
 }
@@ -128,6 +129,7 @@ export const JotEditor = forwardRef<JotEditorHandle, JotEditorProps>(function Jo
   onTitleChange,
   onBodyChange,
   onSave,
+  onAskAgent,
   onAttachToTerminal,
   historyToken = 0,
   onRestored,
@@ -143,7 +145,6 @@ export const JotEditor = forwardRef<JotEditorHandle, JotEditorProps>(function Jo
   onVisibilityChange,
   snip,
   vim = false,
-  agents = null,
   onCommentHint,
 }, ref) {
   const [mode, setMode] = useState<"write" | "preview">("write");
@@ -171,9 +172,8 @@ export const JotEditor = forwardRef<JotEditorHandle, JotEditorProps>(function Jo
   const previewRef = useRef<HTMLElement | null>(null);
   const pageScrollRef = useRef<HTMLDivElement | null>(null);
   const [liveSelection, setLiveSelection] = useState<EditorSelectionRange | null>(null);
-  const [comment, setComment] = useState<OpenComment | null>(null);
   const [affordance, setAffordance] = useState<SelectionAnchor | null>(null);
-  const [commentAnchor, setCommentAnchor] = useState<SelectionAnchor | null>(null);
+  const [highlight, setHighlight] = useState<{ from: number; to: number; text: string } | null>(null);
   const previewRangeRef = useRef<Range | null>(null);
   const [previewSelected, setPreviewSelected] = useState(false);
 
@@ -261,16 +261,7 @@ export const JotEditor = forwardRef<JotEditorHandle, JotEditorProps>(function Jo
   };
 
   const refreshAnchors = useCallback(() => {
-    if (comment) {
-      if (mode === "write") {
-        const mapped = editorRef.current?.getCommentRange();
-        const from = mapped?.from ?? comment.from;
-        const to = mapped?.to ?? comment.to;
-        const box = editorRef.current?.coordsForRange(from, to) ?? null;
-        setCommentAnchor(box);
-      } else if (previewRangeRef.current) {
-        setCommentAnchor(anchorFromDomRect(previewRangeRef.current.getBoundingClientRect()));
-      }
+    if (highlight) {
       setAffordance(null);
       return;
     }
@@ -286,8 +277,7 @@ export const JotEditor = forwardRef<JotEditorHandle, JotEditorProps>(function Jo
     } else {
       setAffordance(null);
     }
-    setCommentAnchor(null);
-  }, [comment, liveSelection, mode]);
+  }, [highlight, liveSelection, mode]);
 
   useEffect(() => {
     refreshAnchors();
@@ -305,12 +295,23 @@ export const JotEditor = forwardRef<JotEditorHandle, JotEditorProps>(function Jo
   }, [refreshAnchors]);
 
   useEffect(() => {
-    setComment(null);
+    setHighlight(null);
     setLiveSelection(null);
     setPreviewSelected(false);
     previewRangeRef.current = null;
     if (typeof CSS !== "undefined" && "highlights" in CSS) CSS.highlights.delete("jot-comment");
   }, [slug, mode]);
+
+  useEffect(() => {
+    if (!highlight) return;
+    if (mode === "write") {
+      const mapped = editorRef.current?.getCommentRange();
+      if (!mapped) return;
+      if (body.slice(mapped.from, mapped.to) !== highlight.text) setHighlight(null);
+      return;
+    }
+    if (highlight.from >= 0 && body.slice(highlight.from, highlight.to) !== highlight.text) setHighlight(null);
+  }, [body, highlight, mode]);
 
   useEffect(() => {
     if (mode !== "preview") return;
@@ -329,18 +330,15 @@ export const JotEditor = forwardRef<JotEditorHandle, JotEditorProps>(function Jo
   useEffect(() => {
     const mac = /mac|iphone|ipad/i.test(navigator.platform || navigator.userAgent);
     const selected = mode === "write" ? Boolean(liveSelection?.text.trim()) : previewSelected;
-    const hint =
-      !comment && selected
-        ? commentShortcutHint({ mac, vimVisual: mode === "write" && vimMode === "visual" })
-        : null;
+    const hint = selected ? commentShortcutHint({ mac, vimVisual: mode === "write" && vimMode === "visual" }) : null;
     onCommentHint?.(hint);
-  }, [comment, liveSelection, mode, onCommentHint, previewSelected, vimMode]);
+  }, [liveSelection, mode, onCommentHint, previewSelected, vimMode]);
 
   useEffect(() => () => onCommentHint?.(null), [onCommentHint]);
 
   useEffect(() => {
     if (typeof CSS === "undefined" || !("highlights" in CSS)) return;
-    if (mode !== "preview" || !comment || !previewRangeRef.current) {
+    if (mode !== "preview" || !highlight || !previewRangeRef.current) {
       CSS.highlights.delete("jot-comment");
       return;
     }
@@ -348,83 +346,91 @@ export const JotEditor = forwardRef<JotEditorHandle, JotEditorProps>(function Jo
     return () => {
       CSS.highlights.delete("jot-comment");
     };
-  }, [comment, mode]);
+  }, [highlight, mode]);
 
-  const openCommentFromSelection = useCallback(() => {
+  const clearHighlight = useCallback(() => {
+    setHighlight(null);
+    previewRangeRef.current = null;
+  }, []);
+
+  const askAgentAboutSelection = useCallback(async () => {
+    let from = -1;
+    let to = -1;
+    let passage = "";
     if (mode === "write") {
       const range = editorRef.current?.getSelectionRange() ?? liveSelection;
       if (!range || !range.text.trim()) return;
-      setComment({ from: range.from, to: range.to, text: range.text });
-      return;
+      from = range.from;
+      to = range.to;
+      passage = range.text;
+    } else {
+      const sel = window.getSelection();
+      const preview = previewRef.current;
+      if (!sel || sel.isCollapsed || !preview?.contains(sel.anchorNode)) return;
+      const text = sel.toString();
+      if (!text.trim()) return;
+      const range = sel.getRangeAt(0);
+      previewRangeRef.current = range.cloneRange();
+      const beforeRange = range.cloneRange();
+      beforeRange.selectNodeContents(preview);
+      beforeRange.setEnd(range.startContainer, range.startOffset);
+      const afterRange = range.cloneRange();
+      afterRange.selectNodeContents(preview);
+      afterRange.setStart(range.endContainer, range.endOffset);
+      const mapped = findSelectionInBody(
+        body,
+        text,
+        hintFromSurroundingText(beforeRange.toString(), afterRange.toString(), text)
+      );
+      from = mapped?.from ?? -1;
+      to = mapped?.to ?? -1;
+      passage = mapped ? body.slice(mapped.from, mapped.to) : text;
     }
-    const sel = window.getSelection();
-    const preview = previewRef.current;
-    if (!sel || sel.isCollapsed || !preview?.contains(sel.anchorNode)) return;
-    const text = sel.toString();
-    if (!text.trim()) return;
-    const range = sel.getRangeAt(0);
-    previewRangeRef.current = range.cloneRange();
-    // Carry the occurrence and nearby preview text so a repeated phrase maps
-    // to the highlight the writer actually selected.
-    const beforeRange = range.cloneRange();
-    beforeRange.selectNodeContents(preview);
-    beforeRange.setEnd(range.startContainer, range.startOffset);
-    const afterRange = range.cloneRange();
-    afterRange.selectNodeContents(preview);
-    afterRange.setStart(range.endContainer, range.endOffset);
-    const mapped = findSelectionInBody(
-      body,
-      text,
-      hintFromSurroundingText(beforeRange.toString(), afterRange.toString(), text)
-    );
-    setComment({
-      from: mapped?.from ?? -1,
-      to: mapped?.to ?? -1,
-      text: mapped ? body.slice(mapped.from, mapped.to) : text,
-    });
-  }, [body, liveSelection, mode]);
+    const lines = from >= 0 ? lineRangeForOffsets(body, from, to) : { startLine: 1, endLine: 1 };
+    const path = slug ? `jots/${slug}.md` : "jots";
+    setHighlight({ from, to, text: passage });
+    await onAskAgent({ path, startLine: lines.startLine, endLine: lines.endLine, passage });
+  }, [body, liveSelection, mode, onAskAgent, slug]);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.shiftKey && !e.altKey && e.code === "KeyA") {
-        // Read the editor directly so a vim visual selection works even before React state catches up.
         const writeSelection = mode === "write" ? editorRef.current?.getSelectionRange() : null;
         if (mode === "write" && !writeSelection) return;
         e.preventDefault();
-        openCommentFromSelection();
+        void askAgentAboutSelection();
       }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [mode, openCommentFromSelection]);
+  }, [askAgentAboutSelection, mode]);
 
-  const applySuggestion = useCallback(
-    (suggestion: string): string | null => {
-      if (!comment) return "The passage changed; ask again.";
-      if (mode === "write") {
-        // The CodeMirror mark is the source of truth. A global search could
-        // rewrite a different copy of the same phrase.
-        const mapped = editorRef.current?.getCommentRange();
-        if (!mapped || body.slice(mapped.from, mapped.to) !== comment.text) {
-          return "The passage changed; ask again.";
+  useEffect(() => {
+    if (!highlight) return;
+    const onPointer = (e: MouseEvent) => {
+      if (e.target instanceof Element && e.target.closest("[data-ask-agent]")) return;
+      window.requestAnimationFrame(() => {
+        if (mode === "write") {
+          const mapped = editorRef.current?.getCommentRange();
+          if (!mapped) {
+            clearHighlight();
+            return;
+          }
+          const sel = editorRef.current?.getSelectionRange();
+          if (sel && sel.from < mapped.to && sel.to > mapped.from) return;
+          const caret = editorRef.current?.getCaret() ?? -1;
+          if (!sel && caret >= mapped.from && caret <= mapped.to) return;
+          clearHighlight();
+          return;
         }
-        editorRef.current?.replaceRange(mapped.from, mapped.to, suggestion);
-      } else {
-        // Reading view keeps the mapped offsets. Searching the jot again could
-        // rewrite a different copy of the same phrase.
-        if (comment.from < 0 || body.slice(comment.from, comment.to) !== comment.text) {
-          return "Couldn't match this passage in the jot.";
-        }
-        // Write through the live editor so Apply can be undone after reading view.
-        editorRef.current?.replaceRange(comment.from, comment.to, suggestion);
-        setMode("write");
-      }
-      setComment(null);
-      previewRangeRef.current = null;
-      return null;
-    },
-    [body, comment, mode]
-  );
+        const sel = window.getSelection();
+        if (sel && !sel.isCollapsed && previewRef.current?.contains(sel.anchorNode)) return;
+        clearHighlight();
+      });
+    };
+    window.addEventListener("mousedown", onPointer);
+    return () => window.removeEventListener("mousedown", onPointer);
+  }, [clearHighlight, highlight, mode]);
 
   const handleOpenNewDiagram = onNewDiagram;
   const handleEditDiagram = onEditDiagram;
@@ -610,8 +616,13 @@ export const JotEditor = forwardRef<JotEditorHandle, JotEditorProps>(function Jo
       </div>
 
       {/* The page */}
-      <div ref={pageScrollRef} className="min-h-0 flex-1 overflow-y-auto">
-        <div className="mx-auto flex min-h-full w-full max-w-[46rem] flex-col px-8 pb-24 pt-8 sm:px-12">
+      <div ref={pageScrollRef} className="relative min-h-0 flex-1 overflow-y-auto">
+        <div
+          className={cn(
+            "mx-auto flex min-h-full w-full flex-col pb-24 pt-8",
+            "max-w-[46rem] px-8 sm:px-12"
+          )}
+        >
           <textarea
             ref={titleRef}
             rows={1}
@@ -654,12 +665,11 @@ export const JotEditor = forwardRef<JotEditorHandle, JotEditorProps>(function Jo
                 imageVersion={diagramVersion}
                 onEditDiagram={handleEditDiagram}
                 onImageFile={(file) => void uploadImageFile(file)}
-                snip={snip}
                 vim={vim}
                 onVimModeChange={setVimMode}
-                commentRange={comment ? { from: comment.from, to: comment.to } : null}
+                commentRange={highlight && highlight.from >= 0 ? { from: highlight.from, to: highlight.to } : null}
                 onSelectionChange={setLiveSelection}
-                onCommentRequest={openCommentFromSelection}
+                onCommentRequest={() => void askAgentAboutSelection()}
                 active={mode === "write"}
               />
             </div>
@@ -667,7 +677,7 @@ export const JotEditor = forwardRef<JotEditorHandle, JotEditorProps>(function Jo
               <article
                 ref={previewRef}
                 onMouseUp={() => window.requestAnimationFrame(() => refreshAnchors())}
-                className="jot-markdown prose prose-ink max-w-none prose-h1:text-[2rem] prose-h1:font-bold prose-h1:mb-6 prose-h2:text-xl prose-h2:mt-8 prose-h3:text-lg prose-headings:tracking-tight prose-code:rounded prose-code:bg-ink-100 prose-code:px-1 prose-code:py-0.5 prose-code:font-mono prose-code:text-[14px] prose-code:before:content-none prose-code:after:content-none"
+                className="jot-markdown prose prose-ink relative max-w-none prose-h1:text-[2rem] prose-h1:font-bold prose-h1:mb-6 prose-h2:text-xl prose-h2:mt-8 prose-h3:text-lg prose-headings:tracking-tight prose-code:rounded prose-code:bg-ink-100 prose-code:px-1 prose-code:py-0.5 prose-code:font-mono prose-code:text-[14px] prose-code:before:content-none prose-code:after:content-none"
               >
                 <ReactMarkdown
                   {...markdownPlugins}
@@ -851,29 +861,11 @@ export const JotEditor = forwardRef<JotEditorHandle, JotEditorProps>(function Jo
         </div>
       )}
 
-      <SelectionChat
-        affordance={affordance}
-        anchor={commentAnchor}
-        comment={comment}
-        title={title}
-        body={body}
-        agents={agents}
-        canApply={Boolean(
-          comment &&
-            (mode === "write"
-              ? (() => {
-                  const mapped = editorRef.current?.getCommentRange();
-                  return Boolean(mapped && body.slice(mapped.from, mapped.to) === comment.text);
-                })()
-              : comment.from >= 0 && body.slice(comment.from, comment.to) === comment.text)
-        )}
-        onAsk={openCommentFromSelection}
-        onClose={() => {
-          setComment(null);
-          previewRangeRef.current = null;
-        }}
-        onApply={applySuggestion}
-      />
+      {affordance && !highlight && (
+        <div data-ask-agent="">
+          <AskAgentButton anchor={affordance} onAsk={() => void askAgentAboutSelection()} />
+        </div>
+      )}
     </div>
   );
 });

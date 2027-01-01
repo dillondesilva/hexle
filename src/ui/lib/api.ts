@@ -20,7 +20,6 @@ import type {
   WorkspaceEvent,
 } from "@shared/types";
 import type { SnipRun, StartSnipPayload } from "@shared/snips";
-import type { CommentChatReply, CommentChatRequest } from "@shared/commentChat";
 
 /** Save refused because the jot on disk is newer than the copy this tab loaded. */
 export class JotSaveConflictError extends Error {
@@ -109,15 +108,6 @@ export const jotApi = {
 
   getAgents(): Promise<AgentStatus> {
     return requestJson<AgentStatus>("/api/agents");
-  },
-
-  /** Asks the default agent about a highlighted passage. */
-  commentChat(payload: CommentChatRequest, signal?: AbortSignal): Promise<CommentChatReply> {
-    return requestJson<CommentChatReply>("/api/ai/comment", {
-      method: "POST",
-      body: JSON.stringify(payload),
-      signal,
-    });
   },
 
   async startSnip(payload: StartSnipPayload): Promise<SnipRun> {

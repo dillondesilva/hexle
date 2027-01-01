@@ -17,11 +17,10 @@ import type { JotSummary } from "@shared/types";
 import { mathPreview } from "./mathPreview";
 import { tablePreview } from "./tablePreview";
 import { markdownFormatKeymap } from "./markdownFormat";
-import { setSnipConfig, snipField } from "./snipPreview";
+import { codeBlockPreview } from "./codeBlockPreview";
 import { trailingLine } from "./trailingLine";
 import { getVimMode, vimMode, type VimMode } from "./vimMode";
 import { commentRangeField, setCommentRange, type CommentRange } from "./commentHighlight";
-import type { SnipEditorConfig } from "./snipUi";
 import "katex/dist/katex.min.css";
 
 export type { CommentRange };
@@ -37,9 +36,11 @@ export interface MarkdownEditorHandle {
   getSelection: () => string;
   /** The current non-empty selection, with document offsets. */
   getSelectionRange: () => EditorSelectionRange | null;
+  /** Caret position, used to tell whether a click stayed on the highlighted passage. */
+  getCaret: () => number;
   /** Viewport box of a document range, for anchoring the comment chat. */
   coordsForRange: (from: number, to: number) => { top: number; left: number; bottom: number; right: number } | null;
-  /** The highlighted comment range, after later edits have been mapped through. */
+  /** The highlighted passage, after later edits have been mapped through. */
   getCommentRange: () => CommentRange | null;
   /** Replaces a document range (used when a suggested edit is applied). */
   replaceRange: (from: number, to: number, insert: string) => void;
@@ -59,12 +60,11 @@ interface MarkdownEditorProps {
   imageVersion: number;
   onEditDiagram: (name: string) => void;
   onImageFile: (file: File) => void;
-  snip: SnipEditorConfig;
   /** Simulated vim keys (Settings → Vim keys). */
   vim?: boolean;
   /** Told the vim mode as it changes (null when vim keys are off). */
   onVimModeChange?: (mode: VimMode | null) => void;
-  /** Range kept highlighted while a comment chat is open. */
+  /** Passage kept highlighted after asking the agent. */
   commentRange?: CommentRange | null;
   /** Fires when the editor selection changes, including when it becomes empty. */
   onSelectionChange?: (selection: EditorSelectionRange | null) => void;
@@ -185,7 +185,7 @@ const editorTheme = EditorView.theme({
   ".cm-placeholder": { color: "#cfd1e2" },
   ".cm-cursor": { borderLeftColor: "#262a55" },
   "&.cm-focused .cm-selectionBackground, .cm-selectionBackground, ::selection": { backgroundColor: "#fde68a99 !important" },
-  ".cm-jot-comment-range": { backgroundColor: "#dccbff", borderRadius: "2px" },
+  ".cm-jot-comment-range": { backgroundColor: "#efe6ff", borderRadius: "2px" },
   ".cm-tooltip": { border: "1px solid #e4e5f0", borderRadius: "8px", overflow: "hidden", boxShadow: "0 8px 24px rgb(0 0 0 / 0.08)" },
   ".cm-tooltip-autocomplete > ul": { fontFamily: "inherit", maxHeight: "16rem" },
   ".cm-tooltip-autocomplete > ul > li": { padding: "4px 10px !important", lineHeight: "1.4" },
@@ -242,7 +242,6 @@ export const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorPro
     imageVersion,
     onEditDiagram,
     onImageFile,
-    snip,
     vim = false,
     onVimModeChange,
     commentRange = null,
@@ -265,7 +264,6 @@ export const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorPro
     currentSlug,
     onImageFile,
     onEditDiagram,
-    snip,
     onVimModeChange,
     onSelectionChange,
     onCommentRequest,
@@ -276,7 +274,6 @@ export const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorPro
     currentSlug,
     onImageFile,
     onEditDiagram,
-    snip,
     onVimModeChange,
     onSelectionChange,
     onCommentRequest,
@@ -339,14 +336,8 @@ export const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorPro
           mathPreview,
           commentRangeField,
           tablePreview,
+          codeBlockPreview,
           previewField({ resolveImage, onEditDiagram: (n) => latest.current.onEditDiagram(n), version: imageVersion }),
-          snipField({
-            overlays: snip.overlays,
-            running: snip.running,
-            onRun: (fence) => latest.current.snip.onRun(fence),
-            onPause: () => latest.current.snip.onPause(),
-            onClear: (fence) => latest.current.snip.onClear(fence),
-          }),
           EditorView.contentAttributes.of({ spellcheck: "true", "aria-label": "Jot body" }),
           EditorView.domEventHandlers({
             paste(event) {
@@ -420,18 +411,6 @@ export const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorPro
   }, [resolveImage, imageVersion]);
 
   useEffect(() => {
-    viewRef.current?.dispatch({
-      effects: setSnipConfig.of({
-        overlays: snip.overlays,
-        running: snip.running,
-        onRun: (fence) => latest.current.snip.onRun(fence),
-        onPause: () => latest.current.snip.onPause(),
-        onClear: (fence) => latest.current.snip.onClear(fence),
-      }),
-    });
-  }, [snip]);
-
-  useEffect(() => {
     const view = viewRef.current;
     if (!view) return;
     view.dispatch({
@@ -478,6 +457,9 @@ export const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorPro
         const { from, to } = view.state.selection.main;
         if (from === to) return null;
         return { from, to, text: view.state.sliceDoc(from, to) };
+      },
+      getCaret() {
+        return viewRef.current?.state.selection.main.head ?? 0;
       },
       coordsForRange(from: number, to: number) {
         const view = viewRef.current;

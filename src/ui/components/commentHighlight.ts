@@ -6,7 +6,7 @@ export interface CommentRange {
   to: number;
 }
 
-/** Sets or clears the highlight that stays on a passage while its chat is open. */
+/** Sets or clears the highlight that stays on a passage after asking the agent. */
 export const setCommentRange = StateEffect.define<CommentRange | null>();
 
 /** The highlighted passage, mapped through later edits. */
