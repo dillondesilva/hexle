@@ -78,6 +78,34 @@ function bodyRange(doc: EditorState["doc"], fence: SnipFence): { from: number; t
   };
 }
 
+/** Visible body lines while editing a long snip, so the box stays on screen. */
+const SNIP_EDIT_MAX_LINES = 16;
+
+export function editWindow(state: EditorState, fence: SnipFence): { start: number; end: number } {
+  const first = fence.openLine + 1;
+  const last = fence.closeLine - 1;
+  if (last - first + 1 <= SNIP_EDIT_MAX_LINES) return { start: first, end: last };
+  const sel = state.selection.main;
+  const headLine = Math.min(last, Math.max(first, state.doc.lineAt(sel.head).number));
+  const anchorLine = Math.min(last, Math.max(first, state.doc.lineAt(sel.anchor).number));
+  let start = Math.max(first, headLine - Math.floor(SNIP_EDIT_MAX_LINES / 2));
+  let end = Math.min(last, start + SNIP_EDIT_MAX_LINES - 1);
+  start = Math.max(first, end - SNIP_EDIT_MAX_LINES + 1);
+  const selStart = Math.min(anchorLine, headLine);
+  const selEnd = Math.max(anchorLine, headLine);
+  if (selEnd - selStart + 1 <= SNIP_EDIT_MAX_LINES) {
+    if (selStart < start) {
+      start = selStart;
+      end = Math.min(last, start + SNIP_EDIT_MAX_LINES - 1);
+    }
+    if (selEnd > end) {
+      end = selEnd;
+      start = Math.max(first, end - SNIP_EDIT_MAX_LINES + 1);
+    }
+  }
+  return { start, end };
+}
+
 function selectionInBody(state: EditorState, body: { from: number; to: number }): boolean {
   const sel = state.selection.main;
   return sel.from >= body.from && sel.to <= body.to;
@@ -256,6 +284,36 @@ class SnipHeadWidget extends WidgetType {
   }
 }
 
+class SnipHiddenWidget extends WidgetType {
+  constructor(
+    readonly count: number,
+    readonly toward: number
+  ) {
+    super();
+  }
+
+  eq(other: SnipHiddenWidget) {
+    return other.count === this.count && other.toward === this.toward;
+  }
+
+  toDOM(view: EditorView) {
+    const row = document.createElement("div");
+    row.className = "cm-snip-edit-more";
+    row.textContent = this.count === 1 ? "1 more line" : `${this.count} more lines`;
+    row.onmousedown = (e) => {
+      e.preventDefault();
+      const pos = Math.min(this.toward, view.state.doc.length);
+      view.dispatch({ selection: { anchor: pos }, scrollIntoView: true });
+      view.focus();
+    };
+    return spacedBlock(row, "cm-snip-edit-more-gap");
+  }
+
+  ignoreEvent() {
+    return false;
+  }
+}
+
 class SnipFootWidget extends WidgetType {
   eq() {
     return true;
@@ -334,6 +392,13 @@ class SnipCardWidget extends WidgetType {
 
     card.onmousedown = (e) => {
       if ((e.target as HTMLElement).closest("button")) return;
+      const codeEl = card.querySelector(".cm-snip-card-code");
+      // Leave the scrollbar alone so a long card can be scrolled without opening it
+      if (codeEl instanceof HTMLElement && e.target instanceof Node && codeEl.contains(e.target)) {
+        const rect = codeEl.getBoundingClientRect();
+        if (e.clientX >= rect.left + codeEl.clientWidth) return;
+        if (e.clientY >= rect.top + codeEl.clientHeight) return;
+      }
       e.preventDefault();
       const line = view.state.doc.lineAt(Math.min(this.editAt, view.state.doc.length));
       // An empty fence has no body line yet, so make one to type on
@@ -505,7 +570,18 @@ function buildSnipDecorations(state: EditorState, config: SnipEditorConfig): Dec
         }).range(open.from, open.to)
       );
       const errors = new Set(errorLines(overlay?.result));
-      for (let lineNo = fence.openLine + 1; lineNo < fence.closeLine; lineNo++) {
+      const visible = editWindow(state, fence);
+      if (visible.start > fence.openLine + 1) {
+        const hiddenFrom = state.doc.line(fence.openLine + 1).from;
+        const hiddenTo = state.doc.line(visible.start - 1).to;
+        decorations.push(
+          Decoration.replace({
+            widget: new SnipHiddenWidget(visible.start - fence.openLine - 1, state.doc.line(visible.start - 1).from),
+            block: true,
+          }).range(hiddenFrom, hiddenTo)
+        );
+      }
+      for (let lineNo = visible.start; lineNo <= visible.end; lineNo++) {
         const docLine = state.doc.line(lineNo);
         const first = lineNo === fence.openLine + 1;
         const last = lineNo === fence.closeLine - 1;
@@ -521,6 +597,16 @@ function buildSnipDecorations(state: EditorState, config: SnipEditorConfig): Dec
               .filter(Boolean)
               .join(" "),
           }).range(docLine.from)
+        );
+      }
+      if (visible.end < fence.closeLine - 1) {
+        const hiddenFrom = state.doc.line(visible.end + 1).from;
+        const hiddenTo = state.doc.line(fence.closeLine - 1).to;
+        decorations.push(
+          Decoration.replace({
+            widget: new SnipHiddenWidget(fence.closeLine - 1 - visible.end, state.doc.line(visible.end + 1).from),
+            block: true,
+          }).range(hiddenFrom, hiddenTo)
         );
       }
       decorations.push(
@@ -576,14 +662,57 @@ function keepEditInsideBox(tr: Transaction): Transaction | readonly Transaction[
   return outside ? [] : tr;
 }
 
+function selectionSpec(tr: Transaction, selection: { anchor: number; head?: number }, extra?: Partial<TransactionSpec>): TransactionSpec {
+  const userEvent = tr.annotation(Transaction.userEvent);
+  return {
+    changes: tr.changes,
+    selection,
+    effects: tr.effects,
+    scrollIntoView: tr.scrollIntoView,
+    ...(userEvent ? { userEvent } : {}),
+    ...extra,
+  };
+}
+
+/** Step out of a snip, adding a line when the fence is the start or end of the jot. */
+function leaveFence(tr: Transaction, dir: -1 | 1, openFrom: number, closeTo: number): TransactionSpec {
+  if (dir > 0 && closeTo === tr.newDoc.length) {
+    return selectionSpec(
+      tr,
+      { anchor: closeTo + 1 },
+      {
+        changes: { from: closeTo, insert: "\n" },
+        scrollIntoView: true,
+        annotations: openTrailingLine.of(true),
+      }
+    );
+  }
+  // A snip that starts the jot has no line above it, so make one rather than land on the hidden opener
+  if (dir < 0 && openFrom === 0) {
+    return selectionSpec(
+      tr,
+      { anchor: 0 },
+      {
+        changes: { from: 0, insert: "\n" },
+        scrollIntoView: true,
+        annotations: openTrailingLine.of(true),
+      }
+    );
+  }
+  const next = dir < 0 ? openFrom - 1 : closeTo + 1;
+  return selectionSpec(tr, { anchor: next });
+}
+
 /**
  * A closed snip hides its fence lines. If a cursor move lands on one of those
- * hidden lines, move it into the code so the box does not suddenly unfold.
+ * hidden lines, either leave the box (vim j/k/G from inside, or G at the end
+ * of the jot) or move into the code so the box does not suddenly unfold.
  * Typing is left alone, so a ``` the user just wrote can stay visible as source.
  */
 function snapSelectionIntoBox(tr: Transaction): TransactionSpec {
   if (tr.docChanged || !tr.selection) return tr;
   const sel = tr.newSelection.main;
+  const startSel = tr.startState.selection.main;
   const doc = tr.newDoc;
   for (const fence of parseFences(doc.toString())) {
     if (!isRunnableLanguage(fence.language) || !fenceSafeToFold(doc, fence)) continue;
@@ -591,21 +720,24 @@ function snapSelectionIntoBox(tr: Transaction): TransactionSpec {
     if (!body) continue;
     const open = doc.line(fence.openLine);
     const close = doc.line(fence.closeLine);
+    const startInBody = startSel.from >= body.from && startSel.to <= body.to;
+    const onClose = sel.from >= close.from && sel.to <= close.to;
+    const onOpen = sel.from >= open.from && sel.to <= open.to;
+    // Motions that land on a hidden closer should leave, including G at EOF
+    if (onClose && (startInBody || close.number === doc.lines)) {
+      return leaveFence(tr, 1, open.from, close.to);
+    }
+    if (onOpen && startInBody) {
+      return leaveFence(tr, -1, open.from, close.to);
+    }
     if (sel.from < open.from || sel.to > close.to) continue;
     if (sel.from >= body.from && sel.to <= body.to) continue;
     const from = Math.min(Math.max(sel.from, body.from), body.to);
     const to = Math.min(Math.max(sel.to, body.from), body.to);
-    const userEvent = tr.annotation(Transaction.userEvent);
-    return {
-      changes: tr.changes,
-      selection: {
-        anchor: sel.anchor <= sel.head ? from : to,
-        head: sel.anchor <= sel.head ? to : from,
-      },
-      effects: tr.effects,
-      scrollIntoView: tr.scrollIntoView,
-      ...(userEvent ? { userEvent } : {}),
-    };
+    return selectionSpec(tr, {
+      anchor: sel.anchor <= sel.head ? from : to,
+      head: sel.anchor <= sel.head ? to : from,
+    });
   }
   return tr;
 }
@@ -635,7 +767,17 @@ function leaveBox(view: EditorView, dir: -1 | 1, edge: "char" | "line"): boolean
     });
     return true;
   }
-  const next = dir < 0 ? Math.max(0, open.from - 1) : close.to + 1;
+  // A snip that starts the jot has no line above it, so make one rather than land on the hidden opener
+  if (dir < 0 && open.from === 0) {
+    view.dispatch({
+      changes: { from: 0, insert: "\n" },
+      selection: EditorSelection.cursor(0),
+      userEvent: "input",
+      annotations: openTrailingLine.of(true),
+    });
+    return true;
+  }
+  const next = dir < 0 ? open.from - 1 : close.to + 1;
   view.dispatch({ selection: EditorSelection.cursor(next) });
   return true;
 }

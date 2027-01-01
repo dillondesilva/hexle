@@ -125,7 +125,7 @@ export function JotMarkdownPre({
           </button>
         )}
       </div>
-      <div className="overflow-x-auto px-4 py-3">
+      <div className="max-h-[22rem] overflow-auto overscroll-contain px-4 py-3">
         <HighlightedCode code={code} language={language} highlightLines={highlight} />
       </div>
       {overlay && <ResultPanel overlay={overlay} fence={ref} onClear={snip.onClear} />}
