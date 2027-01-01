@@ -815,7 +815,7 @@ export function App() {
   }, [ensureSavedSlug, runInTerminal]);
 
   const handleAskAgent = useCallback(
-    async (ask: { path: string; startLine: number; endLine: number; passage: string }) => {
+    async (ask: { path: string; startLine?: number; endLine?: number; passage: string }) => {
       await saveThenHandoff(
         () => handleSave(),
         (slug) => {

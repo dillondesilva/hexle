@@ -59,7 +59,7 @@ interface JotEditorProps {
   onBodyChange: (body: string) => void;
   onSave: () => Promise<string | null>;
   /** Save, then prefill the agent terminal with this passage. */
-  onAskAgent: (ask: { path: string; startLine: number; endLine: number; passage: string }) => Promise<void>;
+  onAskAgent: (ask: { path: string; startLine?: number; endLine?: number; passage: string }) => Promise<void>;
   onAttachToTerminal: () => Promise<void>;
   /** Bumped after a snapshot so the history list reloads. */
   historyToken?: number;
@@ -306,8 +306,8 @@ export const JotEditor = forwardRef<JotEditorHandle, JotEditorProps>(function Jo
     if (!highlight) return;
     if (mode === "write") {
       const mapped = editorRef.current?.getCommentRange();
-      if (!mapped) return;
-      if (body.slice(mapped.from, mapped.to) !== highlight.text) setHighlight(null);
+      // A deleted passage drops the mapped range; clear so Ask can show again.
+      if (!mapped || body.slice(mapped.from, mapped.to) !== highlight.text) setHighlight(null);
       return;
     }
     if (highlight.from >= 0 && body.slice(highlight.from, highlight.to) !== highlight.text) setHighlight(null);
@@ -386,10 +386,14 @@ export const JotEditor = forwardRef<JotEditorHandle, JotEditorProps>(function Jo
       to = mapped?.to ?? -1;
       passage = mapped ? body.slice(mapped.from, mapped.to) : text;
     }
-    const lines = from >= 0 ? lineRangeForOffsets(body, from, to) : { startLine: 1, endLine: 1 };
+    const lines = from >= 0 ? lineRangeForOffsets(body, from, to) : null;
     const path = slug ? `jots/${slug}.md` : "jots";
     setHighlight({ from, to, text: passage });
-    await onAskAgent({ path, startLine: lines.startLine, endLine: lines.endLine, passage });
+    await onAskAgent({
+      path,
+      passage,
+      ...(lines ? { startLine: lines.startLine, endLine: lines.endLine } : {}),
+    });
   }, [body, liveSelection, mode, onAskAgent, slug]);
 
   useEffect(() => {

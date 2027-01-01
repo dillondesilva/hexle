@@ -5,7 +5,7 @@ export function commentShortcutHint(options: { mac: boolean; vimVisual: boolean 
 }
 
 /**
- * Space is the leader. In visual mode, Space then c asks to comment.
+ * Space is the leader. In visual mode, Space then c asks the agent.
  * Any other key after Space cancels the leader and is handled as usual.
  */
 export function visualLeaderStep(pending: boolean, key: string): "wait" | "comment" | "cancel" | null {

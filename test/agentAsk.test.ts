@@ -38,6 +38,16 @@ describe("formatAgentAskPrompt", () => {
     assert.equal(prompt.endsWith("\n\n"), true);
   });
 
+  it("leaves the line range out when the passage could not be located", () => {
+    assert.equal(
+      formatAgentAskPrompt({
+        path: "jots/notes.md",
+        passage: "Keep the TTL short.",
+      }),
+      "jots/notes.md\n\n> Keep the TTL short.\n\n"
+    );
+  });
+
   it("maps body offsets to 1-based lines", () => {
     const body = "one\ntwo\nthree";
     assert.deepEqual(lineRangeForOffsets(body, 0, 3), { startLine: 1, endLine: 1 });
