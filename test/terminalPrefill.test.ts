@@ -86,10 +86,10 @@ function submitted(socket: RecordedSocket | undefined): boolean {
 }
 
 describe("isTerminalReply", () => {
-  const replies: Array<[string, string]> = [
+  const replies: Array<[string, string, boolean?]> = [
     ["DA1", "\x1b[?1;2c"],
     ["DA2", "\x1b[>0;276;0c"],
-    ["CPR", "\x1b[12;40R"],
+    ["CPR after a query", "\x1b[12;40R", true],
     ["DSR", "\x1b[0n"],
     ["focus in", "\x1b[I"],
     ["focus out", "\x1b[O"],
@@ -98,9 +98,9 @@ describe("isTerminalReply", () => {
     ["DECRQM", "\x1b[?2004;2$y"],
     ["batched focus and DA1", "\x1b[I\x1b[?1;2c"],
   ];
-  for (const [name, data] of replies) {
+  for (const [name, data, cursorReportExpected] of replies) {
     it(`treats ${name} as a terminal reply`, () => {
-      assert.equal(isTerminalReply(data), true);
+      assert.equal(isTerminalReply(data, cursorReportExpected), true);
     });
   }
 
@@ -108,6 +108,7 @@ describe("isTerminalReply", () => {
     ["a letter", "l"],
     ["enter", "\r"],
     ["arrow up", "\x1b[A"],
+    ["modified F3", "\x1b[1;5R"],
   ];
   for (const [name, data] of typed) {
     it(`does not treat ${name} as a terminal reply`, () => {
@@ -218,12 +219,15 @@ describe("agent ask terminal", () => {
     assert.ok(restart);
     restart.click();
     await new Promise((resolve) => setTimeout(resolve, 40));
+    const restartedSnip = sockets.at(-1);
+    assert.notEqual(restartedSnip, snipSocket);
 
     const prompt = "jots/notes.md (line 1)\n\n> Keep the TTL short.\n\n";
     ref.current?.prefillAgent(prompt);
     await new Promise((resolve) => setTimeout(resolve, 40));
     assert.equal(document.querySelectorAll('[role="tab"]').length, 3);
     assert.deepEqual(prefills(snipSocket), []);
+    assert.deepEqual(prefills(restartedSnip), []);
     assert.deepEqual(prefills(sockets.at(-1)), [prompt]);
   });
 
@@ -237,14 +241,46 @@ describe("agent ask terminal", () => {
     assert.ok(restart);
     restart.click();
     await new Promise((resolve) => setTimeout(resolve, 40));
+    const restartedPlan = sockets.at(-1);
+    assert.notEqual(restartedPlan, planSocket);
 
     const prompt = "jots/notes.md (line 1)\n\n> Keep the TTL short.\n\n";
     ref.current?.prefillAgent(prompt);
     await new Promise((resolve) => setTimeout(resolve, 40));
     assert.equal(document.querySelectorAll('[role="tab"]').length, 3);
     assert.deepEqual(prefills(planSocket), []);
+    assert.deepEqual(prefills(restartedPlan), []);
     assert.deepEqual(prefills(sockets.at(-1)), [prompt]);
   });
+
+  it("treats modified F3 as typing, and a cursor report as a reply only after ESC[6n", async () => {
+    const ref = createRef<TerminalTabsHandle>();
+    await render(createElement(TerminalTabs, { ref, visible: true, agent: "claude" }));
+    typeInto(0, "\x1b[1;5R");
+    await new Promise((resolve) => setTimeout(resolve, 20));
+
+    const prompt = "jots/notes.md (line 1)\n\n> Keep the TTL short.\n\n";
+    ref.current?.prefillAgent(prompt);
+    await new Promise((resolve) => setTimeout(resolve, 40));
+    assert.equal(document.querySelectorAll('[role="tab"]').length, 2);
+    assert.deepEqual(prefills(sockets[0]), []);
+    assert.deepEqual(prefills(sockets[1]), [prompt]);
+  });
+
+  it("does not mark the tab used when a cursor report answers ESC[6n", async () => {
+    const ref = createRef<TerminalTabsHandle>();
+    await render(createElement(TerminalTabs, { ref, visible: true, agent: "claude" }));
+    sockets[0]?.deliver({ type: "output", data: "\x1b[6n" });
+    typeInto(0, "\x1b[12;40R");
+    await new Promise((resolve) => setTimeout(resolve, 20));
+
+    const prompt = "jots/notes.md (line 1)\n\n> Keep the TTL short.\n\n";
+    ref.current?.prefillAgent(prompt);
+    await new Promise((resolve) => setTimeout(resolve, 40));
+    assert.equal(document.querySelectorAll('[role="tab"]').length, 1);
+    assert.deepEqual(prefills(sockets[0]), [prompt]);
+  });
 });
+
 
 
