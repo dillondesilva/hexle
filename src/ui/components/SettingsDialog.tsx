@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Bot, CheckCircle2, ClipboardList, RefreshCw, SlidersHorizontal } from "lucide-react";
+import { Bot, CheckCircle2, ClipboardList, Keyboard, RefreshCw, SlidersHorizontal } from "lucide-react";
 import { AGENT_NAMES, MODEL_KEYS, type AgentKind, type AgentSetting, type AgentStatus, type JotConfigResponse, type PlannerKind } from "@shared/types";
 import {
   Dialog,
@@ -25,6 +25,7 @@ interface SettingsDialogProps {
 export function SettingsDialog({ open, config, onOpenChange, onConfigUpdated, agents }: SettingsDialogProps) {
   const [savingAgent, setSavingAgent] = useState(false);
   const [savingPlanner, setSavingPlanner] = useState(false);
+  const [savingVim, setSavingVim] = useState(false);
   const [reinstalling, setReinstalling] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
   // Each agent has its own model, edited while it's the active one
@@ -52,6 +53,21 @@ export function SettingsDialog({ open, config, onOpenChange, onConfigUpdated, ag
       setFeedback(err instanceof Error ? err.message : "Failed to save settings.");
     } finally {
       setSavingPlanner(false);
+    }
+  };
+
+  const vimMode = config?.effective.vimMode ?? false;
+  const handleVim = async (next: boolean) => {
+    if (next === vimMode) return;
+    setSavingVim(true);
+    setFeedback(null);
+    try {
+      // How you type is personal, so it's saved for you and not in the project
+      onConfigUpdated(await jotApi.updateConfig({ vimMode: next }, "system"));
+    } catch (err) {
+      setFeedback(err instanceof Error ? err.message : "Failed to save settings.");
+    } finally {
+      setSavingVim(false);
     }
   };
 
@@ -236,6 +252,39 @@ export function SettingsDialog({ open, config, onOpenChange, onConfigUpdated, ag
             </div>
             <p className="text-xs leading-relaxed text-ink-500">
               Turn jots into OpenSpec changes with <span className="font-medium text-ink-700">Plan this</span>.
+            </p>
+          </div>
+
+          <div className="space-y-2">
+            <div className="flex items-center gap-1.5 text-xs font-medium text-ink-800">
+              <Keyboard className="h-3.5 w-3.5 text-ink-600" />
+              Vim keys
+            </div>
+            <div className="inline-flex rounded-lg border border-ink-200 bg-ink-50 p-0.5 text-xs">
+              {(
+                [
+                  { id: false, label: "Off" },
+                  { id: true, label: "On" },
+                ] as const
+              ).map((opt) => (
+                <button
+                  key={opt.label}
+                  type="button"
+                  disabled={savingVim}
+                  onClick={() => void handleVim(opt.id)}
+                  className={cn(
+                    "rounded-md px-3 py-1 font-medium transition-colors",
+                    vimMode === opt.id ? "bg-white text-ink-900 shadow-sm" : "text-ink-500 hover:text-ink-800"
+                  )}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+            <p className="text-xs leading-relaxed text-ink-500">
+              A simple take on vim in the jot editor: normal, insert and visual modes with the common motions and
+              operators. Press <kbd className="font-mono text-[11px] text-ink-700">Esc</kbd> for normal mode and{" "}
+              <kbd className="font-mono text-[11px] text-ink-700">i</kbd> to type.
             </p>
           </div>
 

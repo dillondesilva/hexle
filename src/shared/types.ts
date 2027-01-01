@@ -44,6 +44,8 @@ export interface JotConfig {
   opencodeModel: string;
   /** Model for Cursor's agent, passed as `--model` (e.g. `sonnet-4.5`). Empty means Cursor's default. */
   cursorModel: string;
+  /** Simulated vim keys (normal and insert modes) in the jot editor. Off by default. */
+  vimMode: boolean;
 }
 
 export interface JotConfigResponse {

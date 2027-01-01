@@ -288,6 +288,7 @@ program
         console.log(`  agent    : ${cfg.effective.agent}`);
         console.log(`  opencode-model : ${cfg.effective.opencodeModel || "(OpenCode's default)"}`);
         console.log(`  cursor-model   : ${cfg.effective.cursorModel || "(Cursor's default)"}`);
+        console.log(`  vim      : ${cfg.effective.vimMode ? "on" : "off"}`);
         console.log(`\nSystem config : ${getSystemConfigPath()}`);
         if (paths) {
           console.log(`Project config: ${paths.configPath}`);
@@ -296,16 +297,17 @@ program
       }
 
       const modelKeys: Record<string, ModelKey> = { "opencode-model": "opencodeModel", "cursor-model": "cursorModel" };
-      if (key !== "port" && key !== "planner" && key !== "agent" && !(key in modelKeys)) {
+      if (key !== "port" && key !== "planner" && key !== "agent" && key !== "vim" && !(key in modelKeys)) {
         console.error(
-          `Unknown setting "${key}". Supported settings: port, planner, agent, opencode-model, cursor-model.`
+          `Unknown setting "${key}". Supported settings: port, planner, agent, opencode-model, cursor-model, vim.`
         );
         process.exit(1);
       }
 
       if (value === undefined) {
         const cfg = resolveEffectiveConfig(paths?.configPath ?? "");
-        console.log(cfg.effective[modelKeys[key] ?? (key as "port" | "planner" | "agent")]);
+        if (key === "vim") console.log(cfg.effective.vimMode ? "on" : "off");
+        else console.log(cfg.effective[modelKeys[key] ?? (key as "port" | "planner" | "agent")]);
         return;
       }
 
@@ -321,6 +323,18 @@ program
         if (!cmdOpts.project) writeSystemConfig({ agent: value });
         else if (paths) writeProjectConfig(paths.configPath, { agent: value });
         console.log(`Updated agent = ${value}`);
+        return;
+      }
+
+      if (key === "vim") {
+        if (value !== "on" && value !== "off") {
+          console.error('vim must be "on" or "off".');
+          process.exit(1);
+        }
+        // How you type is personal: saved to your system config unless --project is given
+        if (!cmdOpts.project) writeSystemConfig({ vimMode: value === "on" });
+        else if (paths) writeProjectConfig(paths.configPath, { vimMode: value === "on" });
+        console.log(`Updated vim = ${value}`);
         return;
       }
 

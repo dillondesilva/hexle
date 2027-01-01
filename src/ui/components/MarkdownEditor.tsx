@@ -1,5 +1,5 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef } from "react";
-import { Annotation, EditorState, StateEffect, StateField, type Range } from "@codemirror/state";
+import { Annotation, Compartment, EditorState, StateEffect, StateField, type Range } from "@codemirror/state";
 import {
   Decoration,
   EditorView,
@@ -18,6 +18,7 @@ import { mathPreview } from "./mathPreview";
 import { markdownFormatKeymap } from "./markdownFormat";
 import { setSnipConfig, snipField } from "./snipPreview";
 import { trailingLine } from "./trailingLine";
+import { getVimMode, vimMode, type VimMode } from "./vimMode";
 import type { SnipEditorConfig } from "./snipUi";
 import "katex/dist/katex.min.css";
 
@@ -41,6 +42,10 @@ interface MarkdownEditorProps {
   onEditDiagram: (name: string) => void;
   onImageFile: (file: File) => void;
   snip: SnipEditorConfig;
+  /** Simulated vim keys (Settings → Vim keys). */
+  vim?: boolean;
+  /** Told the vim mode as it changes (null when vim keys are off). */
+  onVimModeChange?: (mode: VimMode | null) => void;
 }
 
 /* ---------------- image and diagram previews ---------------- */
@@ -185,14 +190,23 @@ const External = Annotation.define<boolean>();
 /* ---------------- component ---------------- */
 
 export const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorProps>(function MarkdownEditor(
-  { value, onChange, placeholder, jots, currentSlug, resolveImage, imageVersion, onEditDiagram, onImageFile, snip },
+  { value, onChange, placeholder, jots, currentSlug, resolveImage, imageVersion, onEditDiagram, onImageFile, snip, vim = false, onVimModeChange },
   ref
 ) {
   const hostRef = useRef<HTMLDivElement | null>(null);
   const viewRef = useRef<EditorView | null>(null);
+  // Vim keys are swapped in and out without rebuilding the editor
+  const vimCompartment = useRef(new Compartment());
   // Latest props for callbacks created once with the editor
-  const latest = useRef({ onChange, jots, currentSlug, onImageFile, onEditDiagram, snip });
-  latest.current = { onChange, jots, currentSlug, onImageFile, onEditDiagram, snip };
+  const latest = useRef({ onChange, jots, currentSlug, onImageFile, onEditDiagram, snip, onVimModeChange });
+  latest.current = { onChange, jots, currentSlug, onImageFile, onEditDiagram, snip, onVimModeChange };
+  const lastMode = useRef<VimMode | null>(null);
+  const reportMode = (state: EditorState) => {
+    const mode = getVimMode(state);
+    if (mode === lastMode.current) return;
+    lastMode.current = mode;
+    latest.current.onVimModeChange?.(mode);
+  };
 
   useEffect(() => {
     const host = hostRef.current;
@@ -227,6 +241,7 @@ export const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorPro
       state: EditorState.create({
         doc: value,
         extensions: [
+          vimCompartment.current.of(vim ? vimMode() : []),
           history(),
           EditorView.lineWrapping,
           markdown({ base: markdownLanguage }),
@@ -269,6 +284,7 @@ export const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorPro
             },
           }),
           EditorView.updateListener.of((update) => {
+            reportMode(update.state);
             if (!update.docChanged) return;
             if (update.transactions.some((tr) => tr.annotation(External))) return;
             latest.current.onChange(update.state.doc.toString());
@@ -277,7 +293,9 @@ export const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorPro
       }),
     });
     viewRef.current = view;
+    reportMode(view.state);
     return () => {
+      latest.current.onVimModeChange?.(null);
       view.destroy();
       viewRef.current = null;
     };
@@ -320,6 +338,13 @@ export const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorPro
       }),
     });
   }, [snip]);
+
+  useEffect(() => {
+    const view = viewRef.current;
+    if (!view) return;
+    view.dispatch({ effects: vimCompartment.current.reconfigure(vim ? vimMode() : []) });
+    reportMode(view.state);
+  }, [vim]);
 
   useImperativeHandle(
     ref,

@@ -160,10 +160,16 @@ export async function startJotServer(options: JotServerOptions): Promise<Running
       agent?: unknown;
       opencodeModel?: unknown;
       cursorModel?: unknown;
+      vimMode?: unknown;
       scope?: "project" | "system" | "both";
     };
-    const patch: { planner?: "openspec" | "none"; agent?: AgentSetting; opencodeModel?: string; cursorModel?: string } =
-      {};
+    const patch: {
+      planner?: "openspec" | "none";
+      agent?: AgentSetting;
+      opencodeModel?: string;
+      cursorModel?: string;
+      vimMode?: boolean;
+    } = {};
     if (body.agent !== undefined) {
       if (!isAgentSetting(body.agent)) {
         res.status(400).json({ error: 'agent must be "auto", "claude", "opencode" or "cursor".' });
@@ -187,6 +193,13 @@ export async function startJotServer(options: JotServerOptions): Promise<Running
         return;
       }
       patch.planner = body.planner;
+    }
+    if (body.vimMode !== undefined) {
+      if (typeof body.vimMode !== "boolean") {
+        res.status(400).json({ error: "vimMode must be true or false." });
+        return;
+      }
+      patch.vimMode = body.vimMode;
     }
     if (Object.keys(patch).length === 0) {
       res.status(400).json({ error: "Nothing to update." });
