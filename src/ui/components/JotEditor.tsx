@@ -31,12 +31,8 @@ import { linkifyJotLinks, resolveJotLink } from "@shared/links";
 import type { AgentStatus, JotSummary, PlanSummary } from "@shared/types";
 import { PlanStatusPill } from "@/components/LeftSidebar";
 import { MarkdownEditor, type EditorSelectionRange, type MarkdownEditorHandle } from "@/components/MarkdownEditor";
-import {
-  findSelectionInBody,
-  SelectionChat,
-  type OpenComment,
-  type SelectionAnchor,
-} from "@/components/SelectionChat";
+import { SelectionChat, type OpenComment, type SelectionAnchor } from "@/components/SelectionChat";
+import { findSelectionInBody } from "@shared/selectionMatch";
 import type { VimMode } from "@/components/vimMode";
 import { cn } from "@/lib/utils";
 import { EquationPopover } from "@/components/EquationPopover";
@@ -345,31 +341,28 @@ export const JotEditor = forwardRef<JotEditorHandle, JotEditorProps>(function Jo
   }, [liveSelection, mode, openCommentFromSelection]);
 
   const applySuggestion = useCallback(
-    (suggestion: string) => {
-      if (!comment) return;
-      let from = comment.from;
-      let to = comment.to;
+    (suggestion: string): string | null => {
+      if (!comment) return "The passage changed; ask again.";
       if (mode === "write") {
+        // The CodeMirror mark is the source of truth. A global search could
+        // rewrite a different copy of the same phrase.
         const mapped = editorRef.current?.getCommentRange();
-        if (mapped) {
-          from = mapped.from;
-          to = mapped.to;
+        if (!mapped || body.slice(mapped.from, mapped.to) !== comment.text) {
+          return "The passage changed; ask again.";
         }
-      }
-      if (from < 0 || to < from || body.slice(from, to) !== comment.text) {
-        const found = findSelectionInBody(body, comment.text);
-        if (!found) return;
-        from = found.from;
-        to = found.to;
-      }
-      if (mode === "write" && editorRef.current) {
-        editorRef.current.replaceRange(from, to, suggestion);
+        editorRef.current?.replaceRange(mapped.from, mapped.to, suggestion);
       } else {
-        onBodyChange(`${body.slice(0, from)}${suggestion}${body.slice(to)}`);
+        const found =
+          comment.from >= 0 && body.slice(comment.from, comment.to) === comment.text
+            ? { from: comment.from, to: comment.to }
+            : findSelectionInBody(body, comment.text);
+        if (!found) return "Couldn't match this passage in the jot.";
+        onBodyChange(`${body.slice(0, found.from)}${suggestion}${body.slice(found.to)}`);
         setMode("write");
       }
       setComment(null);
       previewRangeRef.current = null;
+      return null;
     },
     [body, comment, mode, onBodyChange]
   );
@@ -796,10 +789,16 @@ export const JotEditor = forwardRef<JotEditorHandle, JotEditorProps>(function Jo
         title={title}
         body={body}
         agents={agents}
-        canApply={
-          Boolean(comment) &&
-          (comment!.from >= 0 || Boolean(comment && findSelectionInBody(body, comment.text)))
-        }
+        canApply={Boolean(
+          comment &&
+            (mode === "write"
+              ? (() => {
+                  const mapped = editorRef.current?.getCommentRange();
+                  return Boolean(mapped && body.slice(mapped.from, mapped.to) === comment.text);
+                })()
+              : (comment.from >= 0 && body.slice(comment.from, comment.to) === comment.text) ||
+                Boolean(findSelectionInBody(body, comment.text)))
+        )}
         onAsk={openCommentFromSelection}
         onClose={() => {
           setComment(null);

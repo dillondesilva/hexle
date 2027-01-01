@@ -6,6 +6,7 @@ import {
   type CommentChatReply,
   type CommentChatRequest,
 } from "../shared/commentChat.js";
+import { findSelectionInBody } from "../shared/selectionMatch.js";
 import {
   AGENT_NAMES,
   MODEL_KEYS,
@@ -106,6 +107,9 @@ function stderrTail(stderr: string): string {
   return stderr.replace(/\x1b\[[0-9;]*m/g, "").trim().split("\n").slice(-3).join(" ");
 }
 
+/** How long a highlight-to-chat CLI may run before Hexle kills it. */
+export const COMMENT_CHAT_TIMEOUT_MS = 120_000;
+
 /**
  * Runs an agent CLI that prints one JSON object per line, calling `onEvent` for each.
  * Resolves when it exits cleanly (or was aborted) and rejects otherwise.
@@ -130,8 +134,14 @@ function runJsonLines<T>(
     });
     let buffer = "";
     let stderr = "";
+    let timedOut = false;
     const onAbort = () => child.kill("SIGTERM");
     options.signal.addEventListener("abort", onAbort, { once: true });
+    const timer = setTimeout(() => {
+      timedOut = true;
+      child.kill("SIGTERM");
+      setTimeout(() => child.kill("SIGKILL"), 2000).unref();
+    }, COMMENT_CHAT_TIMEOUT_MS);
 
     child.stdin.on("error", () => undefined);
     child.stdin.end(options.stdin);
@@ -158,10 +168,12 @@ function runJsonLines<T>(
       stderr = (stderr + chunk).slice(-4000);
     });
     child.on("error", (err) => {
+      clearTimeout(timer);
       options.signal.removeEventListener("abort", onAbort);
       reject(err);
     });
     child.on("close", (code) => {
+      clearTimeout(timer);
       options.signal.removeEventListener("abort", onAbort);
       const leftover = buffer.trim();
       if (leftover.startsWith("{")) {
@@ -171,6 +183,7 @@ function runJsonLines<T>(
           // ignore a trailing non-event line
         }
       }
+      if (timedOut) return reject(new Error("The agent took too long."));
       if (options.signal.aborted || code === 0) return resolve();
       reject(new Error(stderrTail(stderr) || `${name} exited with code ${code}.`));
     });
@@ -209,8 +222,24 @@ async function runOpenCode(options: {
   if (options.model) args.push("--model", options.model);
 
   const env = agentEnv();
+  // Deny every tool, including reads and MCP, so a comment request cannot act on the workspace.
   env.OPENCODE_CONFIG_CONTENT = JSON.stringify({
-    permission: { edit: "deny", bash: "deny", webfetch: "deny" },
+    tools: { "*": false },
+    permission: {
+      "*": "deny",
+      edit: "deny",
+      bash: "deny",
+      shell: "deny",
+      read: "deny",
+      grep: "deny",
+      glob: "deny",
+      list: "deny",
+      webfetch: "deny",
+      websearch: "deny",
+      task: "deny",
+      subagent: "deny",
+    },
+    permissions: [{ action: "*", resource: "*", effect: "deny" }],
   });
 
   const parts = new Map<string, string>();
@@ -266,7 +295,7 @@ function cursorErrorMessage(event: CursorEvent): string {
   return "Cursor reported an error.";
 }
 
-/** Runs one Cursor agent turn in ask mode and resolves with the assistant text. */
+/** Runs one Cursor agent turn in ask mode (read-only) and resolves with the assistant text. */
 async function runCursor(options: {
   cwd: string;
   prompt: string;
@@ -414,6 +443,23 @@ function clip(text: string, max: number, fromEnd: boolean): string {
   return fromEnd ? `…${text.slice(-max)}` : `${text.slice(0, max)}…`;
 }
 
+/** A window of the jot around the highlight, so a long note still includes the passage. */
+export function jotContextWindow(body: string, selection: string, from?: number, to?: number): string {
+  let start = typeof from === "number" ? from : -1;
+  let end = typeof to === "number" ? to : -1;
+  if (start < 0 || end < start || body.slice(start, end) !== selection) {
+    const found = findSelectionInBody(body, selection);
+    if (found) {
+      start = found.from;
+      end = found.to;
+    }
+  }
+  if (start < 0 || end < start) return clip(body, 16000, false);
+  const windowStart = Math.max(0, start - 8000);
+  const windowEnd = Math.min(body.length, end + 8000);
+  return `${windowStart > 0 ? "…" : ""}${body.slice(windowStart, windowEnd)}${windowEnd < body.length ? "…" : ""}`;
+}
+
 function commentPrompt(req: CommentChatRequest): string {
   const history = req.messages
     .map((message) => `${message.role === "user" ? "Writer" : "Assistant"}: ${message.content}`)
@@ -423,7 +469,7 @@ function commentPrompt(req: CommentChatRequest): string {
     "",
     req.title ? `Jot title: ${req.title}` : "",
     "<jot>",
-    clip(req.body, 16000, false),
+    jotContextWindow(req.body, req.selection, req.from, req.to),
     "</jot>",
     "<selection>",
     clip(req.selection, 8000, false),
@@ -436,8 +482,9 @@ function commentPrompt(req: CommentChatRequest): string {
 }
 
 /**
- * Asks the active agent about a highlighted passage. Tools stay off: the
- * agent comments, and Hexle applies a suggestion only after the writer accepts it.
+ * Asks the active agent about a highlighted passage. Claude Code and OpenCode
+ * run with tools off. Cursor runs in ask mode, which is read-only. Hexle
+ * applies a suggestion only after the writer accepts it.
  */
 export async function commentChat(
   agent: AgentKind,

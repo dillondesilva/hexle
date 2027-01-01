@@ -10,6 +10,10 @@ export interface CommentChatRequest {
   /** The jot body around the selection, for context. */
   body: string;
   selection: string;
+  /** Start offset of the selection in `body`, when the editor knows it. */
+  from?: number;
+  /** End offset of the selection in `body`, when the editor knows it. */
+  to?: number;
   messages: CommentChatMessage[];
 }
 
@@ -26,10 +30,11 @@ const FENCE = /^```(?:json|markdown|md)?\s*\n([\s\S]*?)\n```$/;
 export function parseCommentReply(raw: string): CommentChatReply {
   const trimmed = raw.trim();
   const unfenced = trimmed.match(FENCE)?.[1]?.trim() ?? trimmed;
-  const jsonText = extractJsonObject(unfenced) ?? extractJsonObject(trimmed);
-  if (jsonText) {
+  // Only treat the answer as JSON when the whole payload is an object, so prose
+  // that happens to contain braces stays a plain reply.
+  if (unfenced.startsWith("{") && unfenced.endsWith("}")) {
     try {
-      const parsed = JSON.parse(jsonText) as { reply?: unknown; suggestion?: unknown };
+      const parsed = JSON.parse(unfenced) as { reply?: unknown; suggestion?: unknown };
       const reply = typeof parsed.reply === "string" ? parsed.reply.trim() : "";
       const suggestion =
         typeof parsed.suggestion === "string" && parsed.suggestion.trim() ? parsed.suggestion : null;
@@ -41,11 +46,4 @@ export function parseCommentReply(raw: string): CommentChatReply {
     }
   }
   return { reply: trimmed, suggestion: null };
-}
-
-function extractJsonObject(text: string): string | null {
-  const start = text.indexOf("{");
-  const end = text.lastIndexOf("}");
-  if (start < 0 || end <= start) return null;
-  return text.slice(start, end + 1);
 }

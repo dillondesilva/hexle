@@ -97,6 +97,10 @@ function shellQuote(value: string): string {
 export interface JotServerOptions {
   paths: ProjectPaths;
   port: number;
+  /** Test override: answer highlight-to-chat without starting a real agent CLI. */
+  commentChat?: typeof commentChat;
+  /** Test override: report a fixed agent install state. */
+  agentStatus?: () => ReturnType<typeof getAgentStatus>;
 }
 
 export interface RunningJotServer {
@@ -144,9 +148,11 @@ export async function startJotServer(options: JotServerOptions): Promise<Running
   });
 
   const agentStatus = () => {
+    if (options.agentStatus) return options.agentStatus();
     const effective = resolveEffectiveConfig(paths.configPath).effective;
     return getAgentStatus(effective.agent, effective);
   };
+  const runCommentChat = options.commentChat ?? commentChat;
   const activeAgent = () => agentStatus().active;
   /** The active agent's model setting (OpenCode and Cursor only; "" for its default). */
   const agentModel = () => agentStatus().model ?? "";
@@ -162,6 +168,8 @@ export async function startJotServer(options: JotServerOptions): Promise<Running
       title?: unknown;
       body?: unknown;
       selection?: unknown;
+      from?: unknown;
+      to?: unknown;
       messages?: unknown;
     };
     if (typeof body.selection !== "string" || !body.selection.trim()) {
@@ -200,13 +208,15 @@ export async function startJotServer(options: JotServerOptions): Promise<Running
       if (!res.writableEnded) abort.abort();
     });
     const agent = status.active;
-    void commentChat(
+    void runCommentChat(
       agent,
       paths.projectRoot,
       {
         title: typeof body.title === "string" ? body.title.slice(0, 200) : undefined,
         body: body.body.slice(0, 32000),
         selection: body.selection.slice(0, 8000),
+        from: typeof body.from === "number" ? body.from : undefined,
+        to: typeof body.to === "number" ? body.to : undefined,
         messages: messages.slice(-12),
       },
       abort.signal,

@@ -33,7 +33,7 @@ npm run build        # dist/ui and dist/server
 npm run desktop      # build and run the Electron app
 ```
 
-There's no unit test suite. Verify changes with `npm run typecheck`, `npm run build`, and a real run: start `node dist/server/cli/index.js open --no-open --port <port>` in a scratch project (`hexle init --no-openspec` first), then drive it with Playwright (Chromium is usually pre-installed). Report what you actually checked.
+`npm test` runs the Node tests (`node --import tsx --test`). Also verify with `npm run typecheck`, `npm run build`, and a real run: start `node dist/server/cli/index.js open --no-open --port <port>` in a scratch project (`hexle init --no-openspec` first), then drive it with Playwright (Chromium is usually pre-installed). Report what you actually checked.
 
 ## Code conventions
 

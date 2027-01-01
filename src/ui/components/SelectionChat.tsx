@@ -31,7 +31,8 @@ interface SelectionChatProps {
   canApply: boolean;
   onAsk: () => void;
   onClose: () => void;
-  onApply: (suggestion: string) => void;
+  /** Returns an error message when the jot must stay unchanged. */
+  onApply: (suggestion: string) => string | null;
 }
 
 const QUICK = [
@@ -167,6 +168,8 @@ export function SelectionChat({
           title,
           body,
           selection: comment.text,
+          from: comment.from >= 0 ? comment.from : undefined,
+          to: comment.to >= 0 ? comment.to : undefined,
           messages: nextMessages,
         },
         abort.signal
@@ -272,7 +275,10 @@ export function SelectionChat({
                   <button
                     type="button"
                     disabled={!canApply}
-                    onClick={() => onApply(suggestion)}
+                    onClick={() => {
+                      const problem = onApply(suggestion);
+                      if (problem) setError(problem);
+                    }}
                     className="inline-flex h-7 items-center gap-1 rounded-md bg-hexle-700 px-2 text-xs font-medium text-white hover:bg-hexle-800 disabled:opacity-40"
                     title={canApply ? "Replace the highlighted text" : "Couldn't match this passage in the jot"}
                   >
@@ -335,34 +341,4 @@ export function SelectionChat({
       )}
     </>
   );
-}
-
-/** Finds `needle` in `haystack`. Used when reading-view selection has to be mapped back to markdown. */
-export function findSelectionInBody(body: string, needle: string): { from: number; to: number } | null {
-  const text = needle.replace(/\u00a0/g, " ");
-  if (!text.trim()) return null;
-  const first = body.indexOf(text);
-  if (first >= 0) return { from: first, to: first + text.length };
-
-  const collapsedNeedle = text.replace(/\s+/g, " ").trim();
-  if (!collapsedNeedle) return null;
-  const map: number[] = [];
-  let collapsed = "";
-  for (let i = 0; i < body.length; i++) {
-    const ch = body[i] === "\u00a0" ? " " : body[i];
-    if (/\s/.test(ch)) {
-      if (collapsed.endsWith(" ") || collapsed.length === 0) continue;
-      collapsed += " ";
-      map.push(i);
-    } else {
-      collapsed += ch;
-      map.push(i);
-    }
-  }
-  const at = collapsed.indexOf(collapsedNeedle);
-  if (at < 0) return null;
-  const from = map[at] ?? 0;
-  const last = map[at + collapsedNeedle.length - 1];
-  const to = last === undefined ? body.length : last + 1;
-  return from < to ? { from, to } : null;
 }
