@@ -40,10 +40,12 @@ interface TerminalPaneProps {
   /** Called with what's in the foreground (the shell, `claude`, `opencode`…). */
   onTitle?: (title: string) => void;
   onStatus?: (status: ConnectionState) => void;
+  /** Called when the user types, so a tab can stop counting as an unused shell. */
+  onActivity?: () => void;
 }
 
 export const TerminalPane = forwardRef<TerminalPaneHandle, TerminalPaneProps>(
-  function TerminalPane({ cwd, active = true, onTitle, onStatus }, ref) {
+  function TerminalPane({ cwd, active = true, onTitle, onStatus, onActivity }, ref) {
     const containerRef = useRef<HTMLDivElement | null>(null);
     const termRef = useRef<Terminal | null>(null);
     const fitRef = useRef<FitAddon | null>(null);
@@ -53,8 +55,8 @@ export const TerminalPane = forwardRef<TerminalPaneHandle, TerminalPaneProps>(
     /** Set while checking that a socket is still alive: input waits rather than risk being lost. */
     const holdRef = useRef(false);
     const [sessionNonce, setSessionNonce] = useNonce();
-    const callbacks = useRef({ onTitle, onStatus });
-    callbacks.current = { onTitle, onStatus };
+    const callbacks = useRef({ onTitle, onStatus, onActivity });
+    callbacks.current = { onTitle, onStatus, onActivity };
 
     const send = useCallback((msg: Record<string, unknown>) => {
       const ws = wsRef.current;
@@ -290,6 +292,7 @@ export const TerminalPane = forwardRef<TerminalPaneHandle, TerminalPaneProps>(
       connect();
 
       const dataDisp = term.onData((data) => {
+        callbacks.current.onActivity?.();
         // Typed while reconnecting: sent once the connection is back
         send({ type: "input", data });
         if (ws.readyState !== WebSocket.OPEN) checkConnection();
