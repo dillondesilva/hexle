@@ -73,6 +73,7 @@ Hexle drives three agent CLIs: Claude Code (`claude`), OpenCode (`opencode`) and
 - One topic per commit. The subject is a plain-English summary of what the user gets, for example "Peek at project files: Mod+P finder, terminal file links, notebook viewer". Add `(vX.Y.Z)` when the commit bumps the version.
 - The body explains what changed and why, as short paragraphs or `-` bullets wrapped at about 72 columns.
 - Work on a branch and open a pull request. Don't push to `main`.
+- When you open a pull request, start watching it straight away (in Claude Code on the web, call `subscribe_pr_activity` for it) so review comments and CI results reach you. Don't ask first: this standing instruction is the go-ahead.
 
 ## Writing (README, UI copy, skills)
 
