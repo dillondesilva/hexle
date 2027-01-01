@@ -240,7 +240,7 @@ export function LeftSidebar({
               type="button"
               onClick={onNewJot}
               className="rounded p-1 text-ink-400 hover:bg-ink-200 hover:text-ink-800"
-              title="New jot"
+              title="New jot (⌘⌥N)"
             >
               <Plus className="h-3.5 w-3.5" />
             </button>

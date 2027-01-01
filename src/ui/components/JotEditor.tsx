@@ -84,6 +84,8 @@ export interface JotEditorHandle {
   getSelection: () => string;
   /** Put the cursor back in the body (switching to edit mode). */
   focus: () => void;
+  /** Put the cursor in the title (switching to edit mode). */
+  focusTitle: () => void;
 }
 
 
@@ -249,6 +251,10 @@ export const JotEditor = forwardRef<JotEditorHandle, JotEditorProps>(function Jo
       focus() {
         if (mode !== "write") setMode("write");
         window.requestAnimationFrame(() => editorRef.current?.focus());
+      },
+      focusTitle() {
+        if (mode !== "write") setMode("write");
+        window.requestAnimationFrame(() => titleRef.current?.focus());
       },
     }),
     [insertAtCursor, body, mode, onBodyChange]

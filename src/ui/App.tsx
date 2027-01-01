@@ -653,6 +653,14 @@ export function App() {
   const lastDocFocusRef = useRef<HTMLElement | null>(null);
   const jotsRef = useRef(jots);
   jotsRef.current = jots;
+  /** Start a blank jot with the cursor in its title; a ref so the key handler sees current state. */
+  const newJotRef = useRef(() => {});
+  newJotRef.current = () => {
+    if (!confirmLeave()) return;
+    setPeek(null);
+    startNewJot();
+    window.setTimeout(() => editorRef.current?.focusTitle(), 50);
+  };
 
   useEffect(() => {
     const terminalHasFocus = () => {
@@ -710,6 +718,20 @@ export function App() {
           terminals.select(index);
           terminals.focus();
         });
+        return;
+      }
+      // Ctrl+Shift+A: new tab with your agent started in it
+      if (e.ctrlKey && !e.metaKey && e.shiftKey && !e.altKey && e.code === "KeyA") {
+        e.preventDefault();
+        e.stopPropagation();
+        withTerminals((terminals) => terminals.newTab(true));
+        return;
+      }
+      // Mod+Alt+N: new jot. Mod+N and Mod+Shift+N belong to the browser
+      if (e.code === "KeyN" && e.altKey && !e.shiftKey && (IS_MAC ? e.metaKey : e.ctrlKey && !e.metaKey)) {
+        e.preventDefault();
+        e.stopPropagation();
+        newJotRef.current();
         return;
       }
       // Mod+P: find a file in the project. Ctrl+P stays the shell's in a terminal (except on macOS, where it's ⌘P)
@@ -829,7 +851,7 @@ export function App() {
             type="button"
             onClick={toggleTerminals}
             className={cn(headerBtn, layout.rightOpen && "text-ink-800")}
-            title="Show or hide the agent terminals (⌘⇧\). Ctrl+` jumps between the document and the terminal"
+            title="Show or minimise the agent terminals (⌘⇧\). They keep running while minimised. Ctrl+` jumps between the document and the terminal"
             aria-label="Toggle terminal"
           >
             <TerminalIcon className="h-4 w-4" />
@@ -1001,7 +1023,7 @@ export function App() {
 
         </main>
 
-        {/* Right sidebar: agent terminals. Stays mounted while closed, so they keep running */}
+        {/* Right sidebar: agent terminals. Minimised to a rail of tabs, they stay mounted and keep running */}
         <>
             <div
               role="separator"
@@ -1014,8 +1036,12 @@ export function App() {
             />
             <aside
               ref={terminalsAsideRef}
-              style={{ width: layout.rightWidth }}
-              className={cn("z-30 flex h-full shrink-0 flex-col border-l border-night-800 bg-[#10122a] max-lg:absolute max-lg:right-0 max-lg:top-0 max-lg:shadow-2xl", !layout.rightOpen && "hidden")}
+              style={{ width: layout.rightOpen ? layout.rightWidth : 40 }}
+              className={cn(
+                "z-30 flex h-full shrink-0 flex-col border-l border-night-800 bg-[#10122a]",
+                layout.rightOpen && "max-lg:absolute max-lg:right-0 max-lg:top-0 max-lg:shadow-2xl",
+                !layout.rightOpen && !terminalsStarted && "hidden"
+              )}
             >
               {/* Agent terminals: each tab is a running shell, kept alive while the sidebar is closed */}
               {terminalsStarted && (
@@ -1024,6 +1050,9 @@ export function App() {
                   projectRoot={config?.projectRoot}
                   agent={agents?.active}
                   visible={layout.rightOpen}
+                  minimised={!layout.rightOpen}
+                  onMinimise={() => update({ rightOpen: false })}
+                  onRestore={showTerminals}
                 />
               )}
             </aside>

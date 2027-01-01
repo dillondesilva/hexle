@@ -46,7 +46,7 @@ The studio has three panes:
 |------|--------------|
 | **Left sidebar** | Search, **Jots** (word count, diagrams, where their plans are), **Diagrams** (thumbnails of `jots/diagrams/`; drag one into the jot, or click one to edit it), **Plans** (OpenSpec changes with status and task progress, archived ones folded away), **Specs** |
 | **Centre** | The open jot or OpenSpec change as a full page (edit or reading view). Changes show proposal, design, tasks and spec deltas, **read-only unless you unlock them** |
-| **Right sidebar** | **Agent terminals**: tabs of real shells, one per agent session, so you can run several side by side. Hidden tabs (and a closed sidebar) keep running |
+| **Right sidebar** | **Agent terminals**: tabs of real shells, one per agent session, so you can run several side by side. Hidden tabs keep running. **Minimise** (the panel button at the top right of the terminals, or `Mod+Shift+\`) folds them into a slim rail with a numbered button per tab: every shell and agent keeps running, a purple dot means a program such as your agent is running, green means the tab is at a prompt, and clicking a number brings that tab back |
 
 Keyboard shortcuts (`Mod` is ⌘ on macOS, Ctrl elsewhere; the `Ctrl` ones are Ctrl on macOS too, so they never clash with your browser's tab shortcuts or take a key your agent uses):
 
@@ -56,7 +56,9 @@ Keyboard shortcuts (`Mod` is ⌘ on macOS, Ctrl elsewhere; the `Ctrl` ones are C
 | `Ctrl+Shift+[` / `Ctrl+Shift+]` | Previous / next: terminal tab when you're in a terminal, jot when you're in the document |
 | `Ctrl+Shift+1…9` | Jump to terminal tab 1–9 |
 | ``Ctrl+Shift+` `` | New terminal tab |
-| `Mod+Shift+\` | Show or hide the agent terminals |
+| `Ctrl+Shift+A` | New agent tab: a new terminal with your agent started in it |
+| `Mod+Alt+N` | New jot, with the cursor in its title |
+| `Mod+Shift+\` | Show or minimise the agent terminals (they keep running) |
 | `Mod+\` | Toggle the left sidebar |
 | `Mod+E` | Switch between editing and reading view |
 | `Mod+P` | Find a file in the project and peek at it, read-only (Esc goes back). `Ctrl+P` stays your shell's in a terminal; on macOS it's `⌘P` everywhere |

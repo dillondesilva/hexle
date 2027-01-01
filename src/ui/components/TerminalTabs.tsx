@@ -1,5 +1,5 @@
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState } from "react";
-import { Plus, RotateCcw, Sparkles, SquareTerminal, X } from "lucide-react";
+import { PanelRightClose, PanelRightOpen, Plus, RotateCcw, Sparkles, SquareTerminal, X } from "lucide-react";
 import { AGENT_NAMES, type AgentKind } from "@shared/types";
 import { TerminalPane, type ConnectionState, type TerminalPaneHandle } from "@/components/TerminalPane";
 import { cn } from "@/lib/utils";
@@ -31,6 +31,11 @@ interface TerminalTabsProps {
   agent?: AgentKind;
   /** Whether the terminals are on screen, so the active one can take focus. */
   visible: boolean;
+  /** Shown as a slim rail of tabs: the shells and agents keep running. */
+  minimised?: boolean;
+  onMinimise?: () => void;
+  /** Bring the terminals back from the rail. */
+  onRestore?: () => void;
 }
 
 interface TabState {
@@ -54,12 +59,19 @@ function tabLabel(tab: TabState): string {
   return tab.title;
 }
 
+/** Status dot colour: green at a prompt, purple while a program (an agent) runs. */
+function statusDot(tab: TabState): string {
+  if (tab.status === "connected") return SHELLS.has(tab.title) || !tab.title ? "bg-emerald-500" : "bg-hexle-400";
+  if (tab.status === "connecting") return "animate-pulse bg-night-500";
+  return "bg-red-400";
+}
+
 /**
  * Terminal tabs for the right sidebar. Each tab is its own shell, so several agent
  * sessions can run side by side. Hidden tabs keep running; closing a tab ends its shell.
  */
 export const TerminalTabs = forwardRef<TerminalTabsHandle, TerminalTabsProps>(function TerminalTabs(
-  { projectRoot, agent = "claude", visible },
+  { projectRoot, agent = "claude", visible, minimised = false, onMinimise, onRestore },
   ref
 ) {
   const nextId = useRef(1);
@@ -179,9 +191,44 @@ export const TerminalTabs = forwardRef<TerminalTabsHandle, TerminalTabsProps>(fu
   const iconBtn =
     "inline-flex h-6 shrink-0 items-center justify-center gap-1 rounded px-1.5 text-[11px] text-night-400 transition-colors hover:bg-night-800 hover:text-night-100 disabled:opacity-40";
 
+  const rail = minimised && (
+    <nav className="flex h-full flex-col items-center gap-1 py-1.5" aria-label="Minimised terminals">
+      <button
+        type="button"
+        onClick={onRestore}
+        className="rounded-md p-1.5 text-night-400 transition-colors hover:bg-night-800 hover:text-night-100"
+        title="Show the agent terminals (⌘⇧\)"
+        aria-label="Show terminals"
+      >
+        <PanelRightOpen className="h-4 w-4" />
+      </button>
+      <span className="my-0.5 h-px w-5 bg-night-800" aria-hidden="true" />
+      {tabs.map((tab, index) => (
+        <button
+          key={tab.id}
+          type="button"
+          onClick={() => {
+            setActiveId(tab.id);
+            onRestore?.();
+          }}
+          title={`${tabLabel(tab)}: still running`}
+          aria-label={`Show ${tabLabel(tab)}`}
+          className={cn(
+            "relative flex h-7 w-7 items-center justify-center rounded-md font-mono text-[11px] transition-colors",
+            tab.id === activeId ? "bg-night-800 text-night-100" : "text-night-400 hover:bg-night-800/60 hover:text-night-200"
+          )}
+        >
+          {index + 1}
+          <span className={cn("absolute right-1 top-1 h-1.5 w-1.5 rounded-full", statusDot(tab))} />
+        </button>
+      ))}
+    </nav>
+  );
+
   return (
     <section className="flex h-full flex-col bg-[#10122a] text-night-200">
-      <header className="flex h-9 shrink-0 items-center gap-1 border-b border-night-800/90 bg-[#151832] pl-1 pr-1.5">
+      {rail}
+      <header className={cn("flex h-9 shrink-0 items-center gap-1 border-b border-night-800/90 bg-[#151832] pl-1 pr-1.5", minimised && "hidden")}>
         <div className="flex min-w-0 flex-1 items-center gap-0.5 overflow-x-auto [scrollbar-width:none]" role="tablist">
           {tabs.map((tab) => (
             <div
@@ -211,18 +258,7 @@ export const TerminalTabs = forwardRef<TerminalTabsHandle, TerminalTabsProps>(fu
                 tab.id === activeId ? "bg-night-800 text-night-100" : "text-night-400 hover:bg-night-800/60 hover:text-night-200"
               )}
             >
-              <span
-                className={cn(
-                  "h-1.5 w-1.5 shrink-0 rounded-full",
-                  tab.status === "connected"
-                    ? SHELLS.has(tab.title) || !tab.title
-                      ? "bg-emerald-500"
-                      : "bg-hexle-400"
-                    : tab.status === "connecting"
-                      ? "animate-pulse bg-night-500"
-                      : "bg-red-400"
-                )}
-              />
+              <span className={cn("h-1.5 w-1.5 shrink-0 rounded-full", statusDot(tab))} />
               <span className="truncate font-mono text-[11px]">{tabLabel(tab)}</span>
               <button
                 type="button"
@@ -256,7 +292,7 @@ export const TerminalTabs = forwardRef<TerminalTabsHandle, TerminalTabsProps>(fu
           type="button"
           onClick={() => addTab((pane) => pane.startAgent())}
           className={iconBtn}
-          title={`New agent tab: starts your agent (${agentName}, set in Settings) in a new terminal`}
+          title={`New agent tab (Ctrl+Shift+A): starts your agent (${agentName}, set in Settings) in a new terminal`}
           aria-label="New agent tab"
         >
           <Sparkles className="h-3.5 w-3.5 text-hexle-400" />
@@ -271,9 +307,21 @@ export const TerminalTabs = forwardRef<TerminalTabsHandle, TerminalTabsProps>(fu
         >
           <RotateCcw className="h-3 w-3" />
         </button>
+        {onMinimise && (
+          <button
+            type="button"
+            onClick={onMinimise}
+            className={iconBtn}
+            title="Minimise the terminals (⌘⇧\). Shells and agents keep running"
+            aria-label="Minimise terminals"
+          >
+            <PanelRightClose className="h-3.5 w-3.5" />
+          </button>
+        )}
       </header>
 
-      <div className="relative min-h-0 flex-1">
+      {/* Stays mounted while minimised so every shell keeps running */}
+      <div className={cn("relative min-h-0 flex-1", minimised && "hidden")}>
         {tabs.map((tab) => (
           <TerminalPane
             key={tab.id}
