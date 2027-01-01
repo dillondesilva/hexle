@@ -6,7 +6,7 @@ Notes for coding agents working on Hexle (formerly jot). Read this before you ch
 
 Hexle is a notepad for your codebase. You jot notes about your project and build it from them. You write a note (a **jot**) in markdown, with diagrams, equations and images, and it lives in the project's git repo. Jots are private until you make them public, and public ones are committed with your code. A jot becomes an OpenSpec plan, and an agent builds the plan in its own worktree and opens a pull request. Agent terminals sit beside the editor for research, and `/hexle-spike` runs quick experiments in a throwaway worktree on a local `spike/<name>` branch (not `hexle/`, so it never shows up as a plan) and brings a change that works back as uncommitted changes.
 
-The writing is the product. Hexle does not write prose into the user's jot. The `@jotai` inline AI writer was removed on purpose, so don't bring it back. AI work happens in the agent terminals and through the `/hexle-*` skills. The editor belongs to the person writing.
+The writing is the product. Highlight a passage to open a comment chat with the default agent; a suggested edit is applied only when you accept it. Don't bring back the old `@jotai` inline writer. Other AI work happens in the agent terminals and through the `/hexle-*` skills. The editor belongs to the person writing.
 
 ## Layout
 
@@ -17,7 +17,7 @@ The writing is the product. Hexle does not write prose into the user's jot. The 
 | `src/server/` | Express API and WebSocket server: REST routes (`index.ts`), PTY terminals (`pty.ts`), agent detection (`agents.ts`), file watcher (`watcher.ts`) |
 | `src/desktop/` | Electron main process: start screen, recent projects, one window (and server) per project |
 | `src/shared/` | Types and pure helpers used by both server and UI. No Node or DOM APIs |
-| `src/ui/` | React + Vite studio. CodeMirror 6 editor in `components/MarkdownEditor.tsx`, API client in `lib/api.ts` |
+| `src/ui/` | React + Vite studio. CodeMirror 6 editor in `components/MarkdownEditor.tsx`, highlight-to-chat in `components/SelectionChat.tsx`, API client in `lib/api.ts` |
 | `jots/` | Hexle's own jots: a sample jot and diagram. Dogfood these |
 | `.claude/skills/hexle-attach/` | A copy of the skill Hexle installs into projects (see "Skills" below) |
 | `docs/screenshots/` | Images used by the README |
@@ -33,7 +33,7 @@ npm run build        # dist/ui and dist/server
 npm run desktop      # build and run the Electron app
 ```
 
-`npm test` covers first-run onboarding persistence (`node --import tsx --test`). Also verify changes with `npm run typecheck`, `npm run build`, and a real run: start `node dist/server/cli/index.js open --no-open --port <port>` in a scratch project (`hexle init --no-openspec` first), then drive it with Playwright (Chromium is usually pre-installed). Report what you actually checked.
+`npm test` runs the Node tests (`node --import tsx --test`), including highlight-to-chat and first-run onboarding. Also verify with `npm run typecheck`, `npm run build`, and a real run: start `node dist/server/cli/index.js open --no-open --port <port>` in a scratch project (`hexle init --no-openspec` first), then drive it with Playwright (Chromium is usually pre-installed). Report what you actually checked.
 
 ## Code conventions
 
@@ -61,7 +61,7 @@ Skills must work in Claude Code, OpenCode and Cursor's agent. Write them as plai
 
 ## Agents
 
-Hexle drives three agent CLIs: Claude Code (`claude`), OpenCode (`opencode`) and Cursor (`agent` or `cursor-agent`). `src/server/agents.ts` finds them on `PATH` and picks one for the `auto` setting. Each agent keeps its own model setting (`MODEL_KEYS` in `src/shared/types.ts`). Hexle starts agents in PTY terminals. It doesn't call model APIs itself and doesn't bundle an agent binary.
+Hexle drives three agent CLIs: Claude Code (`claude`), OpenCode (`opencode`) and Cursor (`agent` or `cursor-agent`). `src/server/agents.ts` finds them on `PATH` and picks one for the `auto` setting. Each agent keeps its own model setting (`MODEL_KEYS` in `src/shared/types.ts`). Hexle starts agents in PTY terminals, and runs the same CLI in print mode for highlight-to-chat (`POST /api/ai/comment`). It doesn't call model APIs itself and doesn't bundle an agent binary.
 
 ## Desktop app and releases
 

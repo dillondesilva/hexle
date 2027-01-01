@@ -21,7 +21,7 @@
     "build:server": "tsc -p tsconfig.server.json && node -e \"require('fs').chmodSync('dist/server/cli/index.js', 0o755)\"",
     "build": "npm run build:ui && npm run build:server",
     "typecheck": "tsc --noEmit && tsc -p tsconfig.server.json --noEmit",
-    "test": "node --import tsx --test src/core/onboarding.test.ts",
+    "test": "node --import tsx --test test/*.test.ts src/core/onboarding.test.ts",
     "hexle": "node dist/server/cli/index.js",
     "desktop": "npm run build && electron .",
     "desktop:dev": "npm run build:server && electron .",

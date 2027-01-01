@@ -63,6 +63,7 @@ Keyboard shortcuts (`Mod` is ⌘ on macOS, Ctrl elsewhere; the `Ctrl` ones are C
 | `Mod+E` | Switch between editing and reading view |
 | `Mod+P` | Find a file in the project and peek at it, read-only (Esc goes back). `Ctrl+P` stays your shell's in a terminal; on macOS it's `⌘P` everywhere |
 | `Mod+B` / `Mod+I` | Bold / italic: wraps the selection (or the word at the cursor) in `**` / `*`, or unwraps it if it's already styled |
+| `Mod+Shift+A` | Comment on the highlighted passage with your default agent |
 | `[[` | Link another jot (autocomplete) |
 | `Esc` / `i` | With vim keys on (**Settings → Vim keys**): normal mode / insert mode in the jot editor |
 | `Mod+S` | Create a new jot (existing jots and plan files autosave) |
@@ -74,6 +75,10 @@ Panel sizes and open/closed state are remembered per browser. Files changed on d
 The editor is plain markdown with live previews: images and Excalidraw diagrams show underneath the line that embeds them while you type, with an **Edit diagram** button. **Equations render as you write**, as in Obsidian: inline `$…$` and `$$…$$` blocks show the rendered equation, and clicking one (or moving the cursor into it) shows the LaTeX to edit, with the rendered equation just below. Prices such as `$5 and $10` stay as text. Equations also render in reading view, plans and notebooks, where fenced code is syntax-highlighted. When a code block or `$$` block ends the jot, pressing **↓** on its closing line or clicking below it starts a new line after it. Long titles wrap. Existing jots autosave about a second after you stop typing.
 
 **Snips.** A fenced block with a language tag such as `python` or `ts` shows as a card with the language on the left and a play button on the right, in write view and reading view. Unlabelled fences, and fences tagged `math`, `mermaid` or `excalidraw`, stay as ordinary code. In write view the card appears once the fence is closed and the cursor is outside it. Click the card, or move onto it with **↑** or **↓**, to edit the code inside the box. The arrow keys move through the code a line at a time and out the other side. The fence markers stay hidden while you type there. An unfinished fence, or a fence whose closer is only partly written, stays as markdown so the rest of the jot is not folded away. Press play to save the jot if needed, then ask your agent to execute that block in this project (`/hexle-snip`). While it runs, that block shows a pause button, which stops the Snip tab and lets you run again. Hexle does not pick an interpreter or package manager: the agent reads the jot around the snip and files such as `AGENTS.md` or `CLAUDE.md`, works out how this project runs code, and writes a result. Errors that belong to that snip, suggestions and unintended consequences show on the block. If the result names a line, that line is highlighted. An **×** on the result dismisses it. The jot itself is not edited. If no agent CLI is installed, play says an agent is required.
+
+**Highlight to chat.** Select a passage in a jot (editing or reading view) and click **Ask**, or press **`Mod+Shift+A`**. A comment chat opens on that highlight and uses the agent chosen in Settings. Ask a question, or use **Rewrite**, **Expand** or **Tighten**. The agent replies in the chat. If it suggests a replacement, you see it first: **Apply** writes it into the jot, **Dismiss** leaves the jot as it is. Claude Code and OpenCode run with tools off. Cursor runs in ask mode, which can read the project but cannot edit it. Apply writes only the highlighted passage. If that passage changed, or reading view cannot tell which copy you selected, Apply stays off. If that agent isn't installed, the chat says so and points you to Settings.
+
+![A comment chat on a highlighted passage, with a suggested edit ready to apply](docs/screenshots/23-highlight-chat.png)
 
 **Vim keys.** Turn them on in **Settings → Vim keys**, or with `hexle config vim on`. This is a simple take on vim for the jot editor, not full vim. The editor starts in normal mode with a block cursor, and the status bar at the bottom right shows **NORMAL**, **INSERT** or **VISUAL**. Press `i`, `a`, `I`, `A`, `o` or `O` to type and **Esc** (or `Ctrl+[`) to go back to normal mode. Normal mode has the motions `h` `j` `k` `l`, `w` `b` `e`, `0` `^` `$`, `gg` `G`, counts such as `3j`, the operators `d`, `c` and `y` with a motion or doubled (`dw`, `cw`, `dd`, `yy`), and `x` `X` `s` `S` `D` `C` `Y` `p` `P` `r` `J` `~`, `u` to undo and `Ctrl+R` to redo. `v` starts visual mode: move to select, then `d`, `c` or `y`. `Mod` shortcuts such as `Mod+S` and `Mod+B` still work in every mode. The setting is saved for you, not in the project.
 
@@ -165,7 +170,7 @@ The right sidebar holds your agent terminals. They're the place for research and
 
 ### AI agent: Claude Code, OpenCode (incl. OpenRouter) or Cursor
 
-Hexle works with [Claude Code](https://claude.com/claude-code), [OpenCode](https://opencode.ai) or [Cursor's CLI agent](https://cursor.com/cli) (`agent`). Pick one in **Settings → AI agent**, or with `hexle config agent auto|claude|opencode|cursor`. **Auto** (the default) uses the first one installed, in that order. The agent is used by the terminal's **✦** button and the **Attach**, **Plan this →**, **Apply** and snip play buttons, which start `claude`, `opencode` or `agent` in the terminal.
+Hexle works with [Claude Code](https://claude.com/claude-code), [OpenCode](https://opencode.ai) or [Cursor's CLI agent](https://cursor.com/cli) (`agent`). Pick one in **Settings → AI agent**, or with `hexle config agent auto|claude|opencode|cursor`. **Auto** (the default) uses the first one installed, in that order. The agent is used by the terminal's **✦** button, highlight-to-chat, and the **Attach**, **Plan this →**, **Apply** and snip play buttons. Terminal actions start `claude`, `opencode` or `agent` in the terminal. Highlight-to-chat runs the same CLI in print mode and shows the reply in the comment chat.
 
 **OpenCode / OpenRouter:** `npm i -g opencode-ai`, then `opencode auth login` to connect a model provider. To run models through [OpenRouter](https://openrouter.ai), choose OpenRouter in `opencode auth login` (or set `OPENROUTER_API_KEY`) and set the model in **Settings → OpenCode model**, or with `hexle config opencode-model openrouter/anthropic/claude-sonnet-4.5`. OpenCode reads the same `.claude/skills/`, so `/hexle-attach`, `/hexle-plan`, `/hexle-apply`, `/hexle-spike` and `/hexle-snip` work there too.
 
@@ -330,7 +335,7 @@ hexle config vim on    # vim keys in the jot editor (or: off)
 ```bash
 npm run dev       # API/PTY server on 4722 + Vite UI with hot reload on 4721
 npm run typecheck # Typecheck the UI and the CLI/server
-npm test          # First-run onboarding config and API checks
+npm test          # Highlight-to-chat and first-run onboarding checks
 npm run build     # Build dist/ui and dist/server
 ```
 
