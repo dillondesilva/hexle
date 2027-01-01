@@ -33,6 +33,7 @@ import { PlanStatusPill } from "@/components/LeftSidebar";
 import { MarkdownEditor, type EditorSelectionRange, type MarkdownEditorHandle } from "@/components/MarkdownEditor";
 import { SelectionChat, type OpenComment, type SelectionAnchor } from "@/components/SelectionChat";
 import { findSelectionInBody, hintFromSurroundingText } from "@shared/selectionMatch";
+import { commentShortcutHint } from "@shared/commentHint";
 import type { VimMode } from "@/components/vimMode";
 import { cn } from "@/lib/utils";
 import { EquationPopover } from "@/components/EquationPopover";
@@ -80,6 +81,8 @@ interface JotEditorProps {
   vim?: boolean;
   /** Default agent from Settings, used by highlight-to-chat. */
   agents?: AgentStatus | null;
+  /** Top-bar hint while a passage is selected. Null when nothing is selected. */
+  onCommentHint?: (hint: string | null) => void;
 }
 
 export interface JotEditorHandle {
@@ -136,6 +139,7 @@ export const JotEditor = forwardRef<JotEditorHandle, JotEditorProps>(function Jo
   snip,
   vim = false,
   agents = null,
+  onCommentHint,
 }, ref) {
   const [mode, setMode] = useState<"write" | "preview">("write");
   const [uploadingImage, setUploadingImage] = useState(false);
@@ -154,6 +158,7 @@ export const JotEditor = forwardRef<JotEditorHandle, JotEditorProps>(function Jo
   const [affordance, setAffordance] = useState<SelectionAnchor | null>(null);
   const [commentAnchor, setCommentAnchor] = useState<SelectionAnchor | null>(null);
   const previewRangeRef = useRef<Range | null>(null);
+  const [previewSelected, setPreviewSelected] = useState(false);
 
   const wordCount = useMemo(() => countJotWords(body), [body]);
   const [vimMode, setVimMode] = useState<VimMode | null>(null);
@@ -292,9 +297,36 @@ export const JotEditor = forwardRef<JotEditorHandle, JotEditorProps>(function Jo
   useEffect(() => {
     setComment(null);
     setLiveSelection(null);
+    setPreviewSelected(false);
     previewRangeRef.current = null;
     if (typeof CSS !== "undefined" && "highlights" in CSS) CSS.highlights.delete("jot-comment");
   }, [slug, mode]);
+
+  useEffect(() => {
+    if (mode !== "preview") return;
+    const sync = () => {
+      const sel = window.getSelection();
+      const selected = Boolean(
+        sel && !sel.isCollapsed && previewRef.current?.contains(sel.anchorNode) && sel.toString().trim()
+      );
+      setPreviewSelected(selected);
+      refreshAnchors();
+    };
+    document.addEventListener("selectionchange", sync);
+    return () => document.removeEventListener("selectionchange", sync);
+  }, [mode, refreshAnchors]);
+
+  useEffect(() => {
+    const mac = /mac|iphone|ipad/i.test(navigator.platform || navigator.userAgent);
+    const selected = mode === "write" ? Boolean(liveSelection?.text.trim()) : previewSelected;
+    const hint =
+      !comment && selected
+        ? commentShortcutHint({ mac, vimVisual: mode === "write" && vimMode === "visual" })
+        : null;
+    onCommentHint?.(hint);
+  }, [comment, liveSelection, mode, onCommentHint, previewSelected, vimMode]);
+
+  useEffect(() => () => onCommentHint?.(null), [onCommentHint]);
 
   useEffect(() => {
     if (typeof CSS === "undefined" || !("highlights" in CSS)) return;
@@ -345,14 +377,16 @@ export const JotEditor = forwardRef<JotEditorHandle, JotEditorProps>(function Jo
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.shiftKey && !e.altKey && e.code === "KeyA") {
-        if (!liveSelection && mode === "write") return;
+        // Read the editor directly so a vim visual selection works even before React state catches up.
+        const writeSelection = mode === "write" ? editorRef.current?.getSelectionRange() : null;
+        if (mode === "write" && !writeSelection) return;
         e.preventDefault();
         openCommentFromSelection();
       }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [liveSelection, mode, openCommentFromSelection]);
+  }, [mode, openCommentFromSelection]);
 
   const applySuggestion = useCallback(
     (suggestion: string): string | null => {
@@ -607,6 +641,7 @@ export const JotEditor = forwardRef<JotEditorHandle, JotEditorProps>(function Jo
                 onVimModeChange={setVimMode}
                 commentRange={comment ? { from: comment.from, to: comment.to } : null}
                 onSelectionChange={setLiveSelection}
+                onCommentRequest={openCommentFromSelection}
               />
             ) : body.trim() ? (
               <article
