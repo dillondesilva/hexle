@@ -207,7 +207,7 @@ Hexle also ships as a desktop app for macOS, Windows and Linux, built with Elect
 | Windows *(experimental)* | `Hexle-<version>-win-x64.exe` |
 | Linux | `Hexle-<version>-linux-x86_64.AppImage` or `Hexle-<version>-linux-amd64.deb` |
 
-- **Start screen.** When you open the app, it asks whether to start a **New project** (⇧⌘N / Ctrl+Shift+N: choose or create its folder, and Hexle sets it up, with OpenSpec too if you like) or **Open project** (⌘O / Ctrl+O), and lists your recent projects. Opening a folder with no `jots/` yet offers to set it up. Each project opens in its own window.
+- **Start screen.** When you open the app, it asks whether to start a **New project** (⇧⌘N / Ctrl+Shift+N: choose or create its folder, and Hexle sets it up, with OpenSpec too if you like) or **Open project** (⌘O / Ctrl+O), and lists your recent projects. The list scrolls when it is taller than the window. Opening a folder with no `jots/` yet offers to set it up. Each project opens in its own window.
 - **OpenSpec is bundled.** The terminal gets an `openspec` command even if you never installed it. Your own agent CLI, `git` and a globally installed `openspec` are picked up from your shell's `PATH`.
 
 ![The start screen: new project or open one](docs/screenshots/21-start-screen.png)

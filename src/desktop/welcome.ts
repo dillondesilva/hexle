@@ -36,13 +36,15 @@ export function renderWelcomePage(opts: { recent: RecentProject[]; version: stri
 <style>
   :root { color-scheme: light; }
   * { box-sizing: border-box; }
+  html, body { height: 100%; }
   body {
-    margin: 0; height: 100vh; display: flex; align-items: center; justify-content: center;
+    margin: 0; overflow: auto; display: flex;
     font-family: "Source Sans 3", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
     background: #f8f8fc; color: #181b3a; -webkit-user-select: none; user-select: none;
     -webkit-app-region: drag;
   }
-  main { width: 460px; -webkit-app-region: no-drag; }
+  /* Auto margins centre a short page and keep a long list scrollable from the top. */
+  main { width: 460px; margin: auto; padding: 24px 0; -webkit-app-region: no-drag; }
   .brand { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; }
   .logo { width: 44px; height: 44px; border-radius: 11px; background: linear-gradient(180deg, #8490ff 0%, #9c6dff 47.5%, #9546f9 100%);
     display: flex; align-items: center; justify-content: center; box-shadow: 0 6px 18px rgb(149 70 249 / 0.28); }
