@@ -61,7 +61,7 @@ Skills must work in Claude Code, OpenCode and Cursor's agent. Write them as plai
 
 ## Agents
 
-Hexle drives three agent CLIs: Claude Code (`claude`), OpenCode (`opencode`) and Cursor (`agent` or `cursor-agent`). `src/server/agents.ts` finds them on `PATH` and picks one for the `auto` setting. Each agent keeps its own model setting (`MODEL_KEYS` in `src/shared/types.ts`). Hexle starts agents in PTY terminals. Highlighting a passage and asking the agent saves the jot, opens a new agent terminal tab, and prefills the prompt without submitting it. It doesn't call model APIs itself and doesn't bundle an agent binary.
+Hexle drives three agent CLIs: Claude Code (`claude`), OpenCode (`opencode`) and Cursor (`agent` or `cursor-agent`). `src/server/agents.ts` finds them on `PATH` and picks one for the `auto` setting. Each agent keeps its own model setting (`MODEL_KEYS` in `src/shared/types.ts`). Hexle starts agents in PTY terminals. Highlighting a passage and asking the agent saves the jot, starts the agent in the active tab if that tab is still an unused shell or otherwise in a new tab, and prefills the prompt without submitting it. It doesn't call model APIs itself and doesn't bundle an agent binary.
 
 ## Desktop app and releases
 

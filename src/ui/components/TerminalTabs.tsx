@@ -20,7 +20,7 @@ export interface TerminalTabsHandle {
   pauseSnip: () => void;
   /** Focus the active terminal, opening one if there's none. */
   focus: () => void;
-  /** Open a new tab, start the default agent, and prefill its input without submitting. */
+  /** Prefill the agent without submitting. Reuses the active tab only while it is still an unused shell. */
   prefillAgent: (prompt: string) => void;
   /** Switch to the previous (-1) or next (1) tab, wrapping around. */
   cycle: (direction: 1 | -1) => void;
@@ -74,6 +74,8 @@ export const TerminalTabs = forwardRef<TerminalTabsHandle, TerminalTabsProps>(fu
   const panes = useRef(new Map<number, TerminalPaneHandle>());
   /** Work for a tab whose pane hasn't mounted yet. */
   const pending = useRef(new Map<number, (pane: TerminalPaneHandle) => void>());
+  /** Tabs that have started an agent, received a command, or had something typed in them. */
+  const usedTabs = useRef(new Set<number>());
 
   const withPane = useCallback((id: number, run: (pane: TerminalPaneHandle) => void) => {
     const pane = panes.current.get(id);
@@ -106,6 +108,7 @@ export const TerminalTabs = forwardRef<TerminalTabsHandle, TerminalTabsProps>(fu
     });
     panes.current.delete(id);
     pending.current.delete(id);
+    usedTabs.current.delete(id);
   }, []);
 
   const patchTab = useCallback((id: number, patch: Partial<TabState>) => {
@@ -122,11 +125,17 @@ export const TerminalTabs = forwardRef<TerminalTabsHandle, TerminalTabsProps>(fu
     () => ({
       runAgentCommand(command: string) {
         const current = tabsRef.current.find((t) => t.id === activeRef.current);
-        if (current) withPane(current.id, (pane) => pane.sendClaudeCommand(command));
-        else addTab((pane) => pane.sendClaudeCommand(command));
+        if (current) {
+          usedTabs.current.add(current.id);
+          withPane(current.id, (pane) => pane.sendClaudeCommand(command));
+        } else {
+          const id = addTab((pane) => pane.sendClaudeCommand(command));
+          usedTabs.current.add(id);
+        }
       },
       newTab(startAgent = false) {
-        addTab(startAgent ? (pane) => pane.startAgent() : undefined);
+        const id = addTab(startAgent ? (pane) => pane.startAgent() : undefined);
+        if (startAgent) usedTabs.current.add(id);
       },
       runInFolder(cwd: string, label: string, command: string) {
         const existing = tabsRef.current.find((t) => t.cwd === cwd);
@@ -135,16 +144,19 @@ export const TerminalTabs = forwardRef<TerminalTabsHandle, TerminalTabsProps>(fu
           withPane(existing.id, (pane) => pane.focus());
           return;
         }
-        addTab((pane) => pane.sendClaudeCommand(command), { cwd, label });
+        const id = addTab((pane) => pane.sendClaudeCommand(command), { cwd, label });
+        usedTabs.current.add(id);
       },
       runSnipCommand(command: string) {
         const existing = tabsRef.current.find((t) => t.label === "Snip");
         if (existing) {
           setActiveId(existing.id);
+          usedTabs.current.add(existing.id);
           withPane(existing.id, (pane) => pane.sendClaudeCommand(command));
           return;
         }
-        addTab((pane) => pane.sendClaudeCommand(command), { label: "Snip" });
+        const id = addTab((pane) => pane.sendClaudeCommand(command), { label: "Snip" });
+        usedTabs.current.add(id);
       },
       pauseSnip() {
         const existing = tabsRef.current.find((t) => t.label === "Snip");
@@ -158,8 +170,19 @@ export const TerminalTabs = forwardRef<TerminalTabsHandle, TerminalTabsProps>(fu
         else addTab((pane) => pane.focus());
       },
       prefillAgent(prompt: string) {
-        // Each ask gets its own agent tab, so it does not type into a session already open.
-        addTab((pane) => pane.prefillAgent(prompt));
+        const current = tabsRef.current.find((t) => t.id === activeRef.current);
+        const idleShell =
+          current &&
+          !usedTabs.current.has(current.id) &&
+          (!current.title || SHELLS.has(current.title));
+        // A blank shell that has never run anything can take this ask. Any other tab stays as it is.
+        if (current && idleShell) {
+          usedTabs.current.add(current.id);
+          withPane(current.id, (pane) => pane.prefillAgent(prompt));
+          return;
+        }
+        const id = addTab((pane) => pane.prefillAgent(prompt));
+        usedTabs.current.add(id);
       },
       cycle(direction) {
         const list = tabsRef.current;
@@ -294,8 +317,12 @@ export const TerminalTabs = forwardRef<TerminalTabsHandle, TerminalTabsProps>(fu
               }
             }}
             active={visible && tab.id === activeId}
-            onTitle={(title) => patchTab(tab.id, { title })}
+            onTitle={(title) => {
+              patchTab(tab.id, { title });
+              if (title && !SHELLS.has(title)) usedTabs.current.add(tab.id);
+            }}
             onStatus={(status) => patchTab(tab.id, { status })}
+            onActivity={() => usedTabs.current.add(tab.id)}
           />
         ))}
         {tabs.length === 0 && (
