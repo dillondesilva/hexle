@@ -81,7 +81,7 @@ function bodyRange(doc: EditorState["doc"], fence: SnipFence): { from: number; t
 /** Visible body lines while editing a long snip, so the box stays on screen. */
 const SNIP_EDIT_MAX_LINES = 16;
 
-function editWindow(state: EditorState, fence: SnipFence): { start: number; end: number } {
+export function editWindow(state: EditorState, fence: SnipFence): { start: number; end: number } {
   const first = fence.openLine + 1;
   const last = fence.closeLine - 1;
   if (last - first + 1 <= SNIP_EDIT_MAX_LINES) return { start: first, end: last };
@@ -397,6 +397,7 @@ class SnipCardWidget extends WidgetType {
       if (codeEl instanceof HTMLElement && e.target instanceof Node && codeEl.contains(e.target)) {
         const rect = codeEl.getBoundingClientRect();
         if (e.clientX >= rect.left + codeEl.clientWidth) return;
+        if (e.clientY >= rect.top + codeEl.clientHeight) return;
       }
       e.preventDefault();
       const line = view.state.doc.lineAt(Math.min(this.editAt, view.state.doc.length));
@@ -569,18 +570,18 @@ function buildSnipDecorations(state: EditorState, config: SnipEditorConfig): Dec
         }).range(open.from, open.to)
       );
       const errors = new Set(errorLines(overlay?.result));
-      const window = editWindow(state, fence);
-      if (window.start > fence.openLine + 1) {
+      const visible = editWindow(state, fence);
+      if (visible.start > fence.openLine + 1) {
         const hiddenFrom = state.doc.line(fence.openLine + 1).from;
-        const hiddenTo = state.doc.line(window.start).from;
+        const hiddenTo = state.doc.line(visible.start - 1).to;
         decorations.push(
           Decoration.replace({
-            widget: new SnipHiddenWidget(window.start - fence.openLine - 1, state.doc.line(window.start - 1).from),
+            widget: new SnipHiddenWidget(visible.start - fence.openLine - 1, state.doc.line(visible.start - 1).from),
             block: true,
           }).range(hiddenFrom, hiddenTo)
         );
       }
-      for (let lineNo = window.start; lineNo <= window.end; lineNo++) {
+      for (let lineNo = visible.start; lineNo <= visible.end; lineNo++) {
         const docLine = state.doc.line(lineNo);
         const first = lineNo === fence.openLine + 1;
         const last = lineNo === fence.closeLine - 1;
@@ -598,12 +599,12 @@ function buildSnipDecorations(state: EditorState, config: SnipEditorConfig): Dec
           }).range(docLine.from)
         );
       }
-      if (window.end < fence.closeLine - 1) {
-        const hiddenFrom = state.doc.line(window.end + 1).from;
+      if (visible.end < fence.closeLine - 1) {
+        const hiddenFrom = state.doc.line(visible.end + 1).from;
         const hiddenTo = state.doc.line(fence.closeLine - 1).to;
         decorations.push(
           Decoration.replace({
-            widget: new SnipHiddenWidget(fence.closeLine - 1 - window.end, state.doc.line(window.end + 1).from),
+            widget: new SnipHiddenWidget(fence.closeLine - 1 - visible.end, state.doc.line(visible.end + 1).from),
             block: true,
           }).range(hiddenFrom, hiddenTo)
         );
@@ -673,7 +674,7 @@ function selectionSpec(tr: Transaction, selection: { anchor: number; head?: numb
   };
 }
 
-/** Step out of a snip, adding a line when the closing fence is the end of the jot. */
+/** Step out of a snip, adding a line when the fence is the start or end of the jot. */
 function leaveFence(tr: Transaction, dir: -1 | 1, openFrom: number, closeTo: number): TransactionSpec {
   if (dir > 0 && closeTo === tr.newDoc.length) {
     return selectionSpec(
@@ -686,7 +687,19 @@ function leaveFence(tr: Transaction, dir: -1 | 1, openFrom: number, closeTo: num
       }
     );
   }
-  const next = dir < 0 ? Math.max(0, openFrom - 1) : closeTo + 1;
+  // A snip that starts the jot has no line above it, so make one rather than land on the hidden opener
+  if (dir < 0 && openFrom === 0) {
+    return selectionSpec(
+      tr,
+      { anchor: 0 },
+      {
+        changes: { from: 0, insert: "\n" },
+        scrollIntoView: true,
+        annotations: openTrailingLine.of(true),
+      }
+    );
+  }
+  const next = dir < 0 ? openFrom - 1 : closeTo + 1;
   return selectionSpec(tr, { anchor: next });
 }
 
@@ -754,7 +767,17 @@ function leaveBox(view: EditorView, dir: -1 | 1, edge: "char" | "line"): boolean
     });
     return true;
   }
-  const next = dir < 0 ? Math.max(0, open.from - 1) : close.to + 1;
+  // A snip that starts the jot has no line above it, so make one rather than land on the hidden opener
+  if (dir < 0 && open.from === 0) {
+    view.dispatch({
+      changes: { from: 0, insert: "\n" },
+      selection: EditorSelection.cursor(0),
+      userEvent: "input",
+      annotations: openTrailingLine.of(true),
+    });
+    return true;
+  }
+  const next = dir < 0 ? open.from - 1 : close.to + 1;
   view.dispatch({ selection: EditorSelection.cursor(next) });
   return true;
 }

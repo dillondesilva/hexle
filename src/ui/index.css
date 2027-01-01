@@ -226,17 +226,6 @@
   background-color: #c4b5fd;
   color: #181b3a;
 }
-.jot-cm .cm-vim-cursor,
-.jot-cm .cm-vim-cursor * {
-  background-color: #cfd1e2 !important;
-  color: #181b3a !important;
-}
-.jot-cm .cm-focused .cm-vim-cursor,
-.jot-cm .cm-focused .cm-vim-cursor * {
-  background-color: #571e9c !important;
-  color: #ffffff !important;
-  border-radius: 1px;
-}
 .jot-cm .cm-line.cm-snip-edit-first {
   padding-top: 0.75rem;
 }
