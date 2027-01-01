@@ -29,6 +29,11 @@ import {
   writeUnsavedDraft,
 } from "@/lib/sessionDraft";
 import { createSaveChain } from "@/lib/saveChain";
+import {
+  readKeptConflict,
+  shouldRestoreKeptConflict,
+  writeKeptConflict,
+} from "@/lib/keptConflict";
 import { isMacPlatform, modShortcut } from "@shared/shortcutHint";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -183,20 +188,53 @@ export function App() {
     conflictHoldRef.current = false;
     conflictPromptRef.current = false;
     const doc = await jotApi.getJot(slug);
+    const kept = readKeptConflict(doc.slug);
+    const restoreKept = shouldRestoreKeptConflict(kept, doc);
     const pending = readPendingJotSave();
-    const restorePending = shouldRestorePendingJot(pending, doc);
+    const restorePending = !restoreKept && shouldRestorePendingJot(pending, doc);
+    const restored = restoreKept ? kept : restorePending ? pending : null;
     setView({ kind: "jot", slug: doc.slug });
-    setTitle(restorePending ? pending.title : doc.title);
-    setBody(restorePending ? pending.body : doc.body);
-    setIsDirty(Boolean(restorePending));
+    setTitle(restored ? restored.title : doc.title);
+    setBody(restored ? restored.body : doc.body);
+    setIsDirty(Boolean(restored));
     setLastSavedAt(doc.updatedAt);
     lastSavedAtRef.current = doc.updatedAt;
     lastSavedTitleRef.current = doc.title;
     lastSavedBodyRef.current = doc.body;
     slugRef.current = doc.slug;
     writeUnsavedDraft(null);
-    if (!restorePending) writePendingJotSave(null);
+    if (restoreKept) {
+      forceOverwriteRef.current = true;
+      conflictHoldRef.current = true;
+      setSaveError("This jot changed in another tab or on disk.");
+      writePendingJotSave({
+        slug: doc.slug,
+        title: kept.title,
+        body: kept.body,
+        expectedUpdatedAt: doc.updatedAt,
+      });
+    } else {
+      if (kept) writeKeptConflict(null, doc.slug);
+      if (!restorePending) writePendingJotSave(null);
+    }
     syncJotUrl(doc.slug);
+    if (restoreKept) {
+      conflictPromptRef.current = true;
+      const loadLatest = window.confirm(
+        "This jot changed in another tab or on disk.\n\nOK loads the latest version and discards your unsaved edits here.\nCancel keeps your edits; save again to overwrite."
+      );
+      if (loadLatest) {
+        writeKeptConflict(null, doc.slug);
+        writePendingJotSave(null);
+        forceOverwriteRef.current = false;
+        conflictHoldRef.current = false;
+        conflictPromptRef.current = false;
+        setTitle(doc.title);
+        setBody(doc.body);
+        setIsDirty(false);
+        setSaveError(null);
+      }
+    }
   }, [syncJotUrl]);
 
   const startNewJot = useCallback((initialTitle = "", draft?: { title: string; body: string }) => {
@@ -243,6 +281,7 @@ export function App() {
         lastSavedTitleRef.current = saved.title;
         lastSavedBodyRef.current = saved.body;
         writePendingJotSave(null);
+        writeKeptConflict(null, view.slug);
         void refreshJots();
         return true;
       } catch (err) {
@@ -253,11 +292,13 @@ export function App() {
           );
           if (loadLatest) {
             writePendingJotSave(null);
+            writeKeptConflict(null, view.slug);
             await loadJot(view.slug);
             return true;
           }
           forceOverwriteRef.current = true;
           conflictHoldRef.current = true;
+          writeKeptConflict({ slug: view.slug, title, body });
           return false;
         }
         setSaveError(err instanceof Error ? err.message : "Failed to save jot.");
@@ -425,6 +466,7 @@ export function App() {
         setLastSavedAt(saved.updatedAt);
         writeUnsavedDraft(null);
         writePendingJotSave(null);
+        writeKeptConflict(null, saved.slug);
         syncJotUrl(saved.slug);
         // Keep the editor's own text: the server's copy is trimmed, and adopting it
         // would undo trailing spaces or newlines. Stay dirty if typing continued.
@@ -444,11 +486,19 @@ export function App() {
             );
             if (loadLatest && slug) {
               writePendingJotSave(null);
+              writeKeptConflict(null, slug);
               await loadJot(slug);
             } else {
               // Keep this tab's edits; autosave stays paused until the user saves
               forceOverwriteRef.current = true;
               conflictHoldRef.current = true;
+              if (slug) {
+                writeKeptConflict({
+                  slug,
+                  title: draftRef.current.title,
+                  body: draftRef.current.body,
+                });
+              }
             }
           }
           return null;
@@ -536,10 +586,13 @@ export function App() {
         body: draft.body,
         expectedUpdatedAt: lastSavedAtRef.current,
       });
+      if (conflictHoldRef.current) {
+        writeKeptConflict({ slug, title: draft.title, body: draft.body });
+      }
     };
     const onBeforeUnload = (e: BeforeUnloadEvent) => {
       persistPending();
-      if (!slugRef.current && dirtyRef.current) {
+      if ((!slugRef.current && dirtyRef.current) || conflictHoldRef.current) {
         e.preventDefault();
         e.returnValue = "";
       }
