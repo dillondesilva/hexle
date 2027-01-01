@@ -173,9 +173,11 @@ export const TerminalTabs = forwardRef<TerminalTabsHandle, TerminalTabsProps>(fu
         const current = tabsRef.current.find((t) => t.id === activeRef.current);
         const idleShell =
           current &&
+          !current.label &&
+          !current.cwd &&
           !usedTabs.current.has(current.id) &&
           (!current.title || SHELLS.has(current.title));
-        // A blank shell that has never run anything can take this ask. Any other tab stays as it is.
+        // Only a plain blank shell can take this ask. Snip and plan tabs stay as they are.
         if (current && idleShell) {
           usedTabs.current.add(current.id);
           withPane(current.id, (pane) => pane.prefillAgent(prompt));

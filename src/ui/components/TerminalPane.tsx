@@ -32,9 +32,13 @@ export interface TerminalPaneHandle {
 
 export type ConnectionState = "connecting" | "connected" | "disconnected";
 
-/** True for replies xterm sends on its own, such as device reports and focus events. */
+/** Reply sequences xterm sends on its own, including OSC colour answers and mode reports. */
+const TERMINAL_REPLY =
+  /\x1b\[[?>]?[\d;]*[cRn]|\x1b\[[IO]|\x1b\[\?[\d;]+\$y|\x1b\](?:10|11);[^\x07\x1b]*(?:\x07|\x1b\\)/g;
+
+/** True when `data` is only replies xterm generated, with no user typing mixed in. */
 export function isTerminalReply(data: string): boolean {
-  return data === "\x1b[I" || data === "\x1b[O" || /^\x1b\[[?>]?[\d;]*[cRn]$/.test(data);
+  return data.length > 0 && data.replace(TERMINAL_REPLY, "") === "";
 }
 
 interface TerminalPaneProps {
