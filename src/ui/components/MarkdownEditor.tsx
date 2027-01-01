@@ -1,5 +1,5 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef } from "react";
-import { Annotation, Compartment, EditorState, StateEffect, StateField, type Range } from "@codemirror/state";
+import { Annotation, Compartment, EditorState, StateEffect, StateField, Transaction, type Range } from "@codemirror/state";
 import {
   Decoration,
   EditorView,
@@ -70,6 +70,8 @@ interface MarkdownEditorProps {
   onSelectionChange?: (selection: EditorSelectionRange | null) => void;
   /** Visual-mode leader command: open a comment on the current selection. */
   onCommentRequest?: () => void;
+  /** When false, the editor stays mounted but ignores typing (reading view). */
+  active?: boolean;
 }
 
 /* ---------------- image and diagram previews ---------------- */
@@ -212,6 +214,21 @@ const markdownHighlight = HighlightStyle.define([
 /** Changes the editor makes to match `value`, so they don't echo back through onChange. */
 const External = Annotation.define<boolean>();
 
+/** Loads text from outside the editor and starts a fresh undo history. */
+function loadExternalDoc(view: EditorView, value: string, historyCompartment: Compartment) {
+  const current = view.state.doc.toString();
+  if (current === value) return;
+  const head = Math.min(view.state.selection.main.head, value.length);
+  view.dispatch({
+    changes: { from: 0, to: current.length, insert: value },
+    selection: { anchor: head },
+    annotations: [External.of(true), Transaction.addToHistory.of(false)],
+  });
+  // Drop mapped undo steps so Ctrl+Z cannot restore a jot or file we just left
+  view.dispatch({ effects: historyCompartment.reconfigure([]) });
+  view.dispatch({ effects: historyCompartment.reconfigure(history()) });
+}
+
 /* ---------------- component ---------------- */
 
 export const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorProps>(function MarkdownEditor(
@@ -231,6 +248,7 @@ export const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorPro
     commentRange = null,
     onSelectionChange,
     onCommentRequest,
+    active = true,
   },
   ref
 ) {
@@ -238,6 +256,8 @@ export const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorPro
   const viewRef = useRef<EditorView | null>(null);
   // Vim keys are swapped in and out without rebuilding the editor
   const vimCompartment = useRef(new Compartment());
+  const historyCompartment = useRef(new Compartment());
+  const editableCompartment = useRef(new Compartment());
   // Latest props for callbacks created once with the editor
   const latest = useRef({
     onChange,
@@ -305,7 +325,8 @@ export const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorPro
         doc: value,
         extensions: [
           vimCompartment.current.of(vim ? vimMode(() => latest.current.onCommentRequest?.()) : []),
-          history(),
+          historyCompartment.current.of(history()),
+          editableCompartment.current.of(EditorView.editable.of(active)),
           EditorView.lineWrapping,
           markdown({ base: markdownLanguage }),
           syntaxHighlighting(markdownHighlight),
@@ -378,15 +399,15 @@ export const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorPro
   useEffect(() => {
     const view = viewRef.current;
     if (!view) return;
-    const current = view.state.doc.toString();
-    if (current === value) return;
-    const head = Math.min(view.state.selection.main.head, value.length);
-    view.dispatch({
-      changes: { from: 0, to: current.length, insert: value },
-      selection: { anchor: head },
-      annotations: [External.of(true)],
-    });
+    loadExternalDoc(view, value, historyCompartment.current);
   }, [value]);
+
+  useEffect(() => {
+    const view = viewRef.current;
+    if (!view) return;
+    view.dispatch({ effects: editableCompartment.current.reconfigure(EditorView.editable.of(active)) });
+    if (active) view.requestMeasure();
+  }, [active]);
 
   useEffect(() => {
     viewRef.current?.dispatch({
@@ -434,13 +455,16 @@ export const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorPro
       insertAtCursor(snippet: string) {
         const view = viewRef.current;
         if (!view) return;
-        const { from, to } = view.state.selection.main;
+        // Reading view hides the caret, so inserts still append as they used to.
+        const editable = view.state.facet(EditorView.editable);
+        const from = editable ? view.state.selection.main.from : view.state.doc.length;
+        const to = editable ? view.state.selection.main.to : view.state.doc.length;
         view.dispatch({
           changes: { from, to, insert: snippet },
           selection: { anchor: from + snippet.length },
           scrollIntoView: true,
         });
-        view.focus();
+        if (editable) view.focus();
       },
       getSelection() {
         const view = viewRef.current;
@@ -484,10 +508,13 @@ export const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorPro
           selection: { anchor: start + insert.length },
           scrollIntoView: true,
         });
-        view.focus();
+        if (view.state.facet(EditorView.editable)) view.focus();
       },
       focus() {
-        viewRef.current?.focus();
+        const view = viewRef.current;
+        if (!view) return;
+        view.requestMeasure();
+        view.focus();
       },
     }),
     []
