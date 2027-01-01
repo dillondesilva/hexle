@@ -174,14 +174,20 @@ export const jotApi = {
     return data.jot;
   },
 
-  /** Best-effort save that can finish after the page starts unloading. */
-  saveJotKeepalive(payload: SaveJotPayload): void {
+  /**
+   * Best-effort save that can finish after the page starts unloading.
+   * Returns false when the body is over the browser's 64 KB keepalive cap.
+   */
+  saveJotKeepalive(payload: SaveJotPayload): boolean {
+    const body = JSON.stringify(payload);
+    if (new TextEncoder().encode(body).length > 64 * 1024) return false;
     void fetch("/api/jots", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
+      body,
       keepalive: true,
     });
+    return true;
   },
 
   deleteJot(slug: string): Promise<{ ok: boolean }> {

@@ -19,7 +19,7 @@ describe("jot save conflicts", () => {
     fs.mkdirSync(paths.diagramsDir, { recursive: true });
     fs.mkdirSync(paths.assetsDir, { recursive: true });
     storage = new JotStorage(paths);
-    server = await startJotServer({ paths, port: 4735 });
+    server = await startJotServer({ paths, port: 4736 });
   });
 
   after(async () => {
@@ -63,6 +63,26 @@ describe("jot save conflicts", () => {
     assert.match(payload.error ?? "", /changed/);
     assert.equal(payload.jot?.body.trim(), "from tab A");
     assert.equal(storage.readJot(created.slug)?.updatedAt, first.updatedAt);
+  });
+
+  it("refuses a save when the file body changed but updatedAt did not", () => {
+    const created = storage.saveJot({ title: "Disk jot", body: "original" });
+    const filePath = path.join(root, "jots", `${created.slug}.md`);
+    const raw = fs.readFileSync(filePath, "utf8").replace("original", "edited on disk");
+    fs.writeFileSync(filePath, raw, "utf8");
+    assert.throws(
+      () =>
+        storage.saveJot({
+          slug: created.slug,
+          title: "Disk jot",
+          body: "from the tab",
+          expectedUpdatedAt: created.updatedAt,
+          expectedTitle: created.title,
+          expectedBody: created.body,
+        }),
+      (err: unknown) => err instanceof JotConflictError
+    );
+    assert.equal(storage.readJot(created.slug)?.body.trim(), "edited on disk");
   });
 
   it("lets a forced save overwrite after the user accepts the conflict", () => {

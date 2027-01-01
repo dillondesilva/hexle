@@ -20,10 +20,10 @@ import {
 import type { PlanArtifact, PlanSummary, ValidationResult } from "@shared/types";
 import { jotApi } from "@/lib/api";
 import { isMacPlatform, modShortcut } from "@shared/shortcutHint";
-
-const VIEW_SHORTCUT = modShortcut("E", { mac: isMacPlatform(navigator.platform, navigator.userAgent) });
 import { cn } from "@/lib/utils";
 import { PlanStatusPill } from "@/components/LeftSidebar";
+
+const VIEW_SHORTCUT = modShortcut("E", { mac: isMacPlatform(navigator.platform, navigator.userAgent) });
 
 interface PlanEditorProps {
   /** A change (plan) or a main spec. */

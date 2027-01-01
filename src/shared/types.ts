@@ -106,6 +106,10 @@ export interface SaveJotPayload {
   body: string;
   /** `updatedAt` the editor loaded. A mismatch means the file changed elsewhere. */
   expectedUpdatedAt?: string;
+  /** Title the editor loaded. Catches edits that leave `updated:` unchanged. */
+  expectedTitle?: string;
+  /** Body the editor loaded. Catches edits that leave `updated:` unchanged. */
+  expectedBody?: string;
   /** Skip the version check after the user chose to keep this tab's edits. */
   force?: boolean;
 }

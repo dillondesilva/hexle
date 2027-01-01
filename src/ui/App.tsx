@@ -24,9 +24,11 @@ import { isNarrowViewport, useDragResize, useLayoutState } from "@/lib/layout";
 import {
   readPendingJotSave,
   readUnsavedDraft,
+  shouldRestorePendingJot,
   writePendingJotSave,
   writeUnsavedDraft,
 } from "@/lib/sessionDraft";
+import { createSaveChain } from "@/lib/saveChain";
 import { isMacPlatform, modShortcut } from "@shared/shortcutHint";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -121,10 +123,14 @@ export function App() {
   slugRef.current = activeSlug;
   const lastSavedAtRef = useRef(lastSavedAt);
   lastSavedAtRef.current = lastSavedAt;
+  const lastSavedTitleRef = useRef(title);
+  const lastSavedBodyRef = useRef(body);
   const dirtyRef = useRef(isDirty);
   dirtyRef.current = isDirty;
   /** Serializes saves so a second Ctrl+S waits for the first create to finish. */
-  const saveChainRef = useRef(Promise.resolve<string | null>(null));
+  const enqueueSaveRef = useRef(createSaveChain());
+  const handleSaveRef = useRef<() => Promise<string | null>>(async () => null);
+  const unloadFlushedRef = useRef(false);
   /** After a conflict, the next explicit save from this tab may overwrite. */
   const forceOverwriteRef = useRef(false);
   const conflictHoldRef = useRef(false);
@@ -178,17 +184,15 @@ export function App() {
     conflictPromptRef.current = false;
     const doc = await jotApi.getJot(slug);
     const pending = readPendingJotSave();
-    const restorePending =
-      pending &&
-      pending.slug === doc.slug &&
-      pending.expectedUpdatedAt === doc.updatedAt &&
-      (pending.title !== doc.title || pending.body !== doc.body);
+    const restorePending = shouldRestorePendingJot(pending, doc);
     setView({ kind: "jot", slug: doc.slug });
     setTitle(restorePending ? pending.title : doc.title);
     setBody(restorePending ? pending.body : doc.body);
     setIsDirty(Boolean(restorePending));
     setLastSavedAt(doc.updatedAt);
     lastSavedAtRef.current = doc.updatedAt;
+    lastSavedTitleRef.current = doc.title;
+    lastSavedBodyRef.current = doc.body;
     slugRef.current = doc.slug;
     writeUnsavedDraft(null);
     if (!restorePending) writePendingJotSave(null);
@@ -203,6 +207,8 @@ export function App() {
     setSaveError(null);
     setLastSavedAt(null);
     lastSavedAtRef.current = null;
+    lastSavedTitleRef.current = draft?.title ?? initialTitle;
+    lastSavedBodyRef.current = draft?.body ?? "";
     slugRef.current = null;
     forceOverwriteRef.current = false;
     conflictHoldRef.current = false;
@@ -213,31 +219,62 @@ export function App() {
   }, [syncJotUrl]);
 
   /** Guard against losing unsaved edits when switching documents. */
-  const confirmLeave = useCallback(() => {
+  const confirmLeave = useCallback(async () => {
     if (view.kind !== "jot") return true; // PlanEditor flushes its own edits on unmount
     if (!isDirty) return true;
     if (view.slug) {
-      // Autosaved jot: write the pending edit in the background and move on
-      void jotApi
-        .saveJot({
+      writePendingJotSave({
+        slug: view.slug,
+        title,
+        body,
+        expectedUpdatedAt: lastSavedAtRef.current,
+      });
+      try {
+        const saved = await jotApi.saveJot({
           slug: view.slug,
           title,
           body,
           expectedUpdatedAt: lastSavedAtRef.current ?? undefined,
-        })
-        .then(() => refreshJots(), () => undefined);
-      return true;
+          expectedTitle: lastSavedTitleRef.current,
+          expectedBody: lastSavedBodyRef.current,
+          force: forceOverwriteRef.current || undefined,
+        });
+        lastSavedAtRef.current = saved.updatedAt;
+        lastSavedTitleRef.current = saved.title;
+        lastSavedBodyRef.current = saved.body;
+        writePendingJotSave(null);
+        void refreshJots();
+        return true;
+      } catch (err) {
+        if (err instanceof JotSaveConflictError) {
+          setSaveError("This jot changed in another tab or on disk.");
+          const loadLatest = window.confirm(
+            "This jot changed in another tab or on disk.\n\nOK loads the latest version and discards your unsaved edits here.\nCancel keeps your edits; save again to overwrite."
+          );
+          if (loadLatest) {
+            writePendingJotSave(null);
+            await loadJot(view.slug);
+            return true;
+          }
+          forceOverwriteRef.current = true;
+          conflictHoldRef.current = true;
+          return false;
+        }
+        setSaveError(err instanceof Error ? err.message : "Failed to save jot.");
+        return false;
+      }
     }
     const discard = window.confirm("Discard this unsaved draft?");
     if (discard) writeUnsavedDraft(null);
     return discard;
-  }, [view, isDirty, body, title, refreshJots]);
+  }, [view, isDirty, body, title, refreshJots, loadJot]);
 
   const openJot = useCallback(
     (slug: string) => {
       if (view.kind === "jot" && view.slug === slug) return;
-      if (!confirmLeave()) return;
-      void loadJot(slug);
+      void confirmLeave().then((ok) => {
+        if (ok) void loadJot(slug);
+      });
     },
     [view, confirmLeave, loadJot]
   );
@@ -250,17 +287,20 @@ export function App() {
         plan.artifacts[0]?.path ??
         `changes/${plan.name}/proposal.md`;
       if (view.kind === "plan" && view.name === plan.id && view.path === path) return;
-      if (!confirmLeave()) return;
-      // Plan views are keyed by id, so an archived change and a new one of the same name stay apart
-      setView({ kind: "plan", name: plan.id, path });
+      void confirmLeave().then((ok) => {
+        if (!ok) return;
+        // Plan views are keyed by id, so an archived change and a new one of the same name stay apart
+        setView({ kind: "plan", name: plan.id, path });
+      });
     },
     [view, confirmLeave]
   );
 
   const openSpec = useCallback(
     (spec: SpecSummary) => {
-      if (!confirmLeave()) return;
-      setView({ kind: "spec", name: spec.name, path: spec.path });
+      void confirmLeave().then((ok) => {
+        if (ok) setView({ kind: "spec", name: spec.name, path: spec.path });
+      });
     },
     [confirmLeave]
   );
@@ -337,6 +377,9 @@ export function App() {
               setTitle(doc.title);
               setBody(doc.body);
               setLastSavedAt(doc.updatedAt);
+              lastSavedAtRef.current = doc.updatedAt;
+              lastSavedTitleRef.current = doc.title;
+              lastSavedBodyRef.current = doc.body;
             })
             .catch(() => undefined);
         }
@@ -367,6 +410,8 @@ export function App() {
           slug: slug ?? undefined,
           ...snapshot,
           expectedUpdatedAt: slug ? lastSavedAtRef.current ?? undefined : undefined,
+          expectedTitle: slug ? lastSavedTitleRef.current : undefined,
+          expectedBody: slug ? lastSavedBodyRef.current : undefined,
           force: forceOverwriteRef.current || undefined,
         });
         forceOverwriteRef.current = false;
@@ -374,6 +419,8 @@ export function App() {
         conflictPromptRef.current = false;
         slugRef.current = saved.slug;
         lastSavedAtRef.current = saved.updatedAt;
+        lastSavedTitleRef.current = saved.title;
+        lastSavedBodyRef.current = saved.body;
         setView({ kind: "jot", slug: saved.slug });
         setLastSavedAt(saved.updatedAt);
         writeUnsavedDraft(null);
@@ -412,13 +459,9 @@ export function App() {
         setIsSaving(false);
       }
     };
-    const next = saveChainRef.current.then(run, run);
-    saveChainRef.current = next.then(
-      () => null,
-      () => null
-    );
-    return next;
+    return enqueueSaveRef.current(run);
   }, [loadJot, refreshJots, syncJotUrl]);
+  handleSaveRef.current = handleSave;
 
   const refreshAgents = useCallback(async () => {
     try {
@@ -478,7 +521,7 @@ export function App() {
   }, [loading, view, isDirty, title, body, lastSavedAt]);
 
   useEffect(() => {
-    const flush = () => {
+    const persistPending = () => {
       const slug = slugRef.current;
       const dirty = dirtyRef.current;
       const draft = draftRef.current;
@@ -493,32 +536,49 @@ export function App() {
         body: draft.body,
         expectedUpdatedAt: lastSavedAtRef.current,
       });
-      // A conflicted tab must not overwrite the other copy just because it closed
-      if (conflictHoldRef.current) return;
-      jotApi.saveJotKeepalive({
-        slug,
-        title: draft.title,
-        body: draft.body,
-        expectedUpdatedAt: lastSavedAtRef.current ?? undefined,
-      });
     };
     const onBeforeUnload = (e: BeforeUnloadEvent) => {
-      flush();
+      persistPending();
       if (!slugRef.current && dirtyRef.current) {
         e.preventDefault();
         e.returnValue = "";
       }
     };
-    const onPageHide = () => flush();
+    const onPageHide = () => {
+      persistPending();
+      if (unloadFlushedRef.current) return;
+      unloadFlushedRef.current = true;
+      const slug = slugRef.current;
+      const draft = draftRef.current;
+      if (!dirtyRef.current || !slug || conflictHoldRef.current) return;
+      jotApi.saveJotKeepalive({
+        slug,
+        title: draft.title,
+        body: draft.body,
+        expectedUpdatedAt: lastSavedAtRef.current ?? undefined,
+        expectedTitle: lastSavedTitleRef.current,
+        expectedBody: lastSavedBodyRef.current,
+      });
+    };
+    const onPageShow = () => {
+      unloadFlushedRef.current = false;
+    };
     const onVisibility = () => {
-      if (document.visibilityState === "hidden") flush();
+      if (document.visibilityState !== "hidden") return;
+      persistPending();
+      // The page is still alive, so a normal save can update lastSavedAt
+      if (slugRef.current && dirtyRef.current && !conflictHoldRef.current) {
+        void handleSaveRef.current();
+      }
     };
     window.addEventListener("beforeunload", onBeforeUnload);
     window.addEventListener("pagehide", onPageHide);
+    window.addEventListener("pageshow", onPageShow);
     document.addEventListener("visibilitychange", onVisibility);
     return () => {
       window.removeEventListener("beforeunload", onBeforeUnload);
       window.removeEventListener("pagehide", onPageHide);
+      window.removeEventListener("pageshow", onPageShow);
       document.removeEventListener("visibilitychange", onVisibility);
     };
   }, []);
@@ -1072,10 +1132,11 @@ export function App() {
                   closeLeftIfNarrow();
                 }}
                 onNewJot={() => {
-                  if (confirmLeave()) {
+                  void confirmLeave().then((ok) => {
+                    if (!ok) return;
                     startNewJot();
                     closeLeftIfNarrow();
-                  }
+                  });
                 }}
                 onDeleteJot={(s) => void handleDelete(s)}
                 onSelectPlan={(p) => {

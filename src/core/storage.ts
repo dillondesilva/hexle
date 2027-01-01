@@ -329,13 +329,15 @@ export class JotStorage {
     }
 
     const existing = this.readJot(slug);
-    if (
+    const versionMismatch = Boolean(
+      existing && payload.expectedUpdatedAt && existing.updatedAt !== payload.expectedUpdatedAt
+    );
+    const contentMismatch = Boolean(
       existing &&
-      payload.slug &&
-      payload.expectedUpdatedAt &&
-      !payload.force &&
-      existing.updatedAt !== payload.expectedUpdatedAt
-    ) {
+        ((payload.expectedTitle !== undefined && existing.title !== payload.expectedTitle.trim()) ||
+          (payload.expectedBody !== undefined && existing.body.trimEnd() !== payload.expectedBody.trimEnd()))
+    );
+    if (existing && payload.slug && !payload.force && (versionMismatch || contentMismatch)) {
       throw new JotConflictError(existing);
     }
     // New jots are private; an existing jot keeps its visibility (change it with setVisibility)

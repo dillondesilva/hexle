@@ -49,7 +49,21 @@ export function readPendingJotSave(): PendingJotSave | null {
   if (!pending || typeof pending.slug !== "string" || typeof pending.title !== "string" || typeof pending.body !== "string") {
     return null;
   }
+  if (pending.expectedUpdatedAt !== null && typeof pending.expectedUpdatedAt !== "string") return null;
   return pending;
+}
+
+/** Restore a pending edit only when it still belongs to this unchanged jot. */
+export function shouldRestorePendingJot(
+  pending: PendingJotSave | null,
+  doc: { slug: string; title: string; body: string; updatedAt: string }
+): pending is PendingJotSave {
+  return Boolean(
+    pending &&
+      pending.slug === doc.slug &&
+      pending.expectedUpdatedAt === doc.updatedAt &&
+      (pending.title !== doc.title || pending.body !== doc.body)
+  );
 }
 
 export function writePendingJotSave(pending: PendingJotSave | null): void {
