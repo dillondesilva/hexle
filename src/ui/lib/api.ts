@@ -22,6 +22,16 @@ import type {
 import type { SnipRun, StartSnipPayload } from "@shared/snips";
 import type { CommentChatReply, CommentChatRequest } from "@shared/commentChat";
 
+/** Save refused because the jot on disk is newer than the copy this tab loaded. */
+export class JotSaveConflictError extends Error {
+  readonly jot: JotDocument | undefined;
+  constructor(message: string, jot?: JotDocument) {
+    super(message);
+    this.name = "JotSaveConflictError";
+    this.jot = jot;
+  }
+}
+
 async function requestJson<T>(url: string, init?: RequestInit): Promise<T> {
   const res = await fetch(url, {
     ...init,
@@ -148,11 +158,30 @@ export const jotApi = {
   },
 
   async saveJot(payload: SaveJotPayload): Promise<JotDocument> {
-    const res = await requestJson<{ jot: JotDocument }>("/api/jots", {
+    const res = await fetch("/api/jots", {
       method: "POST",
+      headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),
     });
-    return res.jot;
+    const data = (await res.json().catch(() => ({}))) as { error?: string; jot?: JotDocument };
+    if (res.status === 409) {
+      throw new JotSaveConflictError(data.error || "This jot changed in another tab or on disk.", data.jot);
+    }
+    if (!res.ok) {
+      throw new Error(data.error || `Request failed (${res.status})`);
+    }
+    if (!data.jot) throw new Error("Failed to save jot.");
+    return data.jot;
+  },
+
+  /** Best-effort save that can finish after the page starts unloading. */
+  saveJotKeepalive(payload: SaveJotPayload): void {
+    void fetch("/api/jots", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+      keepalive: true,
+    });
   },
 
   deleteJot(slug: string): Promise<{ ok: boolean }> {

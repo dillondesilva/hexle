@@ -15,7 +15,7 @@ export const LAYOUT_LIMITS = {
   rightWidth: { min: 260, max: 1000 },
 } as const;
 
-function isNarrowViewport(): boolean {
+export function isNarrowViewport(): boolean {
   return typeof window !== "undefined" && window.innerWidth < 1024;
 }
 
@@ -60,6 +60,15 @@ function loadLayout(): LayoutState {
  */
 export function useLayoutState() {
   const [layout, setLayout] = useState<LayoutState>(loadLayout);
+  const [viewportWidth, setViewportWidth] = useState(() =>
+    typeof window === "undefined" ? 1280 : window.innerWidth
+  );
+
+  useEffect(() => {
+    const onResize = () => setViewportWidth(window.innerWidth);
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, []);
 
   useEffect(() => {
     try {
@@ -86,7 +95,7 @@ export function useLayoutState() {
     []
   );
 
-  return { layout, update, toggle, resize };
+  return { layout, update, toggle, resize, viewportWidth };
 }
 
 /**
