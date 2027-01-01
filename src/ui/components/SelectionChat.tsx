@@ -35,12 +35,6 @@ interface SelectionChatProps {
   onApply: (suggestion: string) => string | null;
 }
 
-const QUICK = [
-  { id: "rewrite", label: "Rewrite", prompt: "Rewrite the highlighted text more clearly, keeping the meaning." },
-  { id: "expand", label: "Expand", prompt: "Expand the highlighted text with a bit more detail." },
-  { id: "tighten", label: "Tighten", prompt: "Tighten the highlighted text. Cut filler and keep the point." },
-] as const;
-
 function missingAgentCopy(agents: AgentStatus | null): string | null {
   if (!agents) return null;
   if (agentCliInstalled(agents)) return null;
@@ -188,8 +182,8 @@ export function SelectionChat({
 
   const askStyle = affordance ? placeAsk(affordance) : undefined;
 
-  const cardWidth = 340;
-  const cardStyle = anchor ? placeCard(anchor, cardWidth, 360) : undefined;
+  const cardWidth = 300;
+  const cardStyle = anchor ? placeCard(anchor, cardWidth, 280) : undefined;
 
   return (
     <>
@@ -209,19 +203,16 @@ export function SelectionChat({
 
       {comment && cardStyle && (
         <div
-          className="fixed z-40 flex w-[340px] max-w-[calc(100vw-24px)] flex-col overflow-hidden rounded-xl border border-ink-200 bg-white shadow-lg"
+          className="fixed z-40 flex w-[300px] max-w-[calc(100vw-24px)] flex-col overflow-hidden rounded-lg border border-ink-200 bg-white shadow-md"
           style={cardStyle}
           role="dialog"
           aria-label="Comment on selection"
         >
-          <div className="flex items-center justify-between gap-2 border-b border-ink-100 px-3 py-2">
-            <div className="min-w-0">
-              <div className="text-xs font-medium text-ink-800">Comment</div>
-              <div className="truncate text-[11px] text-ink-400">{agentName}</div>
-            </div>
+          <div className="flex items-center justify-between gap-2 px-2.5 py-1.5">
+            <div className="truncate text-[11px] text-ink-400">{agentName}</div>
             <button
               type="button"
-              className="inline-flex h-7 w-7 items-center justify-center rounded-md text-ink-400 hover:bg-ink-100 hover:text-ink-800"
+              className="inline-flex h-6 w-6 items-center justify-center rounded-md text-ink-400 hover:bg-ink-100 hover:text-ink-800"
               onClick={() => {
                 abortRef.current?.abort();
                 onClose();
@@ -233,16 +224,9 @@ export function SelectionChat({
             </button>
           </div>
 
-          <div className="border-b border-ink-100 bg-hexle-50/70 px-3 py-2">
-            <div className="mb-0.5 text-[10px] font-medium uppercase tracking-wider text-ink-400">Highlighted</div>
-            <p className="line-clamp-3 text-xs leading-relaxed text-ink-700">{comment.text}</p>
-          </div>
-
-          <div ref={threadRef} className="max-h-52 space-y-2 overflow-y-auto px-3 py-2">
+          <div ref={threadRef} className="max-h-44 space-y-1.5 overflow-y-auto px-2.5 pb-1.5">
             {messages.length === 0 && !pending && !missing && (
-              <p className="text-xs leading-relaxed text-ink-500">
-                Ask {agentName} to rewrite, expand, or tighten this passage, or ask a question about it.
-              </p>
+              <p className="text-xs leading-relaxed text-ink-400">Ask about this passage.</p>
             )}
             {missing && messages.length === 0 && (
               <p className="text-xs leading-relaxed text-hexle-800">{missing}</p>
@@ -251,8 +235,8 @@ export function SelectionChat({
               <div
                 key={`${message.role}-${i}`}
                 className={cn(
-                  "rounded-lg px-2.5 py-1.5 text-xs leading-relaxed",
-                  message.role === "user" ? "bg-ink-50 text-ink-800" : "bg-white text-ink-700 ring-1 ring-ink-100"
+                  "rounded-md px-2 py-1 text-xs leading-relaxed",
+                  message.role === "user" ? "bg-ink-50 text-ink-800" : "text-ink-700"
                 )}
               >
                 {message.content}
@@ -266,12 +250,11 @@ export function SelectionChat({
             )}
             {error && <p className="text-xs leading-relaxed text-red-600">{error}</p>}
             {suggestion && (
-              <div className="rounded-lg border border-hexle-200 bg-hexle-50/80 p-2">
-                <div className="mb-1 text-[10px] font-medium uppercase tracking-wider text-hexle-700">Suggested edit</div>
-                <pre className="max-h-28 overflow-y-auto whitespace-pre-wrap font-sans text-xs leading-relaxed text-ink-800">
+              <div className="rounded-md bg-hexle-50/80 px-2 py-1.5">
+                <pre className="max-h-24 overflow-y-auto whitespace-pre-wrap font-sans text-xs leading-relaxed text-ink-800">
                   {suggestion}
                 </pre>
-                <div className="mt-2 flex items-center gap-1.5">
+                <div className="mt-1.5 flex items-center gap-1">
                   <button
                     type="button"
                     disabled={!canApply}
@@ -279,7 +262,7 @@ export function SelectionChat({
                       const problem = onApply(suggestion);
                       if (problem) setError(problem);
                     }}
-                    className="inline-flex h-7 items-center gap-1 rounded-md bg-hexle-700 px-2 text-xs font-medium text-white hover:bg-hexle-800 disabled:opacity-40"
+                    className="inline-flex h-6 items-center gap-1 rounded-md px-1.5 text-[11px] font-medium text-hexle-800 hover:bg-white disabled:opacity-40"
                     title={canApply ? "Replace the highlighted text" : "Couldn't match this passage in the jot"}
                   >
                     <Check className="h-3 w-3" />
@@ -288,7 +271,7 @@ export function SelectionChat({
                   <button
                     type="button"
                     onClick={() => setSuggestion(null)}
-                    className="inline-flex h-7 items-center rounded-md px-2 text-xs font-medium text-ink-500 hover:bg-white hover:text-ink-800"
+                    className="inline-flex h-6 items-center rounded-md px-1.5 text-[11px] font-medium text-ink-400 hover:text-ink-800"
                   >
                     Dismiss
                   </button>
@@ -297,26 +280,13 @@ export function SelectionChat({
             )}
           </div>
 
-          <div className="border-t border-ink-100 px-3 py-2">
-            <div className="mb-1.5 flex flex-wrap gap-1">
-              {QUICK.map((item) => (
-                <button
-                  key={item.id}
-                  type="button"
-                  disabled={pending || Boolean(missing)}
-                  onClick={() => void send(item.prompt)}
-                  className="rounded-md bg-ink-50 px-2 py-0.5 text-[11px] font-medium text-ink-600 hover:bg-ink-100 hover:text-ink-900 disabled:opacity-40"
-                >
-                  {item.label}
-                </button>
-              ))}
-            </div>
+          <div className="border-t border-ink-100 px-2 py-1.5">
             <textarea
               ref={inputRef}
-              rows={2}
+              rows={1}
               value={draft}
               disabled={pending}
-              placeholder={missing ? "Install an agent to chat" : "Ask about this passage…"}
+              placeholder={missing ? "Install an agent to chat" : "Comment…"}
               onChange={(e) => setDraft(e.target.value)}
               onKeyDown={(e) => {
                 if (e.key === "Enter" && !e.shiftKey) {
@@ -324,18 +294,8 @@ export function SelectionChat({
                   void send(draft);
                 }
               }}
-              className="w-full resize-none rounded-md border border-ink-200 bg-white px-2 py-1.5 text-xs text-ink-800 placeholder:text-ink-300 focus:border-hexle-300 focus:outline-none"
+              className="w-full resize-none bg-transparent px-1 py-1 text-xs text-ink-800 placeholder:text-ink-300 focus:outline-none"
             />
-            <div className="mt-1.5 flex justify-end">
-              <button
-                type="button"
-                disabled={pending || !draft.trim() || Boolean(missing)}
-                onClick={() => void send(draft)}
-                className="inline-flex h-7 items-center rounded-md bg-ink-900 px-2.5 text-xs font-medium text-white hover:bg-ink-800 disabled:opacity-40"
-              >
-                Send
-              </button>
-            </div>
           </div>
         </div>
       )}

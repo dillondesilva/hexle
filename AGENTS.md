@@ -6,7 +6,7 @@ Notes for coding agents working on Hexle (formerly jot). Read this before you ch
 
 Hexle is a notepad for your codebase. You jot notes about your project and build it from them. You write a note (a **jot**) in markdown, with diagrams, equations and images, and it lives in the project's git repo. Jots are private until you make them public, and public ones are committed with your code. A jot becomes an OpenSpec plan, and an agent builds the plan in its own worktree and opens a pull request. Agent terminals sit beside the editor for research, and `/hexle-spike` runs quick experiments in a throwaway worktree on a local `spike/<name>` branch (not `hexle/`, so it never shows up as a plan) and brings a change that works back as uncommitted changes.
 
-The writing is the product. Highlight a passage to open a comment chat with the default agent; a suggested edit is applied only when you accept it. Don't bring back the old `@jotai` inline writer. Other AI work happens in the agent terminals and through the `/hexle-*` skills. The editor belongs to the person writing.
+The writing is the product. Highlight a passage to open a small comment thread with the default agent; a suggested edit is applied only when you accept it. Don't bring back the old `@jotai` inline writer. Other AI work happens in the agent terminals and through the `/hexle-*` skills. The editor belongs to the person writing.
 
 ## Layout
 

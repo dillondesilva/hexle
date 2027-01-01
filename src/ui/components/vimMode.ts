@@ -2,6 +2,7 @@ import { EditorSelection, Prec, StateEffect, StateField, type EditorState, type 
 import { Decoration, EditorView, ViewPlugin, WidgetType, keymap, type DecorationSet, type ViewUpdate } from "@codemirror/view";
 import { redo, undo } from "@codemirror/commands";
 import { closeCompletion } from "@codemirror/autocomplete";
+import { visualLeaderStep } from "@shared/commentHint";
 
 /**
  * A small simulation of vim keys for the jot editor: normal, insert and
@@ -94,6 +95,8 @@ interface VimSession {
   anchor: number;
   /** The visual-mode cursor (the selection's head is one past it). */
   anchorHead: number;
+  /** Space was pressed in visual mode; the next key may be a leader command. */
+  leader: boolean;
 }
 
 function vertical(state: EditorState, head: number, lines: number, session: VimSession): number {
@@ -420,13 +423,14 @@ const sessions = new WeakMap<EditorView, VimSession>();
 function sessionFor(view: EditorView): VimSession {
   let session = sessions.get(view);
   if (!session) {
-    session = { keys: "", goal: null, anchor: 0, anchorHead: 0 };
+    session = { keys: "", goal: null, anchor: 0, anchorHead: 0, leader: false };
     sessions.set(view, session);
   }
   return session;
 }
 
-const vimKeys = keymap.of([
+function vimKeymap(onComment?: () => void) {
+  return keymap.of([
   {
     any(view, event) {
       const mode = view.state.field(vimModeField, false);
@@ -443,8 +447,25 @@ const vimKeys = keymap.of([
       }
       if (escape) {
         session.keys = "";
+        session.leader = false;
         if (mode === "visual") enter(view, "normal", clampNormal(view.state, session.anchorHead));
         return true;
+      }
+      // Space is the leader in visual mode only. Normal mode keeps Space as a motion.
+      if (mode === "visual" && !event.ctrlKey && !event.metaKey && !event.altKey) {
+        const step = visualLeaderStep(session.leader, event.key);
+        if (step === "wait") {
+          session.leader = true;
+          session.keys = "";
+          return true;
+        }
+        if (step === "comment") {
+          session.leader = false;
+          session.keys = "";
+          onComment?.();
+          return true;
+        }
+        if (step === "cancel") session.leader = false;
       }
       if (event.ctrlKey && !event.metaKey && !event.altKey && event.key === "r") {
         redo(view);
@@ -457,7 +478,8 @@ const vimKeys = keymap.of([
       return handleNormal(view, event.key, session, mode === "visual");
     },
   },
-]);
+  ]);
+}
 
 /* ---------------- block cursor ---------------- */
 
@@ -498,6 +520,6 @@ const vimTheme = EditorView.theme({
 });
 
 /** The vim extension: mode state, keys, block cursor and its look. */
-export function vimMode(): Extension {
-  return [vimModeField, Prec.highest(vimKeys), blockCursor, vimTheme];
+export function vimMode(onComment?: () => void): Extension {
+  return [vimModeField, Prec.highest(vimKeymap(onComment)), blockCursor, vimTheme];
 }

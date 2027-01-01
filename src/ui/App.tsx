@@ -87,6 +87,7 @@ export function App() {
   const [newPlanName, setNewPlanName] = useState("");
   const [newPlanError, setNewPlanError] = useState<string | null>(null);
   const [onboardingOpen, setOnboardingOpen] = useState(false);
+  const [commentHint, setCommentHint] = useState<string | null>(null);
 
   const { layout, update, toggle, resize } = useLayoutState();
   const terminalRef = useRef<TerminalTabsHandle | null>(null);
@@ -832,6 +833,11 @@ export function App() {
           <HexleLogo className="pl-1 pr-1.5 text-[13px]" markClassName="h-4" />
           <span className="h-4 w-px shrink-0 bg-ink-200" aria-hidden="true" />
           <span className="truncate pl-1.5 text-xs text-ink-400">{breadcrumb}</span>
+          {commentHint && (
+            <span className="shrink-0 pl-2 text-[11px] text-ink-400" aria-live="polite">
+              {commentHint}
+            </span>
+          )}
         </div>
 
         <div className="flex shrink-0 items-center gap-0.5">
@@ -977,6 +983,7 @@ export function App() {
                 snip={snipConfig}
                 vim={config?.effective.vimMode ?? false}
                 agents={agents}
+                onCommentHint={setCommentHint}
               />
             ) : (
               <PlanEditor

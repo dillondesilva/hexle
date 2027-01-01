@@ -67,6 +67,8 @@ interface MarkdownEditorProps {
   commentRange?: CommentRange | null;
   /** Fires when the editor selection changes, including when it becomes empty. */
   onSelectionChange?: (selection: EditorSelectionRange | null) => void;
+  /** Visual-mode leader command: open a comment on the current selection. */
+  onCommentRequest?: () => void;
 }
 
 /* ---------------- image and diagram previews ---------------- */
@@ -227,6 +229,7 @@ export const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorPro
     onVimModeChange,
     commentRange = null,
     onSelectionChange,
+    onCommentRequest,
   },
   ref
 ) {
@@ -244,6 +247,7 @@ export const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorPro
     snip,
     onVimModeChange,
     onSelectionChange,
+    onCommentRequest,
   });
   latest.current = {
     onChange,
@@ -254,6 +258,7 @@ export const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorPro
     snip,
     onVimModeChange,
     onSelectionChange,
+    onCommentRequest,
   };
   const lastMode = useRef<VimMode | null>(null);
   // Parent from/to stay at the original selection; the field maps through later edits
@@ -298,7 +303,7 @@ export const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorPro
       state: EditorState.create({
         doc: value,
         extensions: [
-          vimCompartment.current.of(vim ? vimMode() : []),
+          vimCompartment.current.of(vim ? vimMode(() => latest.current.onCommentRequest?.()) : []),
           history(),
           EditorView.lineWrapping,
           markdown({ base: markdownLanguage }),
@@ -406,7 +411,9 @@ export const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorPro
   useEffect(() => {
     const view = viewRef.current;
     if (!view) return;
-    view.dispatch({ effects: vimCompartment.current.reconfigure(vim ? vimMode() : []) });
+    view.dispatch({
+      effects: vimCompartment.current.reconfigure(vim ? vimMode(() => latest.current.onCommentRequest?.()) : []),
+    });
     reportMode(view.state);
   }, [vim]);
 
