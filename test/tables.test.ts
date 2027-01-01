@@ -3,9 +3,17 @@ import { describe, it } from "node:test";
 import {
   parseDelimiterAlign,
   parseMarkdownTables,
+  parseTableCellInline,
   splitTableRow,
   tableTouchesRange,
+  type TableInline,
 } from "../src/shared/tables.ts";
+
+function plain(tokens: TableInline[]): string {
+  return tokens
+    .map((token) => (token.type === "text" || token.type === "code" ? token.text : plain(token.children)))
+    .join("");
+}
 
 describe("splitTableRow", () => {
   it("splits a piped row and drops the outer pipes", () => {
@@ -115,6 +123,34 @@ describe("parseMarkdownTables", () => {
 
   it("does not treat a setext heading as a table", () => {
     assert.deepEqual(parseMarkdownTables("Title\n---\nBody"), []);
+  });
+});
+
+describe("parseTableCellInline", () => {
+  it("leaves snake_case identifiers as text", () => {
+    assert.deepEqual(parseTableCellInline("snake_case_name"), [{ type: "text", text: "snake_case_name" }]);
+    assert.deepEqual(parseTableCellInline("user_id and group_id"), [{ type: "text", text: "user_id and group_id" }]);
+  });
+
+  it("does not italicise spaced asterisks", () => {
+    assert.deepEqual(parseTableCellInline("a * b * c"), [{ type: "text", text: "a * b * c" }]);
+    assert.deepEqual(parseTableCellInline("2 * 3 * 4"), [{ type: "text", text: "2 * 3 * 4" }]);
+  });
+
+  it("renders emphasis, strong and code", () => {
+    assert.equal(parseTableCellInline("*em*")[0]?.type, "em");
+    assert.equal(plain(parseTableCellInline("*em*")), "em");
+    assert.equal(parseTableCellInline("_em_")[0]?.type, "em");
+    assert.equal(parseTableCellInline("**bold**")[0]?.type, "strong");
+    assert.deepEqual(parseTableCellInline("`code_with_underscores`"), [
+      { type: "code", text: "code_with_underscores" },
+    ]);
+  });
+
+  it("keeps a backslash that does not escape ASCII punctuation", () => {
+    assert.deepEqual(parseTableCellInline("C:\\Users\\dillon"), [{ type: "text", text: "C:\\Users\\dillon" }]);
+    assert.deepEqual(parseTableCellInline("\\d+"), [{ type: "text", text: "\\d+" }]);
+    assert.deepEqual(parseTableCellInline("\\*not em\\*"), [{ type: "text", text: "*not em*" }]);
   });
 });
 

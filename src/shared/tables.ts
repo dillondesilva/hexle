@@ -220,3 +220,168 @@ export function parseMarkdownTables(markdown: string): MarkdownTable[] {
 export function tableTouchesRange(table: MarkdownTable, from: number, to: number): boolean {
   return from <= table.to && to >= table.from;
 }
+
+/** Inline markup inside a table cell, ready to turn into DOM. */
+export type TableInline =
+  | { type: "text"; text: string }
+  | { type: "code"; text: string }
+  | { type: "em"; text: string; children: TableInline[] }
+  | { type: "strong"; text: string; children: TableInline[] }
+  | { type: "del"; text: string; children: TableInline[] }
+  | { type: "link"; text: string; children: TableInline[] };
+
+const ASCII_PUNCT = /[!-\/:-@\[-`{-~]/;
+const WORD = /[\p{L}\p{N}]/u;
+
+function isSpace(ch: string | undefined): boolean {
+  return ch === undefined || /\s/.test(ch);
+}
+
+function isPunct(ch: string | undefined): boolean {
+  return ch !== undefined && ASCII_PUNCT.test(ch);
+}
+
+function isWord(ch: string | undefined): boolean {
+  return ch !== undefined && WORD.test(ch);
+}
+
+function pushText(tokens: TableInline[], text: string) {
+  if (!text) return;
+  const last = tokens[tokens.length - 1];
+  if (last?.type === "text") last.text += text;
+  else tokens.push({ type: "text", text });
+}
+
+function canOpen(source: string, at: number, len: number, mark: "*" | "_"): boolean {
+  const before = source[at - 1];
+  const after = source[at + len];
+  if (isSpace(after)) return false;
+  const left = !isSpace(after) && (!isPunct(after) || isSpace(before) || isPunct(before));
+  const right = !isSpace(before) && (!isPunct(before) || isSpace(after) || isPunct(after));
+  if (mark === "*") return left;
+  return left && (!right || isPunct(before)) && !isWord(before);
+}
+
+function canClose(source: string, at: number, len: number, mark: "*" | "_"): boolean {
+  const before = source[at - 1];
+  const after = source[at + len];
+  if (isSpace(before)) return false;
+  const left = !isSpace(after) && (!isPunct(after) || isSpace(before) || isPunct(before));
+  const right = !isSpace(before) && (!isPunct(before) || isSpace(after) || isPunct(after));
+  if (mark === "*") return right;
+  return right && (!left || isPunct(after)) && !isWord(after);
+}
+
+function skipCode(source: string, i: number): number {
+  if (source[i] !== "`") return i;
+  const end = source.indexOf("`", i + 1);
+  return end > i ? end + 1 : i;
+}
+
+function findCloser(source: string, from: number, mark: string, len: number): number {
+  for (let i = from; i < source.length; i++) {
+    if (source[i] === "\\" && i + 1 < source.length && ASCII_PUNCT.test(source[i + 1])) {
+      i++;
+      continue;
+    }
+    if (source[i] === "`") {
+      const next = skipCode(source, i);
+      if (next !== i) {
+        i = next - 1;
+        continue;
+      }
+    }
+    if (source.startsWith(mark.repeat(len), i) && canClose(source, i, len, mark as "*" | "_")) {
+      const prevSame = source[i - 1] === mark;
+      const nextSame = source[i + len] === mark;
+      if (!prevSame && !nextSame) return i;
+    }
+  }
+  return -1;
+}
+
+function findDelimCloser(source: string, from: number, delim: string): number {
+  for (let i = from; i < source.length; i++) {
+    if (source[i] === "\\" && i + 1 < source.length && ASCII_PUNCT.test(source[i + 1])) {
+      i++;
+      continue;
+    }
+    if (source[i] === "`") {
+      const next = skipCode(source, i);
+      if (next !== i) {
+        i = next - 1;
+        continue;
+      }
+    }
+    if (source.startsWith(delim, i) && !isSpace(source[i - 1])) return i;
+  }
+  return -1;
+}
+
+/**
+ * Parses a table cell's inline markdown with GFM emphasis rules: `_` does
+ * not open or close inside a word, and `*` needs a non-space neighbour.
+ */
+export function parseTableCellInline(source: string): TableInline[] {
+  const tokens: TableInline[] = [];
+  let i = 0;
+  while (i < source.length) {
+    if (source[i] === "\\" && i + 1 < source.length && ASCII_PUNCT.test(source[i + 1])) {
+      pushText(tokens, source[i + 1]);
+      i += 2;
+      continue;
+    }
+    if (source[i] === "`") {
+      const end = source.indexOf("`", i + 1);
+      if (end > i + 1) {
+        tokens.push({ type: "code", text: source.slice(i + 1, end) });
+        i = end + 1;
+        continue;
+      }
+    }
+    if (source.startsWith("~~", i) && !isSpace(source[i + 2])) {
+      const end = findDelimCloser(source, i + 2, "~~");
+      if (end > i + 2) {
+        const inner = source.slice(i + 2, end);
+        tokens.push({ type: "del", text: inner, children: parseTableCellInline(inner) });
+        i = end + 2;
+        continue;
+      }
+    }
+    const strongMark = source.startsWith("**", i) ? "*" : source.startsWith("__", i) ? "_" : null;
+    if (strongMark && canOpen(source, i, 2, strongMark)) {
+      const end = findCloser(source, i + 2, strongMark, 2);
+      if (end > i + 2) {
+        const inner = source.slice(i + 2, end);
+        tokens.push({ type: "strong", text: inner, children: parseTableCellInline(inner) });
+        i = end + 2;
+        continue;
+      }
+    }
+    const emMark: "*" | "_" | null = source[i] === "*" ? "*" : source[i] === "_" ? "_" : null;
+    if (emMark && source[i + 1] !== emMark && canOpen(source, i, 1, emMark)) {
+      const end = findCloser(source, i + 1, emMark, 1);
+      if (end > i + 1) {
+        const inner = source.slice(i + 1, end);
+        tokens.push({ type: "em", text: inner, children: parseTableCellInline(inner) });
+        i = end + 1;
+        continue;
+      }
+    }
+    if (source[i] === "[") {
+      const close = source.indexOf("]", i + 1);
+      if (close > i && source[close + 1] === "(") {
+        const hrefEnd = source.indexOf(")", close + 2);
+        if (hrefEnd > close + 2) {
+          const inner = source.slice(i + 1, close);
+          tokens.push({ type: "link", text: inner, children: parseTableCellInline(inner) });
+          i = hrefEnd + 1;
+          continue;
+        }
+      }
+    }
+    pushText(tokens, source[i]);
+    i++;
+  }
+  return tokens;
+}

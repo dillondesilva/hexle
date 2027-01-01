@@ -2,10 +2,12 @@ import { EditorState, Prec, StateField, type Range } from "@codemirror/state";
 import { Decoration, EditorView, WidgetType, keymap, type DecorationSet } from "@codemirror/view";
 import {
   parseMarkdownTables,
+  parseTableCellInline,
   tableTouchesRange,
   type MarkdownTable,
   type MarkdownTableCell,
   type TableAlign,
+  type TableInline,
 } from "@shared/tables";
 import { commentRangeField } from "./commentHighlight";
 
@@ -26,80 +28,31 @@ function appendText(parent: HTMLElement, text: string) {
   if (text) parent.appendChild(document.createTextNode(text));
 }
 
-/** Renders a cell's inline markdown with DOM nodes, never HTML strings. */
-function appendInline(parent: HTMLElement, source: string) {
-  let i = 0;
-  while (i < source.length) {
-    if (source[i] === "\\" && i + 1 < source.length) {
-      appendText(parent, source[i + 1]);
-      i += 2;
+/** Turns parsed cell tokens into DOM nodes, never HTML strings. */
+function appendTokens(parent: HTMLElement, tokens: TableInline[]) {
+  for (const token of tokens) {
+    if (token.type === "text") {
+      appendText(parent, token.text);
       continue;
     }
-    if (source[i] === "`") {
-      const end = source.indexOf("`", i + 1);
-      if (end > i + 1) {
-        const code = document.createElement("code");
-        code.textContent = source.slice(i + 1, end);
-        parent.appendChild(code);
-        i = end + 1;
-        continue;
-      }
+    if (token.type === "code") {
+      const code = document.createElement("code");
+      code.textContent = token.text;
+      parent.appendChild(code);
+      continue;
     }
-    if (source.startsWith("~~", i)) {
-      const end = source.indexOf("~~", i + 2);
-      if (end > i + 2) {
-        const strike = document.createElement("del");
-        appendInline(strike, source.slice(i + 2, end));
-        parent.appendChild(strike);
-        i = end + 2;
-        continue;
-      }
-    }
-    if (source.startsWith("**", i) || source.startsWith("__", i)) {
-      const mark = source.slice(i, i + 2);
-      const end = source.indexOf(mark, i + 2);
-      if (end > i + 2) {
-        const strong = document.createElement("strong");
-        appendInline(strong, source.slice(i + 2, end));
-        parent.appendChild(strong);
-        i = end + 2;
-        continue;
-      }
-    }
-    if ((source[i] === "*" || source[i] === "_") && source[i + 1] !== source[i]) {
-      const mark = source[i];
-      const end = source.indexOf(mark, i + 1);
-      if (end > i + 1) {
-        const em = document.createElement("em");
-        appendInline(em, source.slice(i + 1, end));
-        parent.appendChild(em);
-        i = end + 1;
-        continue;
-      }
-    }
-    if (source[i] === "[") {
-      const close = source.indexOf("]", i + 1);
-      if (close > i && source[close + 1] === "(") {
-        const hrefEnd = source.indexOf(")", close + 2);
-        if (hrefEnd > close + 2) {
-          const link = document.createElement("span");
-          link.className = "cm-jot-table-link";
-          appendInline(link, source.slice(i + 1, close));
-          parent.appendChild(link);
-          i = hrefEnd + 1;
-          continue;
-        }
-      }
-    }
-    appendText(parent, source[i]);
-    i++;
+    const tag = token.type === "em" ? "em" : token.type === "strong" ? "strong" : token.type === "del" ? "del" : "span";
+    const el = document.createElement(tag);
+    if (token.type === "link") el.className = "cm-jot-table-link";
+    appendTokens(el, token.children);
+    parent.appendChild(el);
   }
 }
 
 function fillCell(cell: HTMLTableCellElement, data: MarkdownTableCell, align: TableAlign) {
   cell.style.textAlign = alignOf(align);
   cell.dataset.from = String(data.from);
-  appendInline(cell, data.text);
+  appendTokens(cell, parseTableCellInline(data.text));
 }
 
 class TablePreviewWidget extends WidgetType {
@@ -175,8 +128,7 @@ function tableKey(table: MarkdownTable): string {
 }
 
 function selectionTouches(state: EditorState, table: MarkdownTable): boolean {
-  const sel = state.selection.main;
-  if (tableTouchesRange(table, sel.from, sel.to)) return true;
+  if (state.selection.ranges.some((range) => tableTouchesRange(table, range.from, range.to))) return true;
   const comment = state.field(commentRangeField, false);
   return Boolean(comment && tableTouchesRange(table, comment.from, comment.to));
 }
@@ -196,11 +148,14 @@ function buildTableDecorations(state: EditorState): DecorationSet {
 }
 
 function foldedTableAt(state: EditorState, lineNo: number): MarkdownTable | null {
-  for (const table of parseMarkdownTables(state.doc.toString())) {
-    if (selectionTouches(state, table)) continue;
-    if (lineNo >= table.startLine && lineNo <= table.endLine) return table;
-  }
-  return null;
+  let found: MarkdownTable | null = null;
+  state.field(tablePreview).between(0, state.doc.length, (_from, _to, deco) => {
+    const widget = deco.spec.widget;
+    if (!(widget instanceof TablePreviewWidget)) return;
+    const table = widget.table;
+    if (lineNo >= table.startLine && lineNo <= table.endLine) found = table;
+  });
+  return found;
 }
 
 /** Up or Down onto a folded table steps into its nearest source line. */
