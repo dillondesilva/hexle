@@ -32,13 +32,20 @@ export interface TerminalPaneHandle {
 
 export type ConnectionState = "connecting" | "connected" | "disconnected";
 
-/** Reply sequences xterm sends on its own, including OSC colour answers and mode reports. */
+/** Reply sequences xterm sends on its own, other than cursor-position reports. */
 const TERMINAL_REPLY =
-  /\x1b\[[?>]?[\d;]*[cRn]|\x1b\[[IO]|\x1b\[\?[\d;]+\$y|\x1b\](?:10|11);[^\x07\x1b]*(?:\x07|\x1b\\)/g;
+  /\x1b\[[?>]?[\d;]*[cn]|\x1b\[[IO]|\x1b\[\?[\d;]+\$y|\x1b\](?:10|11);[^\x07\x1b]*(?:\x07|\x1b\\)/g;
 
-/** True when `data` is only replies xterm generated, with no user typing mixed in. */
-export function isTerminalReply(data: string): boolean {
-  return data.length > 0 && data.replace(TERMINAL_REPLY, "") === "";
+/**
+ * True when `data` is only replies xterm generated, with no user typing mixed in.
+ * `ESC[row;colR` is a cursor report only while the shell is waiting for one.
+ * The same bytes are also modified F3, so without that query they count as typing.
+ */
+export function isTerminalReply(data: string, cursorReportExpected = false): boolean {
+  if (!data) return false;
+  let rest = data.replace(TERMINAL_REPLY, "");
+  if (cursorReportExpected) rest = rest.replace(/\x1b\[\d+;\d+R/g, "");
+  return rest === "";
 }
 
 interface TerminalPaneProps {
@@ -148,6 +155,14 @@ export const TerminalPane = forwardRef<TerminalPaneHandle, TerminalPaneProps>(
       term.open(container);
       const pathLinks = term.registerLinkProvider(filePathLinkProvider(term, cwd));
       fitAddon.fit();
+      // ESC[6n asks the terminal where the cursor is. Until that answer arrives, ESC[row;colR is a reply.
+      let pendingCursorReports = 0;
+      let outputTail = "";
+      const noteCursorQueries = (chunk: string) => {
+        const text = outputTail + chunk;
+        pendingCursorReports += text.match(/\x1b\[6n/g)?.length ?? 0;
+        outputTail = text.slice(-3);
+      };
 
       termRef.current = term;
       fitRef.current = fitAddon;
@@ -222,6 +237,7 @@ export const TerminalPane = forwardRef<TerminalPaneHandle, TerminalPaneProps>(
             };
             if (msg.type === "output" && typeof msg.data === "string") {
               received += msg.data.length;
+              noteCursorQueries(msg.data);
               term.write(msg.data);
             } else if (msg.type === "attached") {
               if (msg.reset) {
@@ -302,7 +318,10 @@ export const TerminalPane = forwardRef<TerminalPaneHandle, TerminalPaneProps>(
 
       const dataDisp = term.onData((data) => {
         // Device reports and focus events are not the user typing.
-        if (!isTerminalReply(data)) callbacks.current.onActivity?.();
+        const reports = data.match(/\x1b\[\d+;\d+R/g)?.length ?? 0;
+        const expectingReport = pendingCursorReports > 0;
+        if (!isTerminalReply(data, expectingReport)) callbacks.current.onActivity?.();
+        else if (reports) pendingCursorReports = Math.max(0, pendingCursorReports - reports);
         // Typed while reconnecting: sent once the connection is back
         send({ type: "input", data });
         if (ws.readyState !== WebSocket.OPEN) checkConnection();
