@@ -956,6 +956,7 @@ export function App() {
                 }}
                 snip={snipConfig}
                 vim={config?.effective.vimMode ?? false}
+                agents={agents}
               />
             ) : (
               <PlanEditor

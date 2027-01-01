@@ -311,3 +311,12 @@
   color: #363d7c;
   background: #f1f2f8;
 }
+
+/* Highlighted passage while its comment chat is open */
+.jot-cm .cm-jot-comment-range {
+  background-color: #dccbff;
+  border-radius: 2px;
+}
+::highlight(jot-comment) {
+  background-color: #dccbff;
+}

@@ -19,12 +19,29 @@ import { markdownFormatKeymap } from "./markdownFormat";
 import { setSnipConfig, snipField } from "./snipPreview";
 import { trailingLine } from "./trailingLine";
 import { getVimMode, vimMode, type VimMode } from "./vimMode";
+import { commentRangeField, setCommentRange, type CommentRange } from "./commentHighlight";
 import type { SnipEditorConfig } from "./snipUi";
 import "katex/dist/katex.min.css";
+
+export type { CommentRange };
+
+export interface EditorSelectionRange {
+  from: number;
+  to: number;
+  text: string;
+}
 
 export interface MarkdownEditorHandle {
   insertAtCursor: (snippet: string) => void;
   getSelection: () => string;
+  /** The current non-empty selection, with document offsets. */
+  getSelectionRange: () => EditorSelectionRange | null;
+  /** Viewport box of a document range, for anchoring the comment chat. */
+  coordsForRange: (from: number, to: number) => { top: number; left: number; bottom: number; right: number } | null;
+  /** The highlighted comment range, after later edits have been mapped through. */
+  getCommentRange: () => CommentRange | null;
+  /** Replaces a document range (used when a suggested edit is applied). */
+  replaceRange: (from: number, to: number, insert: string) => void;
   focus: () => void;
 }
 
@@ -46,6 +63,10 @@ interface MarkdownEditorProps {
   vim?: boolean;
   /** Told the vim mode as it changes (null when vim keys are off). */
   onVimModeChange?: (mode: VimMode | null) => void;
+  /** Range kept highlighted while a comment chat is open. */
+  commentRange?: CommentRange | null;
+  /** Fires when the editor selection changes, including when it becomes empty. */
+  onSelectionChange?: (selection: EditorSelectionRange | null) => void;
 }
 
 /* ---------------- image and diagram previews ---------------- */
@@ -159,6 +180,7 @@ const editorTheme = EditorView.theme({
   ".cm-placeholder": { color: "#cfd1e2" },
   ".cm-cursor": { borderLeftColor: "#262a55" },
   "&.cm-focused .cm-selectionBackground, .cm-selectionBackground, ::selection": { backgroundColor: "#fde68a99 !important" },
+  ".cm-jot-comment-range": { backgroundColor: "#dccbff", borderRadius: "2px" },
   ".cm-tooltip": { border: "1px solid #e4e5f0", borderRadius: "8px", overflow: "hidden", boxShadow: "0 8px 24px rgb(0 0 0 / 0.08)" },
   ".cm-tooltip-autocomplete > ul": { fontFamily: "inherit", maxHeight: "16rem" },
   ".cm-tooltip-autocomplete > ul > li": { padding: "4px 10px !important", lineHeight: "1.4" },
@@ -190,7 +212,22 @@ const External = Annotation.define<boolean>();
 /* ---------------- component ---------------- */
 
 export const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorProps>(function MarkdownEditor(
-  { value, onChange, placeholder, jots, currentSlug, resolveImage, imageVersion, onEditDiagram, onImageFile, snip, vim = false, onVimModeChange },
+  {
+    value,
+    onChange,
+    placeholder,
+    jots,
+    currentSlug,
+    resolveImage,
+    imageVersion,
+    onEditDiagram,
+    onImageFile,
+    snip,
+    vim = false,
+    onVimModeChange,
+    commentRange = null,
+    onSelectionChange,
+  },
   ref
 ) {
   const hostRef = useRef<HTMLDivElement | null>(null);
@@ -198,9 +235,29 @@ export const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorPro
   // Vim keys are swapped in and out without rebuilding the editor
   const vimCompartment = useRef(new Compartment());
   // Latest props for callbacks created once with the editor
-  const latest = useRef({ onChange, jots, currentSlug, onImageFile, onEditDiagram, snip, onVimModeChange });
-  latest.current = { onChange, jots, currentSlug, onImageFile, onEditDiagram, snip, onVimModeChange };
+  const latest = useRef({
+    onChange,
+    jots,
+    currentSlug,
+    onImageFile,
+    onEditDiagram,
+    snip,
+    onVimModeChange,
+    onSelectionChange,
+  });
+  latest.current = {
+    onChange,
+    jots,
+    currentSlug,
+    onImageFile,
+    onEditDiagram,
+    snip,
+    onVimModeChange,
+    onSelectionChange,
+  };
   const lastMode = useRef<VimMode | null>(null);
+  // Parent from/to stay at the original selection; the field maps through later edits
+  const openedComment = useRef("");
   const reportMode = (state: EditorState) => {
     const mode = getVimMode(state);
     if (mode === lastMode.current) return;
@@ -253,6 +310,7 @@ export const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorPro
           trailingLine(),
           keymap.of([...completionKeymap, ...defaultKeymap, ...historyKeymap, indentWithTab]),
           mathPreview,
+          commentRangeField,
           previewField({ resolveImage, onEditDiagram: (n) => latest.current.onEditDiagram(n), version: imageVersion }),
           snipField({
             overlays: snip.overlays,
@@ -285,6 +343,12 @@ export const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorPro
           }),
           EditorView.updateListener.of((update) => {
             reportMode(update.state);
+            if (update.selectionSet || update.docChanged) {
+              const { from, to } = update.state.selection.main;
+              latest.current.onSelectionChange?.(
+                from === to ? null : { from, to, text: update.state.sliceDoc(from, to) }
+              );
+            }
             if (!update.docChanged) return;
             if (update.transactions.some((tr) => tr.annotation(External))) return;
             latest.current.onChange(update.state.doc.toString());
@@ -346,6 +410,15 @@ export const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorPro
     reportMode(view.state);
   }, [vim]);
 
+  useEffect(() => {
+    const view = viewRef.current;
+    if (!view) return;
+    const key = commentRange ? `${commentRange.from}:${commentRange.to}` : "";
+    if (key === openedComment.current) return;
+    openedComment.current = key;
+    view.dispatch({ effects: setCommentRange.of(commentRange) });
+  }, [commentRange]);
+
   useImperativeHandle(
     ref,
     () => ({
@@ -365,6 +438,44 @@ export const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorPro
         if (!view) return "";
         const { from, to } = view.state.selection.main;
         return view.state.sliceDoc(from, to);
+      },
+      getSelectionRange() {
+        const view = viewRef.current;
+        if (!view) return null;
+        const { from, to } = view.state.selection.main;
+        if (from === to) return null;
+        return { from, to, text: view.state.sliceDoc(from, to) };
+      },
+      coordsForRange(from: number, to: number) {
+        const view = viewRef.current;
+        if (!view) return null;
+        const start = view.coordsAtPos(from);
+        const end = view.coordsAtPos(to);
+        if (!start && !end) return null;
+        const a = start ?? end!;
+        const b = end ?? start!;
+        return {
+          top: Math.min(a.top, b.top),
+          left: Math.min(a.left, b.left),
+          bottom: Math.max(a.bottom, b.bottom),
+          right: Math.max(a.right, b.right),
+        };
+      },
+      getCommentRange() {
+        return viewRef.current?.state.field(commentRangeField, false) ?? null;
+      },
+      replaceRange(from: number, to: number, insert: string) {
+        const view = viewRef.current;
+        if (!view) return;
+        const max = view.state.doc.length;
+        const start = Math.max(0, Math.min(from, max));
+        const end = Math.max(start, Math.min(to, max));
+        view.dispatch({
+          changes: { from: start, to: end, insert },
+          selection: { anchor: start + insert.length },
+          scrollIntoView: true,
+        });
+        view.focus();
       },
       focus() {
         viewRef.current?.focus();
