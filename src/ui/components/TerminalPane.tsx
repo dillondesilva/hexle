@@ -32,9 +32,9 @@ export interface TerminalPaneHandle {
 
 export type ConnectionState = "connecting" | "connected" | "disconnected";
 
-/** Reply sequences xterm sends on its own, other than cursor-position reports. */
+/** Reply sequences xterm sends on its own, other than unprefixed cursor-position reports. */
 const TERMINAL_REPLY =
-  /\x1b\[[?>]?[\d;]*[cn]|\x1b\[[IO]|\x1b\[\?[\d;]+\$y|\x1b\](?:10|11);[^\x07\x1b]*(?:\x07|\x1b\\)/g;
+  /\x1b\[[?>]?[\d;]*[cn]|\x1b\[\?\d+;\d+(?:;\d+)?R|\x1b\[[IO]|\x1b\[\?[\d;]+\$y|\x1b\](?:10|11);[^\x07\x1b]*(?:\x07|\x1b\\)/g;
 
 /**
  * True when `data` is only replies xterm generated, with no user typing mixed in.

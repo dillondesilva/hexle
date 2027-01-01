@@ -90,6 +90,7 @@ describe("isTerminalReply", () => {
     ["DA1", "\x1b[?1;2c"],
     ["DA2", "\x1b[>0;276;0c"],
     ["CPR after a query", "\x1b[12;40R", true],
+    ["DECXCPR", "\x1b[?12;40R"],
     ["DSR", "\x1b[0n"],
     ["focus in", "\x1b[I"],
     ["focus out", "\x1b[O"],
