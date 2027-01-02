@@ -346,11 +346,11 @@ npm run build     # Build dist/ui and dist/server
 
 ```bash
 npm run build
-node site/scripts/record-demos.cjs                 # all four videos, or name some: write,diagram,plan,terminal
+node site/scripts/record-demos.cjs                 # all videos, or name some: ask,snip,write,diagram,plan,terminal
 node site/scripts/record-demos.cjs --screenshots   # the page's screenshots
 ```
 
-This needs `ffmpeg` with libx264 and Playwright's Chromium. The agents in the demos are silent stand-ins, so the videos show Hexle starting them, not their output.
+This needs `ffmpeg` with libx264 and Playwright's Chromium. The agents in the demos are stand-ins: Ask gets a short canned reply, and a snip is actually run from the sample project. No model is called.
 
 If you're an agent working on Hexle itself, read [AGENTS.md](AGENTS.md) first.
 

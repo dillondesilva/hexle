@@ -6,6 +6,8 @@ REPO=$(cd "$1" && pwd); DEMO=$2; CLI=$REPO/dist/server/cli/index.js
 rm -rf "$DEMO" "$DEMO-worktrees"; mkdir -p "$DEMO/bin" "$DEMO/home" "$DEMO/.xdg"
 cd "$DEMO"; DEMO=$(pwd); git init -q -b main; git config user.email demo@example.com; git config user.name demo
 echo "# search-service" > README.md; git add .; git commit -qm init
+mkdir -p "$DEMO/.xdg/hexle"
+printf '%s\n' '{"onboardingComplete":true}' > "$DEMO/.xdg/hexle/config.json"
 XDG_CONFIG_HOME=$DEMO/.xdg node "$CLI" init --openspec > /dev/null 2>&1
 cp "$REPO"/jots/jot-workflow.md jots/
 cp "$REPO"/jots/diagrams/jot-flow.* jots/diagrams/
@@ -63,6 +65,30 @@ The rate limit still applies on replay, see [[api-rate-limiter]]. Background in 
 The merge cost is roughly $O(n \log n)$ per reconnect, where $n$ is the number of queued ops.
 
 MD
+cat > jots/cache-freshness.md <<'MD'
+---
+title: Checking cache freshness in this project
+visibility: public
+---
+
+Search results go stale when the index refreshes, about every 15 minutes. `freshness.py` estimates how many cache hits are still fresh after a TTL.
+
+Run the block from the project root. `AGENTS.md` says to use `python3`.
+
+```python
+from freshness import hit_freshness
+
+print(f"{hit_freshness(5, 15):.0%} of hits still fresh at a 5 minute TTL")
+```
+
+The next block has a typo. The error belongs on the call, not in setup:
+
+```python
+from freshness import hit_freshness
+
+print(hit_freshnes(5, 15))
+```
+MD
 mkchange() { # dir title source tasks
   mkdir -p "$1"; printf '# %s\n\n> Source jot: jots/%s.md\n\n## Why\n%s\n\n## What Changes\n- %s\n' "$2" "$3" "$5" "$6" > "$1/proposal.md"; printf '%b' "$4" > "$1/tasks.md"; }
 mkchange openspec/changes/add-search-cache "Add a search result cache" cache-ttl "## 1. Cache\n- [x] 1.1 Add an in-memory LRU keyed by normalised query\n- [x] 1.2 Expire entries after 5 minutes\n- [ ] 1.3 Record hit and miss counts\n\n## 2. Rollout\n- [ ] 2.1 Add hit rate to the dashboard\n- [ ] 2.2 Review freshness after a week\n" "Search is the slowest page; most queries repeat within minutes." "Cache search results for 5 minutes, keyed by normalised query"
@@ -73,9 +99,25 @@ mkdir -p openspec/changes/archive/2026-12-08-add-request-logging/specs/api-auth 
 printf '## ADDED Requirements\n### Requirement: API keys\nEvery request MUST carry a valid API key.\n\n#### Scenario: Missing key\n- **WHEN** a request has no API key\n- **THEN** it is rejected with 401\n' > openspec/changes/archive/2026-12-08-add-request-logging/specs/api-auth/spec.md
 printf '# API authentication\n\n## Purpose\nWho may call the API.\n\n## Requirements\n### Requirement: API keys\nEvery request MUST carry a valid API key.\n\n#### Scenario: Missing key\n- **WHEN** a request has no API key\n- **THEN** it is rejected with 401\n' > openspec/specs/api-auth/spec.md
 for c in add-search-cache add-per-key-rate-limiting; do mkdir -p openspec/changes/$c/specs/search; printf '## ADDED Requirements\n### Requirement: %s\nThe system SHALL do it.\n\n#### Scenario: Works\n- **WHEN** used\n- **THEN** it works\n' "$c" > openspec/changes/$c/specs/search/spec.md; done
-# Silent stand-ins for the agent CLIs: the demos show Hexle starting them, not their output
-for b in claude agent; do printf '#!/usr/bin/env bash\n[ "$1" = "--version" ] && { echo 1.0.0; exit 0; }\nexec -a "$(basename "$0")" sleep 100000\n' > bin/$b; done
-chmod +x bin/*
+# Stand-in agent: Ask replies after Enter, and /hexle-snip actually runs the fence
+cp "$REPO/site/scripts/demo-agent.cjs" bin/demo-agent.cjs
+for b in claude agent; do
+  printf '#!/usr/bin/env bash\nexec -a "$(basename "$0")" node "$(dirname "$0")/demo-agent.cjs" "$@"\n' > "bin/$b"
+done
+chmod +x bin/claude bin/agent bin/demo-agent.cjs
+cat > AGENTS.md <<'MD'
+# search-service
+
+Run Python from the project root with `python3`. Local modules such as `freshness.py` sit next to this file.
+Run TypeScript with `npx tsx`.
+MD
+cat > freshness.py <<'PY'
+"""Share of cache hits still fresh after a TTL, given the index refresh period."""
+import math
+
+def hit_freshness(ttl_minutes: float, refresh_minutes: float) -> float:
+    return math.exp(-ttl_minutes / refresh_minutes)
+PY
 # A little code to peek at
 mkdir -p src/search src/limiter
 cat > src/search/cache.ts <<'TS'
@@ -116,6 +158,10 @@ printf 'export interface SearchResult {\n  id: string;\n  title: string;\n  scor
 git add -A >/dev/null 2>&1; git commit -qm "demo content"
 # A short prompt for the terminals
 cat > home/.bashrc <<'RC'
+# Drop the stock root hint so demo terminals start clean.
+clear
 PS1='\[\e[38;5;141m\]search-service\[\e[0m\] $ '
 RC
+cp home/.bashrc home/.profile
+cp home/.bashrc home/.bash_profile
 echo "$DEMO"
