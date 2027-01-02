@@ -44,6 +44,41 @@ async function record(browser, name, script, { slug = "cache-ttl", extras = fals
   const studio = await startStudio();
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2 });
   await ctx.addInitScript(POINTER);
+  // Snip runs open the agent sidebar and type a command that includes the run id.
+  // Keep that sidebar collapsed so the demo stays on the reading-view card.
+  if (name === "snip") {
+    await ctx.addInitScript(() => {
+      const hide = () => {
+        const root = document.head || document.documentElement;
+        if (!root || document.getElementById("demo-hide-terminals")) return;
+        const style = document.createElement("style");
+        style.id = "demo-hide-terminals";
+        style.textContent = "aside.border-night-800, div[role=separator][aria-orientation=vertical]:has(+ aside.border-night-800) { display: none !important; }";
+        root.appendChild(style);
+      };
+      hide();
+      document.addEventListener("DOMContentLoaded", hide);
+      // Running a snip focuses the editor and leaves reading view. Return at
+      // once so the demo stays on the result card.
+      let keepReading = false;
+      const stay = () => {
+        const btn = document.querySelector('[aria-label="Toggle reading view"]');
+        if (!btn) return;
+        const title = btn.getAttribute("title") || "";
+        if (title.startsWith("Editing view")) keepReading = true;
+        else if (keepReading && title.startsWith("Reading view")) btn.click();
+      };
+      const watch = () => {
+        const root = document.documentElement;
+        if (!root || root.dataset.demoStayReading) return;
+        root.dataset.demoStayReading = "1";
+        new MutationObserver(stay).observe(root, { subtree: true, attributes: true, attributeFilter: ["title"], childList: true });
+        stay();
+      };
+      watch();
+      document.addEventListener("DOMContentLoaded", watch);
+    });
+  }
   // Excalidraw loads its hand-drawn fonts from esm.sh; serve the copies in node_modules
   await ctx.route("https://esm.sh/**", (route) => {
     const rel = new URL(route.request().url()).pathname.split("/dist/prod/fonts/")[1];
@@ -277,21 +312,16 @@ const DEMOS = {
   },
 
   /** Switch to reading view and run snips; the agent uses the jot and AGENTS.md. */
-  async snip({ page, click, sleep, waitForText, waitForTextCount, moveTo }) {
-    await sleep(900);
+  async snip({ page, click, sleep, waitForText, moveTo }) {
+    await sleep(1200);
     await click(page.getByLabel("Toggle reading view"));
-    await sleep(1400);
+    await sleep(1600);
     await click(page.getByLabel("Run this block").first());
-    await waitForText("Wrote the snip result.");
-    await sleep(700);
-    // Running a snip focuses the editor, which leaves reading view
-    await click(page.getByLabel("Toggle reading view"));
+    await page.waitForFunction(() => (document.querySelector('[aria-label="Toggle reading view"]')?.getAttribute("title") || "").startsWith("Editing view"));
     await waitForText("Ran successfully");
-    await sleep(2200);
+    await sleep(2800);
     await click(page.getByLabel("Run this block").nth(1));
-    await waitForTextCount("Wrote the snip result.", 2);
-    await sleep(700);
-    await click(page.getByLabel("Toggle reading view"));
+    await page.waitForFunction(() => (document.querySelector('[aria-label="Toggle reading view"]')?.getAttribute("title") || "").startsWith("Editing view"));
     await waitForText("Line 3:");
     // Screencast only emits frames when the screen changes, so nudge the pointer
     await moveTo(640, 520);

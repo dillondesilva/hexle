@@ -24,8 +24,9 @@ function write(text) {
   process.stdout.write(text);
 }
 
-function banner() {
-  write("\x1b[38;5;141mClaude Code\x1b[0m  \x1b[90mdemo stand-in, no model\x1b[0m\r\n\r\n");
+/** Wipe the terminal so a launch command with a run id does not stay on screen. */
+function clearScreen() {
+  write("\x1b[2J\x1b[H\x1b[3J");
 }
 
 function sleep(ms) {
@@ -65,8 +66,8 @@ function lastErrorLine(stderr) {
 }
 
 async function runSnip(id) {
-  banner();
-  write(`Running /hexle-snip ${id}\r\n`);
+  clearScreen();
+  write("Reading the jot around this snip…\r\n");
   const dir = path.join(process.cwd(), ".hexle", "snips", id);
   const resultPath = path.join(dir, "result.json");
   const fail = (summary) => {
@@ -85,11 +86,10 @@ async function runSnip(id) {
     return;
   }
 
-  write(`Reading ${request.jotPath} around line ${request.openLine}…\r\n`);
-  await sleep(700);
+  await sleep(800);
   const notes = readAgentsNotes();
-  write(notes ? "Reading AGENTS.md for how this project runs code…\r\n" : "No AGENTS.md; using the language tag.\r\n");
-  await sleep(700);
+  write(notes ? "Checking how this project runs code…\r\n" : "Using the language tag on the block…\r\n");
+  await sleep(800);
 
   const runner = runnerFor(request.language, notes);
   if (!runner) {
@@ -100,8 +100,8 @@ async function runSnip(id) {
 
   const snippet = path.join(dir, `snip${runner.ext}`);
   fs.writeFileSync(snippet, request.fenceBody.endsWith("\n") ? request.fenceBody : `${request.fenceBody}\n`);
-  write(`Running with ${runner.cmd}${runner.args ? ` ${runner.args.join(" ")}` : ""} from the project root…\r\n`);
-  await sleep(500);
+  write("Running the snip…\r\n");
+  await sleep(600);
 
   const ran = spawnSync(runner.cmd, [...(runner.args ?? []), snippet], {
     cwd: process.cwd(),
@@ -118,7 +118,7 @@ async function runSnip(id) {
       resultPath,
       `${JSON.stringify({ status: "ok", summary, errors: [], suggestions: [], consequences: [] }, null, 2)}\n`
     );
-    write("Wrote the snip result.\r\n");
+    write("Done.\r\n");
   } else {
     const line = fenceLineFromTrace(stderr, snippet);
     const message = lastErrorLine(stderr);
@@ -140,7 +140,7 @@ async function runSnip(id) {
         2
       )}\n`
     );
-    write("Wrote the snip result.\r\n");
+    write("Done.\r\n");
   }
 }
 
@@ -160,10 +160,9 @@ function replyFor(text) {
 }
 
 function interactive(initial) {
-  banner();
   write("\x1b[?2004h");
   if (initial) write(`${initial.replace(/\n/g, "\r\n")}\r\n`);
-  write("\x1b[90mType a request, then Enter.\x1b[0m\r\n> ");
+  write("> ");
 
   if (!process.stdin.isTTY) {
     process.stdin.resume();
@@ -274,7 +273,6 @@ function listenForSnips() {
       pending = pending.slice(1);
       if (ch === "\u0003") process.exit(0);
       if (ch === "\r" || ch === "\n") {
-        write("\r\n");
         const cmd = line.trim();
         line = "";
         const id = cmd.replace(/^\/hexle-snip\s*/, "");
@@ -287,16 +285,10 @@ function listenForSnips() {
         continue;
       }
       if (ch === "\u007f" || ch === "\b") {
-        if (line.length) {
-          line = line.slice(0, -1);
-          write("\b \b");
-        }
+        if (line.length) line = line.slice(0, -1);
         continue;
       }
-      if (ch >= " ") {
-        line += ch;
-        write(ch);
-      }
+      if (ch >= " ") line += ch;
     }
   });
 }
