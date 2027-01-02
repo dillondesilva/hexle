@@ -40,7 +40,7 @@ async function startStudio() {
 }
 
 /** Records one page with the CDP screencast and encodes it to mp4 plus a poster frame. */
-async function record(browser, name, script) {
+async function record(browser, name, script, { slug = "cache-ttl", extras = false } = {}) {
   const studio = await startStudio();
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2 });
   await ctx.addInitScript(POINTER);
@@ -81,9 +81,54 @@ async function record(browser, name, script) {
     },
     async type(text, delay = 32) { await page.keyboard.type(text, { delay }); },
     async drag(x1, y1, x2, y2) { await moveTo(x1, y1); await page.mouse.down(); await moveTo(x2, y2); await page.mouse.up(); await sleep(250); },
+    /** Drag-selects a phrase in the jot editor so the Ask button can appear. */
+    async selectPhrase(phrase) {
+      const box = await page.evaluate((phrase) => {
+        const root = document.querySelector(".cm-content");
+        if (!root) return null;
+        const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+        const nodes = [];
+        let text = "";
+        let node;
+        while ((node = walker.nextNode())) {
+          nodes.push({ node, start: text.length });
+          text += node.textContent;
+        }
+        const at = text.indexOf(phrase);
+        if (at < 0) return null;
+        const locate = (offset) => {
+          for (let i = nodes.length - 1; i >= 0; i--) {
+            if (offset >= nodes[i].start) return { node: nodes[i].node, offset: offset - nodes[i].start };
+          }
+          return null;
+        };
+        const a = locate(at);
+        const b = locate(at + phrase.length);
+        if (!a || !b) return null;
+        const r = document.createRange();
+        r.setStart(a.node, Math.min(a.offset, a.node.textContent.length));
+        r.setEnd(b.node, Math.min(b.offset, b.node.textContent.length));
+        const rects = [...r.getClientRects()].filter((rect) => rect.width > 0 && rect.height > 0);
+        if (!rects.length) return null;
+        const first = rects[0], last = rects.at(-1);
+        return { x1: first.left + 1, y1: first.top + first.height / 2, x2: last.right - 1, y2: last.top + last.height / 2 };
+      }, phrase);
+      if (!box) throw new Error(`phrase not found: ${phrase}`);
+      await h.drag(box.x1, box.y1, box.x2, box.y2);
+    },
+    async waitForText(text, timeout = 15000) {
+      await page.waitForFunction((text) => document.body.innerText.includes(text), text, { timeout });
+    },
+    async waitForTextCount(text, count, timeout = 15000) {
+      await page.waitForFunction(
+        ({ text, count }) => (document.body.innerText.split(text).length - 1) >= count,
+        { text, count },
+        { timeout }
+      );
+    },
   };
 
-  await page.goto(`${BASE}/?slug=cache-ttl`);
+  await page.goto(`${BASE}/?slug=${slug}`);
   await sleep(2500);
   await page.mouse.move(mouse.x, mouse.y);
   await cdp.send("Page.startScreencast", { format: "jpeg", quality: 92, everyNthFrame: 1 });
@@ -102,12 +147,18 @@ async function record(browser, name, script) {
   studio.stop();
 
   // Frames arrive only when the screen changes, so give each its real duration
-  const concat = list.map((f, i) => `file '${f.file}'\nduration ${((list[i + 1]?.t ?? f.t + 0.5) - f.t).toFixed(3)}`).join("\n") + `\nfile '${list.at(-1).file}'\n`;
+  // The last frame has no successor timestamp; hold it so the final state stays on screen
+  const lastHold = extras ? 3.5 : 0.8;
+  const concat = list.map((f, i) => `file '${f.file}'\nduration ${((list[i + 1]?.t ?? f.t + lastHold) - f.t).toFixed(3)}`).join("\n") + `\nfile '${list.at(-1).file}'\n`;
   fs.writeFileSync(path.join(frames, "list.txt"), concat);
   const mp4 = path.join(OUT, `${name}.mp4`);
   execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", path.join(frames, "list.txt"),
     "-vf", "scale=1920:-2:flags=lanczos,fps=30", "-c:v", "libx264", "-preset", "slow", "-crf", "26", "-pix_fmt", "yuv420p", "-movflags", "+faststart", "-an", mp4]);
   execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-i", list.at(-1).file, "-vf", "scale=1920:-2:flags=lanczos", "-q:v", "4", path.join(OUT, `${name}.jpg`)]);
+  if (extras) {
+    execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-i", mp4, "-vf", "scale=1280:-2:flags=lanczos", "-c:v", "libvpx-vp9", "-b:v", "0", "-crf", "36", "-an", path.join(OUT, `${name}.webm`)]);
+    execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-i", mp4, "-vf", "fps=8,scale=960:-2:flags=lanczos,split[s0][s1];[s0]palettegen=max_colors=128[p];[s1][p]paletteuse=dither=bayer", path.join(OUT, `${name}.gif`)]);
+  }
   fs.rmSync(frames, { recursive: true, force: true });
   console.log(`${name}: ${(list.at(-1).t - list[0].t).toFixed(1)}s, ${(fs.statSync(mp4).size / 1e6).toFixed(1)} MB`);
 }
@@ -209,6 +260,43 @@ const DEMOS = {
     await page.keyboard.press("Enter"); await sleep(2800);
     await page.keyboard.press("Escape"); await sleep(1200);
   },
+
+  /** Highlight a passage, click Ask, then send a question in the agent sidebar. */
+  async ask({ page, click, type, sleep, selectPhrase, waitForText }) {
+    await sleep(1400);
+    await selectPhrase("a 5 minute TTL keeps about 72% of hits fresh");
+    await sleep(1400);
+    await click(page.getByTitle("Ask your agent about this selection"));
+    await waitForText("jots/cache-ttl.md");
+    await sleep(1800);
+    await type("Does this match CACHE_TTL_MS in src/search/cache.ts?", 36);
+    await sleep(600);
+    await page.keyboard.press("Enter");
+    await waitForText("sets CACHE_TTL_MS");
+    await sleep(3600);
+  },
+
+  /** Switch to reading view and run snips; the agent uses the jot and AGENTS.md. */
+  async snip({ page, click, sleep, waitForText, waitForTextCount, moveTo }) {
+    await sleep(900);
+    await click(page.getByLabel("Toggle reading view"));
+    await sleep(1400);
+    await click(page.getByLabel("Run this block").first());
+    await waitForText("Wrote the snip result.");
+    await sleep(700);
+    // Running a snip focuses the editor, which leaves reading view
+    await click(page.getByLabel("Toggle reading view"));
+    await waitForText("Ran successfully");
+    await sleep(2200);
+    await click(page.getByLabel("Run this block").nth(1));
+    await waitForTextCount("Wrote the snip result.", 2);
+    await sleep(700);
+    await click(page.getByLabel("Toggle reading view"));
+    await waitForText("Line 3:");
+    // Screencast only emits frames when the screen changes, so nudge the pointer
+    await moveTo(640, 520);
+    await sleep(4200);
+  },
 };
 
 /** Takes the page's screenshots from the same demo project, as WebP. */
@@ -257,6 +345,11 @@ async function screenshots(browser) {
     return;
   }
   const names = process.argv[2] ? process.argv[2].split(",") : Object.keys(DEMOS);
+  const SLUGS = { ask: "cache-ttl", snip: "cache-freshness" };
   const browser = await chromium.launch();
-  try { for (const n of names) await record(browser, n, DEMOS[n]); } finally { await browser.close(); }
+  try {
+    for (const n of names) {
+      await record(browser, n, DEMOS[n], { slug: SLUGS[n] ?? "cache-ttl", extras: n === "ask" || n === "snip" });
+    }
+  } finally { await browser.close(); }
 })().catch((e) => { console.error(e); process.exit(1); });
